@@ -288,13 +288,25 @@ async function drawDiagrams(): Promise<void> {
   }
   let run = 0;
   const draw = async () => {
-    const theme = getComputedStyle(document.documentElement).colorScheme === 'dark' ? 'dark' : 'neutral';
+    // Diagrams take their colours from the site's theme, so they match light, dark and brand.
+    const styles = getComputedStyle(document.documentElement);
+    const colour = (name: string) => styles.getPropertyValue(name).trim();
     // "dagre" is the classic layout. The default one is a further 500 KB; a diagram that
     // needs it can still ask for it in its own settings.
     mermaid.initialize({
       startOnLoad: false,
       securityLevel: 'strict',
-      theme,
+      theme: 'base',
+      themeVariables: {
+        darkMode: styles.colorScheme === 'dark',
+        background: colour('--bg'),
+        primaryColor: colour('--surface'),
+        primaryTextColor: colour('--text'),
+        primaryBorderColor: colour('--control-border'),
+        secondaryColor: colour('--surface-sunken'),
+        tertiaryColor: colour('--surface-sunken'),
+        lineColor: colour('--text-3'),
+      },
       fontFamily: 'inherit',
       layout: 'dagre',
     });
