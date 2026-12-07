@@ -1,0 +1,111 @@
+---
+title: Import a MkDocs site
+description: Bring a MkDocs or Material for MkDocs project into MDX.new, and read the report of what changed.
+pageType: how-to
+---
+
+If your documentation is built with MkDocs or Material for MkDocs, one command reads your
+`mkdocs.yml` and your `docs` folder and writes a new MDX.new project. Material for MkDocs
+reaches end of life on **2027-05-05**, so this is the shortest way to move without rewriting
+pages by hand.
+
+Nothing in the source folder is changed or deleted. The result is a new project in another
+folder, which you can read, edit and publish.
+
+## Run the import
+
+```bash
+docs import mkdocs path/to/your-site
+```
+
+The new project is written to `path/to/your-site-mdxnew`, beside the source. To choose the
+folder yourself:
+
+```bash
+docs import mkdocs path/to/your-site --into path/to/new-docs
+```
+
+| Option | What it does |
+| --- | --- |
+| `--into <folder>` | Where to write the new project. Defaults to `<source>-mdxnew` |
+| `--force` | Write into a folder that already has files in it. Without it, the command stops and changes nothing |
+| `--json` | Print the report as JSON instead of the summary, for a script |
+
+> [!NOTE]
+> The command-line tool is not published to a package registry yet. From a copy of the MDX.new
+> source code, run `pnpm cli import mkdocs ...` wherever this page says `docs import mkdocs`.
+
+> [!NOTE]
+> Only MkDocs can be imported for now. The command says so if you name another tool.
+
+## What it converts
+
+| In MkDocs | In MDX.new |
+| --- | --- |
+| Admonitions (`!!! note`) | Callouts (`> [!NOTE]`), using the five kinds Note, Tip, Important, Warning and Caution. A type with no match becomes a note |
+| Content tabs (`=== "Title"`) | A `Tabs` component. A page that uses it is saved as `.mdx` |
+| Collapsible blocks (`???`) | An open callout. It no longer folds |
+| Snippets (`--8<-- "file"`) | The included text, read from the page's folder or `docs/` |
+| Navigation in `mkdocs.yml` | `_meta.json` in each folder, with the section title and page order. Links to other sites become navbar links |
+| Theme logo and favicon | The site logo and favicon, when the files are in `docs/` |
+| `extra_css` and `extra_javascript` | The `css` and `js` lists in `docs.config.json` |
+| Redirects | `redirects.txt` in the new project |
+| Keyboard shortcuts (`++ctrl+alt+del++`) | `<kbd>` elements |
+| Critic marks, `mark`, caret and tilde | `<del>`, `<ins>`, `<mark>`, `<sup>` and `<sub>` |
+
+`mkdocs.yml` becomes `docs.config.json`: the site name, description, address and base path,
+the footer, navbar links, logo, favicon, extra CSS and JavaScript, and an edit link when
+`repo_url` is set. Every other file in `docs/` is copied unchanged; hidden files and folders
+are skipped.
+
+The page's `title` comes from the navigation, else its first level-1 heading, else its
+existing front matter (in that order). A leading heading is removed from the body so the title
+is not shown twice. Front matter keys that have no meaning in MDX.new are dropped.
+
+If a page uses tabs but cannot be parsed as MDX (unusual HTML, a stray `<`), it is kept as
+Markdown and its tabs become labelled sections instead. The report says which page.
+
+Redirects come from two places. When the site was built with `use_directory_urls: false`,
+every old `.html` address gets a redirect to its new route. Entries in the redirects plugin's
+`redirect_maps` are carried over too.
+
+## Links
+
+MkDocs and a browser read links differently. MkDocs reads a Markdown link from the page's
+file, while a browser reads raw HTML from the page's address. Real projects mix both, so the
+importer tries both, file first, and rewrites:
+
+- `.md` links to the page's route, such as `guide/start.md` to `/guide/start/`.
+- Links to images and other files to the address where the file is served.
+- Heading anchors that changed, because Python-Markdown and MDX.new make heading ids
+  differently. A link to `#hello-world` may become `#héllo-world`.
+
+When it cannot resolve a link, it leaves the link as it was and names it in the report.
+
+## The report
+
+Every import writes `IMPORT-REPORT.md` in the new project. It counts the pages and other
+files imported, what was translated, and two lists:
+
+| Section | What it means |
+| --- | --- |
+| **Left out** | The thing is not in the new project. For example `mkdocstrings`, `macros`, `mike` and similar plugins run Python at build time, so their output is not in your source pages and cannot be imported. A missing snippet or a `:::` generated section is also named here |
+| **Needs a look** | The thing was kept, but a person should check it. For example a renamed anchor, a link that points at nothing, a collapsible block that no longer folds, tabs that became sections, or a front matter key that was dropped |
+
+Attribute lists, Jinja template code, icon shortcodes and abbreviations are kept as text or
+dropped, and the report says which. The Material colour palette is not carried over; set a
+brand colour in `theme.json` instead.
+
+## Tried on real projects
+
+Six public MkDocs projects were imported with it. Four imported with no check errors, and
+the two that did not only had links that were already broken in their own repositories.
+
+## After the import
+
+From the new project folder:
+
+1. Run `docs check` (or `docs check --root path/to/new-docs`). It finds broken links and
+   mistakes before you publish.
+2. Read `IMPORT-REPORT.md` and fix what it lists. Most entries are links or headings.
+3. Run `docs dev` to look at the site with live reload.

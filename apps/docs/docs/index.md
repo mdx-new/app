@@ -9,6 +9,8 @@ ordinary files in your own repository, so you can edit them with any tool and le
 - [Host it yourself](./self-hosting.md): a static site, or the server with Docker, with backups.
 - [Put a static site online](./hosting.md): recipes for GitHub Pages, Cloudflare Pages,
   Netlify, Vercel, S3 and nginx, at the root or under a path.
+- [Import a MkDocs site](./import-a-site.md): bring an existing MkDocs or Material for
+  MkDocs project over, with a report of what changed.
 - [Settings](./configuration.md): every server setting and every site option.
 - [Work on MDX.new](./local-development.md): run the source code and check a change.
 - [Change how the site looks](./customize.md): your brand colour, presets, fonts, logo and CSS.
