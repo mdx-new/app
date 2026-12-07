@@ -1,0 +1,96 @@
+/** The design system's own icons (copied from design/icons/icons.js): 16px grid, 1.5px stroke. */
+export const ICONS: Record<string, string> = {
+  search: '<circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/>',
+  plus: '<path d="M8 3v10M3 8h10"/>',
+  x: '<path d="M4 4l8 8M12 4l-8 8"/>',
+  check: '<path d="M3 8.5l3.2 3.2L13 4.5"/>',
+  'chevron-right': '<path d="M6 3.5L10.5 8 6 12.5"/>',
+  'chevron-left': '<path d="M10 3.5L5.5 8 10 12.5"/>',
+  'chevron-down': '<path d="M3.5 6L8 10.5 12.5 6"/>',
+  'chevron-up': '<path d="M3.5 10L8 5.5 12.5 10"/>',
+  'chevrons-up-down': '<path d="M5 6l3-3 3 3M5 10l3 3 3-3"/>',
+  more: '<circle cx="3.5" cy="8" r=".9" fill="currentColor"/><circle cx="8" cy="8" r=".9" fill="currentColor"/><circle cx="12.5" cy="8" r=".9" fill="currentColor"/>',
+  home: '<path d="M2.5 7.5L8 2.5l5.5 5V13a.5.5 0 0 1-.5.5H3a.5.5 0 0 1-.5-.5z"/><path d="M6.5 13.5V9.5h3v4"/>',
+  file: '<path d="M4 1.75h5l3 3v9.5H4z"/><path d="M9 1.75v3h3"/>',
+  'file-text': '<path d="M4 1.75h5l3 3v9.5H4z"/><path d="M9 1.75v3h3M6 8h4M6 10.5h4"/>',
+  folder: '<path d="M2 4.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/>',
+  'git-branch':
+    '<circle cx="4.5" cy="3.5" r="1.5"/><circle cx="4.5" cy="12.5" r="1.5"/><circle cx="11.5" cy="5.5" r="1.5"/><path d="M4.5 5v6M11.5 7v1a3 3 0 0 1-3 3H6"/>',
+  'git-pull-request':
+    '<circle cx="4" cy="3.5" r="1.5"/><circle cx="4" cy="12.5" r="1.5"/><circle cx="12" cy="12.5" r="1.5"/><path d="M4 5v6M12 11V7a2 2 0 0 0-2-2H8.5M10 3.2L8.4 5 10 6.8"/>',
+  'git-commit': '<circle cx="8" cy="8" r="2.5"/><path d="M1.5 8h4M10.5 8h4"/>',
+  sliders:
+    '<path d="M2.5 4.5h11M2.5 11.5h11"/><circle cx="6" cy="4.5" r="1.6" fill="var(--bg-inset, transparent)"/><circle cx="10" cy="11.5" r="1.6" fill="var(--bg-inset, transparent)"/>',
+  users:
+    '<circle cx="6" cy="5.5" r="2.25"/><path d="M1.8 13c0-2.2 1.9-3.6 4.2-3.6s4.2 1.4 4.2 3.6"/><circle cx="11.5" cy="6" r="1.75"/><path d="M11.2 9.6c1.9.1 3 1.2 3 3.4"/>',
+  key: '<circle cx="5.5" cy="10.5" r="2.5"/><path d="M7.3 8.7L13 3M11 5l1.5 1.5M9.5 6.5L11 8"/>',
+  lock: '<rect x="3" y="7" width="10" height="6.5" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/>',
+  globe:
+    '<circle cx="8" cy="8" r="6"/><path d="M2 8h12M8 2c2 2 2.5 4 2.5 6S10 12 8 14c-2-2-2.5-4-2.5-6S6 4 8 2"/>',
+  eye: '<path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/>',
+  copy: '<rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V4A1.5 1.5 0 0 0 9 2.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5"/>',
+  link: '<path d="M6.5 9.5a2.5 2.5 0 0 0 3.5 0l2.5-2.5a2.5 2.5 0 0 0-3.5-3.5L8 4.5M9.5 6.5a2.5 2.5 0 0 0-3.5 0L3.5 9A2.5 2.5 0 0 0 7 12.5l1-1"/>',
+  external:
+    '<path d="M9.5 2.5h4v4M13.5 2.5l-6 6M12 9v3.5a1 1 0 0 1-1 1H3.5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1H7"/>',
+  trash:
+    '<path d="M3 4.5h10M6 4.5V3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5M4.5 4.5l.6 8.2a1 1 0 0 0 1 .8h3.8a1 1 0 0 0 1-.8l.6-8.2"/>',
+  pencil: '<path d="M10.5 3l2.5 2.5L5.5 13H3v-2.5z"/>',
+  grip: '<circle cx="6" cy="4" r=".9" fill="currentColor"/><circle cx="10" cy="4" r=".9" fill="currentColor"/><circle cx="6" cy="8" r=".9" fill="currentColor"/><circle cx="10" cy="8" r=".9" fill="currentColor"/><circle cx="6" cy="12" r=".9" fill="currentColor"/><circle cx="10" cy="12" r=".9" fill="currentColor"/>',
+  play: '<path d="M5 3.5v9l7-4.5z"/>',
+  refresh: '<path d="M3 8a5 5 0 0 1 8.5-3.5L13 6M13 3v3h-3M13 8a5 5 0 0 1-8.5 3.5L3 10M3 13v-3h3"/>',
+  clock: '<circle cx="8" cy="8" r="6"/><path d="M8 4.5V8l2.2 1.5"/>',
+  history: '<path d="M2.5 8a5.5 5.5 0 1 0 1.6-3.9M2.5 3v3h3M8 5v3l2 1.2"/>',
+  bell: '<path d="M4 11V7a4 4 0 0 1 8 0v4l1 1.5H3zM6.5 14a1.5 1.5 0 0 0 3 0"/>',
+  code: '<path d="M5.5 4.5L2 8l3.5 3.5M10.5 4.5L14 8l-3.5 3.5"/>',
+  terminal: '<rect x="1.75" y="2.75" width="12.5" height="10.5" rx="1.5"/><path d="M4.5 6l2 2-2 2M8 10h3"/>',
+  book: '<path d="M2.5 3.5h4A1.5 1.5 0 0 1 8 5v8.5a1 1 0 0 0-1-1H2.5zM13.5 3.5h-4A1.5 1.5 0 0 0 8 5v8.5a1 1 0 0 1 1-1h4.5z"/>',
+  layout: '<rect x="2" y="2.5" width="12" height="11" rx="1.5"/><path d="M6.5 2.5v11"/>',
+  columns: '<rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M8 3v10"/>',
+  palette:
+    '<path d="M8 2a6 6 0 1 0 0 12c1 0 1.5-.7 1.2-1.5-.4-1 .3-2 1.5-2H12a2 2 0 0 0 2-2A6 6 0 0 0 8 2z"/><circle cx="5" cy="7.2" r=".8" fill="currentColor"/><circle cx="8" cy="5" r=".8" fill="currentColor"/><circle cx="11" cy="7.2" r=".8" fill="currentColor"/>',
+  type: '<path d="M3.5 4.5v-1h9v1M8 3.5v9M6 12.5h4"/>',
+  grid: '<rect x="2.5" y="2.5" width="4" height="4" rx="1"/><rect x="9.5" y="2.5" width="4" height="4" rx="1"/><rect x="2.5" y="9.5" width="4" height="4" rx="1"/><rect x="9.5" y="9.5" width="4" height="4" rx="1"/>',
+  list: '<path d="M5.5 4h8M5.5 8h8M5.5 12h8"/><circle cx="2.6" cy="4" r=".6" fill="currentColor"/><circle cx="2.6" cy="8" r=".6" fill="currentColor"/><circle cx="2.6" cy="12" r=".6" fill="currentColor"/>',
+  alert: '<path d="M8 2L14.5 13h-13z"/><path d="M8 6.5v3M8 11.3v.1"/>',
+  info: '<circle cx="8" cy="8" r="6"/><path d="M8 7.5v3.5M8 5.1v.1"/>',
+  'check-circle': '<circle cx="8" cy="8" r="6"/><path d="M5.5 8.2l1.8 1.8 3.2-3.5"/>',
+  'x-circle': '<circle cx="8" cy="8" r="6"/><path d="M6 6l4 4M10 6l-4 4"/>',
+  shield:
+    '<path d="M8 1.8l5 1.7v4c0 3-2.2 5.2-5 6.7C5.2 12.7 3 10.5 3 7.5v-4z"/><path d="M6 8l1.5 1.5L10 6.8"/>',
+  database:
+    '<ellipse cx="8" cy="4" rx="5" ry="2"/><path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>',
+  moon: '<path d="M13 9.5A5.5 5.5 0 1 1 6.5 3a4.5 4.5 0 0 0 6.5 6.5z"/>',
+  sun: '<circle cx="8" cy="8" r="2.8"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/>',
+  monitor: '<rect x="2" y="3" width="12" height="8.5" rx="1"/><path d="M5.5 14h5M8 11.5V14"/>',
+  smartphone: '<rect x="4.5" y="1.75" width="7" height="12.5" rx="1.5"/><path d="M7 12h2"/>',
+  menu: '<path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/>',
+  'arrow-right': '<path d="M3 8h10M9 4l4 4-4 4"/>',
+  'arrow-left': '<path d="M13 8H3M7 4L3 8l4 4"/>',
+  'arrow-up-right': '<path d="M5 11l6-6M6 5h5v5"/>',
+  download: '<path d="M8 2.5v8M4.5 7.5L8 11l3.5-3.5M2.5 13.5h11"/>',
+  upload: '<path d="M8 11V3M4.5 6L8 2.5 11.5 6M2.5 13.5h11"/>',
+  filter: '<path d="M2 3.5h12l-4.5 5.2V13l-3 1.2V8.7z"/>',
+  hash: '<path d="M6 2.5L5 13.5M11 2.5l-1 11M2.5 5.8h11M2.5 10.2h11"/>',
+  image:
+    '<rect x="2" y="2.5" width="12" height="11" rx="1.5"/><circle cx="5.5" cy="6" r="1"/><path d="M2.5 11.5L6 8l3 3 2-2 2.5 2.5"/>',
+  message:
+    '<path d="M2.5 3.5h11a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H7l-3 2.5v-2.5H2.5a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1z"/>',
+  agent:
+    '<rect x="3" y="4.75" width="10" height="8" rx="2.25"/><path d="M8 2.5v2.25M1.5 8v2M14.5 8v2"/><circle cx="6" cy="8.5" r=".8" fill="currentColor"/><circle cx="10" cy="8.5" r=".8" fill="currentColor"/>',
+  send: '<path d="M14 2L7 9M14 2l-4.5 12L7 9 2 6.5z"/>',
+  undo: '<path d="M3.5 6.5H9a3.5 3.5 0 0 1 0 7H6M6 3.5l-3 3 3 3"/>',
+  tag: '<path d="M2 8.5V3a1 1 0 0 1 1-1h5.5l5.5 5.5-6 6z"/><circle cx="5" cy="5" r=".9" fill="currentColor"/>',
+  layers: '<path d="M8 2l6 3.5L8 9 2 5.5zM2 8.3l6 3.5 6-3.5M2 11l6 3.5 6-3.5"/>',
+  command:
+    '<path d="M5.5 5.5h5v5h-5zM5.5 5.5V4A1.5 1.5 0 1 0 4 5.5h1.5M10.5 5.5H12A1.5 1.5 0 1 0 10.5 4v1.5M5.5 10.5H4A1.5 1.5 0 1 0 5.5 12v-1.5M10.5 10.5V12a1.5 1.5 0 1 0 1.5-1.5h-1.5"/>',
+  activity: '<path d="M1.5 8h3l1.8-4.5 3 9L11.5 8h3"/>',
+  inbox: '<path d="M2 9l1.8-5.5h8.4L14 9v4a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1zM2 9h3.5l.8 1.5h3.4l.8-1.5H14"/>',
+  bold: '<path d="M4.5 2.5h4a2.5 2.5 0 0 1 0 5h-4zM4.5 7.5h4.5a2.5 2.5 0 0 1 0 5H4.5z"/>',
+  italic: '<path d="M9.5 3h-3M9.5 13h-3M10 3L6 13"/>',
+  heading: '<path d="M3.5 3v10M12.5 3v10M3.5 8h9"/>',
+  quote: '<path d="M3 11V8c0-2 .8-3 2.5-3.5M8.5 11V8c0-2 .8-3 2.5-3.5M3 11h2.5V8.5H3zM8.5 11H11V8.5H8.5z"/>',
+  component:
+    '<path d="M8 2l2.5 2.5L8 7 5.5 4.5zM8 9l2.5 2.5L8 14l-2.5-2.5zM2 8l2.5-2.5L7 8l-2.5 2.5zM9 8l2.5-2.5L14 8l-2.5 2.5z"/>',
+  scan: '<path d="M2.5 5.5v-2a1 1 0 0 1 1-1h2M10.5 2.5h2a1 1 0 0 1 1 1v2M13.5 10.5v2a1 1 0 0 1-1 1h-2M5.5 13.5h-2a1 1 0 0 1-1-1v-2M2.5 8h11"/>',
+  'log-out': '<path d="M6.5 2.5H4a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h2.5M10 5l3 3-3 3M13 8H6.5"/>',
+};
