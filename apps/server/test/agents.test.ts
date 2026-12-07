@@ -1,0 +1,555 @@
+/**
+ * Agent-native documentation, end to end.
+ *
+ * Three things are being proved here, and they are the three that matter:
+ *
+ *  - an agent can only do what its token allows, and a person's role decides the rest;
+ *  - a proposal is checked against the folder as it is when it is accepted, so a stale one
+ *    is refused instead of overwriting newer work;
+ *  - accepting a change reaches the repository as a pull request, because the production
+ *    branch is never written to directly.
+ *
+ * The model is a small fake that speaks the OpenAI shape, so the built-in agent runs through
+ * the real provider code without any network. GitHub is a fake port, so the pull request is
+ * checked without an App.
+ */
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer, type Server } from 'node:http';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import type { ModelPort, ModelRequest } from '@mdxnew/agent-core';
+import type { AgentChange, AgentRunEvent, AgentToken, AuditEntry, Project } from '@mdxnew/api-contract';
+import type { PullRequestFile, PullRequestPort } from '@mdxnew/authoring';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { allows, createAgents } from '../src/modules/agents/index.ts';
+import { ADMIN } from './helpers/client.ts';
+import { type Owner, setUpOwner, type TestServer, testServer } from './helpers/server.ts';
+
+let folder: string;
+let origin: string;
+let model: Server;
+let server: TestServer;
+let owner: Owner;
+let project: Project;
+
+const git = (...args: string[]) =>
+  execFileSync(
+    'git',
+    [
+      '-C',
+      origin,
+      '-c',
+      'core.hooksPath=/dev/null',
+      '-c',
+      'commit.gpgsign=false',
+      '-c',
+      'user.name=Maya',
+      '-c',
+      'user.email=maya@kestrel.example',
+      ...args,
+    ],
+    { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] },
+  ).trim();
+
+function commit(files: Record<string, string | null>, message = 'docs: change'): string {
+  for (const [name, content] of Object.entries(files)) {
+    const file = path.join(origin, name);
+    mkdirSync(path.dirname(file), { recursive: true });
+    if (content === null) rmSync(file, { force: true });
+    else writeFileSync(file, content);
+  }
+  git('add', '-A');
+  git('commit', '--quiet', '-m', message);
+  return git('rev-parse', 'HEAD');
+}
+
+/**
+ * A model that answers in the OpenAI streaming shape.
+ *
+ * The first request gets a tool call, and every request after that gets a sentence, which is
+ * what a real model does when it has seen the tool result. The requests are kept so a test
+ * can check what the model was actually told.
+ */
+const modelRequests: { messages?: { role: string; content: string }[] }[] = [];
+
+function fakeModel(): Promise<Server> {
+  const app = createServer((request, response) => {
+    let body = '';
+    request.on('data', (chunk) => {
+      body += chunk;
+    });
+    request.on('end', () => {
+      const parsed = JSON.parse(body || '{}') as { messages?: { role: string; content: string }[] };
+      modelRequests.push(parsed);
+      const answered = (parsed.messages ?? []).some((message) => message.role === 'tool');
+      const chunks = answered
+        ? [
+            { choices: [{ delta: { content: 'I proposed a page. A person needs to accept it.' } }] },
+            { choices: [{ delta: {}, finish_reason: 'stop' }] },
+            { usage: { prompt_tokens: 200, completion_tokens: 20 } },
+          ]
+        : [
+            {
+              choices: [
+                {
+                  delta: {
+                    tool_calls: [
+                      {
+                        index: 0,
+                        id: 'call_1',
+                        function: {
+                          name: 'propose_changes',
+                          arguments: JSON.stringify({
+                            title: 'Document webhook retries',
+                            summary: 'Retries are new and undocumented.',
+                            operations: [
+                              {
+                                kind: 'create',
+                                path: 'docs/guide/retries.md',
+                                content: '# Retries\n\nA webhook is retried three times.\n',
+                              },
+                            ],
+                            notes: ['Confirm the count with the API team.'],
+                          }),
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+            { choices: [{ delta: {}, finish_reason: 'tool_calls' }] },
+            { usage: { prompt_tokens: 120, completion_tokens: 40 } },
+          ];
+      response.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' });
+      for (const chunk of chunks) response.write(`data: ${JSON.stringify(chunk)}\n\n`);
+      response.write('data: [DONE]\n\n');
+      response.end();
+    });
+  });
+  return new Promise((resolve) => app.listen(0, '127.0.0.1', () => resolve(app)));
+}
+
+/** A model that asks for one tool and then stops, so a test can watch what was offered. */
+function scriptedModel(steps: { text?: string; calls?: { name: string; arguments: unknown }[] }[]) {
+  const requests: ModelRequest[] = [];
+  let index = 0;
+  const port: ModelPort & { requests: ModelRequest[] } = {
+    provider: 'Scripted',
+    model: 'scripted-1',
+    requests,
+    async *stream(request) {
+      requests.push(request);
+      const step = steps[Math.min(index++, steps.length - 1)] ?? {};
+      if (step.text) yield { type: 'text', text: step.text };
+      for (const [at, call] of (step.calls ?? []).entries()) {
+        yield { type: 'tool_call', call: { id: `call_${at}`, name: call.name, arguments: call.arguments } };
+      }
+      yield { type: 'done', stopReason: step.calls?.length ? 'tool_use' : 'end_turn' };
+      yield { type: 'usage', inputTokens: 100, outputTokens: 20 };
+    },
+  };
+  return port;
+}
+
+/** A GitHub that records what it was asked to write. */
+function fakeGitHub() {
+  const commits: { branch: string; message: string; files: PullRequestFile[] }[] = [];
+  const port: PullRequestPort = {
+    async branchHead() {
+      return null;
+    },
+    async createBranch() {},
+    async commitFiles(input) {
+      commits.push(input);
+      return { commit: 'commit1' };
+    },
+    async openPullRequest() {
+      return { number: 12, url: 'https://github.example/kestrel/docs/pull/12' };
+    },
+  };
+  return { port, commits };
+}
+
+const api = (route = '') => `${ADMIN}/api/v1/projects/${project.id}${route}`;
+
+const changeSet = (overrides: Record<string, unknown> = {}) => ({
+  id: 'change_test',
+  title: 'Add a page about retries',
+  summary: 'Retries are new.',
+  operations: [
+    { kind: 'create' as const, path: 'docs/guide/retries.md', content: '# Retries\n\nThree times.\n' },
+  ],
+  notes: ['Check the count.'],
+  createdAt: Date.now(),
+  ...overrides,
+});
+
+const changes = async (query = '') =>
+  (await owner.client.json<{ changes: AgentChange[] }>(api(`/changes${query}`))).body.changes;
+
+const audit = async () => (await owner.client.json<{ entries: AuditEntry[] }>(api('/audit'))).body.entries;
+
+const actions = (entries: AuditEntry[]) => entries.map((entry) => entry.action);
+
+beforeAll(async () => {
+  vi.spyOn(console, 'log').mockImplementation(() => {});
+  folder = mkdtempSync(path.join(tmpdir(), 'docs-agents-'));
+  origin = path.join(folder, 'origin');
+  mkdirSync(origin);
+  git('init', '--quiet', '--initial-branch=main');
+  commit({
+    'site/docs.config.json': JSON.stringify({ name: 'Kestrel' }),
+    'site/docs/index.md': '# Welcome\n\nBuilt by the server.\n',
+    'site/docs/guide/install.md': '# Install\n\nRun the installer.\n',
+  });
+
+  model = await fakeModel();
+  const address = model.address() as { port: number };
+  server = await testServer({ ALLOW_LOCAL_REPOS: 'true' });
+  owner = await setUpOwner(server);
+  project = (
+    await owner.client.json<Project>(`${ADMIN}/api/v1/organizations/${owner.orgId}/projects`, {
+      method: 'POST',
+      json: { name: 'Kestrel' },
+    })
+  ).body;
+  const connected = await owner.client.request(api('/repository'), {
+    method: 'PUT',
+    json: { provider: 'generic', remote: origin, branch: 'main', docsRoot: 'site' },
+  });
+  if (connected.status !== 204) throw new Error(`Connecting failed: ${await connected.text()}`);
+  await server.platform.jobs.drain();
+
+  // The built-in agent uses the assistant's model settings, so this is how a project points
+  // it at a model. The address is a local fake that speaks the OpenAI shape.
+  const saved = await owner.client.json(api('/assistant'), {
+    method: 'PUT',
+    json: {
+      enabled: true,
+      provider: 'openai-compatible',
+      model: 'fake-1',
+      baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    },
+  });
+  if (saved.status !== 200) throw new Error(`Assistant settings failed: ${JSON.stringify(saved.body)}`);
+});
+
+afterAll(async () => {
+  model.close();
+  await server.dispose();
+  rmSync(folder, { recursive: true, force: true });
+});
+
+describe('tokens', () => {
+  it('shows a token once and remembers only its prefix', async () => {
+    const created = await owner.client.json<{ id: string; token: string; record: AgentToken }>(
+      api('/agent-tokens'),
+      { method: 'POST', json: { name: 'Claude Code', scopes: ['read', 'write'] } },
+    );
+    expect(created.status).toBe(200);
+    expect(created.body.token).toMatch(/^docs_agent_/);
+    expect(created.body.record).toMatchObject({ name: 'Claude Code', scopes: ['read', 'write'] });
+
+    const listed = await owner.client.json<{ tokens: AgentToken[] }>(api('/agent-tokens'));
+    expect(listed.body.tokens).toHaveLength(1);
+    expect(listed.body.tokens[0]).toMatchObject({ prefix: created.body.record.prefix });
+    expect(JSON.stringify(listed.body)).not.toContain(created.body.token);
+
+    const principal = await server.services.agents.tokens.verify(`Bearer ${created.body.token}`);
+    expect(principal).toMatchObject({ projectId: project.id, scopes: ['read', 'write'] });
+  });
+
+  it('stops working the moment it is revoked', async () => {
+    const created = await owner.client.json<{ id: string; token: string }>(api('/agent-tokens'), {
+      method: 'POST',
+      json: { name: 'Codex', scopes: ['read'] },
+    });
+    const header = `Bearer ${created.body.token}`;
+    expect(await server.services.agents.tokens.verify(header)).not.toBeNull();
+
+    const revoked = await owner.client.json<{ revoked: boolean }>(api(`/agent-tokens/${created.body.id}`), {
+      method: 'DELETE',
+    });
+    expect(revoked.body.revoked).toBe(true);
+    expect(await server.services.agents.tokens.verify(header)).toBeNull();
+    expect(actions(await audit())).toEqual(expect.arrayContaining(['token.created', 'token.revoked']));
+  });
+
+  it('treats apply as permission to write, and write as permission to read', () => {
+    expect(allows(['apply'], 'write')).toBe(true);
+    expect(allows(['apply'], 'read')).toBe(true);
+    expect(allows(['write'], 'read')).toBe(true);
+    expect(allows(['write'], 'apply')).toBe(false);
+    expect(allows(['read'], 'write')).toBe(false);
+    expect(allows(['read'], 'pull_request')).toBe(false);
+  });
+});
+
+describe('proposals', () => {
+  it('stores a proposal without writing a file, and shows the diff', async () => {
+    const change = await server.services.agents.changes.propose(project.id, changeSet(), 'agent:test');
+    expect(change).toMatchObject({ status: 'proposed', actor: 'agent:test', additions: 3 });
+    expect(change.files).toMatchObject([{ path: 'docs/guide/retries.md', operation: 'create' }]);
+    expect(change.files[0]!.diff).toContain('+Three times.');
+
+    const checkout = await server.services.agents.checkouts.current(project.id);
+    expect(existsSync(path.join(checkout!.root, 'docs/guide/retries.md'))).toBe(false);
+
+    const listed = await changes();
+    expect(listed.map((entry) => entry.id)).toContain(change.id);
+    expect(actions(await audit())).toContain('change.proposed');
+  });
+
+  it('refuses a change that no longer applies, and says why', async () => {
+    const change = await server.services.agents.changes.propose(
+      project.id,
+      changeSet({
+        title: 'Add a stale page',
+        operations: [{ kind: 'create', path: 'docs/guide/stale.md', content: '# Stale\n' }],
+      }),
+      'agent:test',
+    );
+    // Someone else writes the same file first, so the proposal is now out of date.
+    const checkout = await server.services.agents.checkouts.current(project.id);
+    writeFileSync(path.join(checkout!.root, 'docs/guide/stale.md'), '# Written by a person\n');
+
+    const github = fakeGitHub();
+    const agents = createAgents({
+      platform: server.platform,
+      repositories: { ...server.services.repositories, pullRequestPort: async () => github.port },
+      modelFor: async () => null,
+    });
+    const refused = await agents.accept(project.id, change.id, 'user:maya').catch((error) => error);
+    expect(String(refused)).toContain('no longer applies');
+    // Nothing reached the branch, and the change is still waiting for a decision.
+    expect(github.commits).toHaveLength(0);
+    expect((await changes()).find((entry) => entry.id === change.id)?.status).toBe('proposed');
+    expect(actions(await audit())).toContain('change.pull_request');
+  });
+
+  it('rejects a change, and refuses to accept it afterwards', async () => {
+    const change = await server.services.agents.changes.propose(
+      project.id,
+      changeSet({
+        title: 'Add a rejected page',
+        operations: [{ kind: 'create', path: 'docs/guide/rejected.md', content: '# No\n' }],
+      }),
+      'agent:test',
+    );
+    const rejected = await owner.client.json<AgentChange>(api(`/changes/${change.id}/reject`), {
+      method: 'POST',
+    });
+    expect(rejected.body.status).toBe('rejected');
+
+    const applied = await owner.client.json<{ detail: string }>(api(`/changes/${change.id}/apply`), {
+      method: 'POST',
+    });
+    expect(applied.status).toBe(409);
+    expect(applied.body.detail).toContain('rejected');
+  });
+
+  it('cannot open a pull request without the GitHub App', async () => {
+    const change = await server.services.agents.changes.propose(
+      project.id,
+      changeSet({
+        title: 'Add a page for a pull request',
+        operations: [{ kind: 'create', path: 'docs/guide/pr.md', content: '# PR\n' }],
+      }),
+      'agent:test',
+    );
+    const opened = await owner.client.json<{ detail: string }>(api(`/changes/${change.id}/pull-request`), {
+      method: 'POST',
+    });
+    expect(opened.status).toBe(409);
+    expect(opened.body.detail).toContain('GitHub App');
+  });
+});
+
+describe('accepting a change', () => {
+  it('commits to a docs branch and opens a pull request', async () => {
+    const change = await server.services.agents.changes.propose(
+      project.id,
+      changeSet({
+        title: 'Document retries properly',
+        operations: [
+          { kind: 'create', path: 'docs/guide/retries.md', content: '# Retries\n\nThree times.\n' },
+        ],
+      }),
+      'agent:test',
+    );
+    const github = fakeGitHub();
+    const agents = createAgents({
+      platform: server.platform,
+      repositories: {
+        ...server.services.repositories,
+        pullRequestPort: async () => github.port,
+      },
+      modelFor: async () => null,
+    });
+
+    const accepted = await agents.accept(project.id, change.id, 'user:maya');
+    expect(accepted).toMatchObject({
+      status: 'applied',
+      decidedBy: 'user:maya',
+      pullRequestNumber: 12,
+      pullRequestUrl: 'https://github.example/kestrel/docs/pull/12',
+    });
+    // The commit writes the path as the repository sees it, not as the folder does.
+    expect(github.commits).toHaveLength(1);
+    expect(github.commits[0]!.files).toEqual([
+      { path: 'site/docs/guide/retries.md', content: '# Retries\n\nThree times.\n' },
+    ]);
+    expect(github.commits[0]!.message).toBe('Document retries properly');
+    expect(actions(await audit())).toEqual(expect.arrayContaining(['change.pull_request', 'change.applied']));
+
+    const again = await agents.accept(project.id, change.id, 'user:maya').catch((error) => error);
+    expect(String(again)).toContain('already applied');
+  });
+});
+
+describe('the built-in agent', () => {
+  it('proposes a change from a task and records what it did', async () => {
+    const before = modelRequests.length;
+    const run = await owner.client.json<{ events: AgentRunEvent[] }>(api('/agent'), {
+      method: 'POST',
+      json: { task: 'Document the new webhook retries.', stream: false },
+    });
+    expect(run.status).toBe(200);
+
+    const done = run.body.events.find((event) => event.type === 'done');
+    expect(done).toMatchObject({ outcome: 'answered', changes: [{ title: 'Document webhook retries' }] });
+    expect(run.body.events).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ type: 'tool', name: 'propose_changes', status: 'ok' }),
+      ]),
+    );
+
+    // The model was told which tools exist, and saw the tool result before answering.
+    const first = modelRequests[before]!;
+    // The first message is the system prompt; the task is the one after it.
+    expect(first.messages?.[1]?.content).toContain('Document the new webhook retries.');
+    const proposed = (await changes()).find((entry) => entry.title === 'Document webhook retries');
+    expect(proposed).toMatchObject({ status: 'proposed', actor: expect.stringMatching(/^user:/) });
+
+    const entries = await audit();
+    expect(actions(entries)).toEqual(expect.arrayContaining(['agent.run', 'agent.finished']));
+    expect(entries.find((entry) => entry.action === 'agent.finished')?.detail).toMatchObject({
+      outcome: 'answered',
+      changes: [proposed!.id],
+    });
+  });
+
+  it('never offers a write tool to a token that may only read', async () => {
+    const scripted = scriptedModel([
+      { calls: [{ name: 'create_page', arguments: { route: '/guide/new', title: 'New', body: '# New\n' } }] },
+      { text: 'I cannot write, so I stopped.' },
+    ]);
+    const agents = createAgents({
+      platform: server.platform,
+      repositories: server.services.repositories,
+      modelFor: async () => scripted,
+    });
+
+    const events: AgentRunEvent[] = [];
+    for await (const event of agents.run({
+      projectId: project.id,
+      task: 'Add a page about the new endpoint.',
+      actor: 'agent:read-only',
+      scopes: ['read'],
+    })) {
+      events.push(event);
+    }
+
+    const offered = (scripted.requests[0]!.tools ?? []).map((tool) => tool.name);
+    expect(offered).toContain('read_page');
+    expect(offered).not.toContain('create_page');
+    expect(events).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ type: 'tool', name: 'create_page', status: 'error' }),
+      ]),
+    );
+    expect(events.find((event) => event.type === 'done')).toMatchObject({ changes: [] });
+  });
+
+  it('says what is missing when the project has no model', async () => {
+    const bare = (
+      await owner.client.json<Project>(`${ADMIN}/api/v1/organizations/${owner.orgId}/projects`, {
+        method: 'POST',
+        json: { name: 'Bare' },
+      })
+    ).body;
+    const run = await owner.client.json<{ events: AgentRunEvent[] }>(
+      `${ADMIN}/api/v1/projects/${bare.id}/agent`,
+      { method: 'POST', json: { task: 'Write something.', stream: false } },
+    );
+    expect(run.body.events.find((event) => event.type === 'done')).toMatchObject({
+      outcome: 'failed',
+      reason: expect.stringContaining('no model'),
+    });
+  });
+});
+
+describe('permissions', () => {
+  it('lets a viewer read but not decide', async () => {
+    await owner.client.json(`${ADMIN}/api/v1/organizations/${owner.orgId}/invitations`, {
+      method: 'POST',
+      json: { email: 'viewer@kestrel.example', role: 'viewer' },
+    });
+    const viewer = await server.signIn('viewer@kestrel.example');
+    expect((await viewer.json(api('/changes'))).status).toBe(200);
+    expect((await viewer.json(api('/audit'))).status).toBe(200);
+
+    const change = await server.services.agents.changes.propose(
+      project.id,
+      changeSet({
+        title: 'Add a page a viewer cannot accept',
+        operations: [{ kind: 'create', path: 'docs/guide/viewer.md', content: '# Viewer\n' }],
+      }),
+      'agent:test',
+    );
+    const applied = await viewer.json<{ detail: string }>(api(`/changes/${change.id}/apply`), {
+      method: 'POST',
+    });
+    expect(applied.status).toBe(403);
+    expect(applied.body.detail).toContain('reviewer');
+
+    const token = await viewer.json(api('/agent-tokens'), {
+      method: 'POST',
+      json: { name: 'Mine', scopes: ['read'] },
+    });
+    expect(token.status).toBe(403);
+
+    const run = await viewer.json(api('/agent'), { method: 'POST', json: { task: 'Do it.' } });
+    expect(run.status).toBe(403);
+  });
+
+  it('keeps one project out of another', async () => {
+    const other = (
+      await owner.client.json<Project>(`${ADMIN}/api/v1/organizations/${owner.orgId}/projects`, {
+        method: 'POST',
+        json: { name: 'Other' },
+      })
+    ).body;
+    const change = await server.services.agents.changes.propose(
+      project.id,
+      changeSet({
+        title: 'Add a page in Kestrel',
+        operations: [{ kind: 'create', path: 'docs/guide/other.md', content: '# Other\n' }],
+      }),
+      'agent:test',
+    );
+    const wrong = await owner.client.json(`${ADMIN}/api/v1/projects/${other.id}/changes/${change.id}`);
+    expect(wrong.status).toBe(404);
+  });
+});
+
+describe('the checkout', () => {
+  it('reads the site from the folder the repository keeps it in', async () => {
+    const checkout = await server.services.agents.checkouts.refresh(project.id);
+    expect(checkout).toMatchObject({ name: 'Kestrel', contentDir: 'docs', branch: 'main' });
+    expect(readFileSync(path.join(checkout.root, 'docs/index.md'), 'utf8')).toContain('Welcome');
+    expect(checkout.commit).toBe(git('rev-parse', 'HEAD'));
+  });
+});
