@@ -47,15 +47,24 @@ export function rewriteLinks(tree: Root, context: LinkContext, access: string[])
         darkUrl: node.darkUrl ? resolve(node.darkUrl, 'asset', restriction, line, context) : undefined,
       };
     } else if (node.type === 'html') {
+      // A link inside an HTML comment is not a link: it is never followed, and a page
+      // that comments out a template should not fail the check because of it.
       next = {
         ...node,
-        value: node.value.replace(
-          /\b(src|href|poster)\s*=\s*(["'])(.*?)\2/gi,
-          (_match, name: string, quote: string, url: string) => {
-            const kind = name.toLowerCase() === 'href' ? 'link' : 'asset';
-            return `${name}=${quote}${resolve(url, kind, restriction, line, context)}${quote}`;
-          },
-        ),
+        value: node.value
+          .split(/(<!--[\s\S]*?-->)/)
+          .map((part, at) =>
+            at % 2 === 1
+              ? part
+              : part.replace(
+                  /\b(src|href|poster)\s*=\s*(["'])(.*?)\2/gi,
+                  (_match, name: string, quote: string, url: string) => {
+                    const kind = name.toLowerCase() === 'href' ? 'link' : 'asset';
+                    return `${name}=${quote}${resolve(url, kind, restriction, line, context)}${quote}`;
+                  },
+                ),
+          )
+          .join(''),
       };
     } else if (node.type === 'component') {
       const props = { ...node.props };

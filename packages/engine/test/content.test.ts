@@ -178,6 +178,14 @@ describe('links and files', () => {
     ]);
   });
 
+  it('does not treat a link inside an HTML comment as a link', () => {
+    const content = load({
+      'docs/index.md': '# Home\n\n<!-- <a href="/gone"><img src="./missing.png"></a> -->\n\n[a](/real)',
+      'docs/real.md': '# Real',
+    });
+    expect(check(content)).toEqual([]);
+  });
+
   it('never copies files from outside the project or hidden files', () => {
     const content = load({
       'docs/index.md': '# H\n\n[a](../../../etc/hosts.txt) [b](/.env.txt)',
