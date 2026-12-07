@@ -1,0 +1,22 @@
+{
+  "name": "Kestrel",
+  "description": "Send webhooks that arrive, with retries, signatures and a delivery log.",
+  "url": "https://docs.kestrel.example",
+  "versions": [
+    { "id": "v3", "label": "v3.2" },
+    { "id": "v2", "label": "v2.x", "status": "Security fixes only" }
+  ],
+  "audiences": ["customer", "staff"],
+  "navbar": {
+    "links": [
+      { "label": "Guides", "href": "/get-started/quickstart" },
+      { "label": "API reference", "href": "/api" }
+    ],
+    "primary": { "label": "Get an API key", "href": "https://kestrel.example/signup" }
+  },
+  "footer": { "text": "Kestrel is a fictional company used as sample content.", "links": [{ "label": "Status", "href": "https://status.kestrel.example" }] },
+  "editUrl": "https://github.com/kestrel/docs/edit/main/{path}",
+  "openapi": [{ "spec": "openapi/api.yaml", "title": "API reference" }],
+  "security": { "contact": "security@kestrel.example" },
+  "assistant": true
+}

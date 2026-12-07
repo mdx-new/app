@@ -1,0 +1,3 @@
+# Pages that moved
+/signatures /webhooks/signatures
+/guides/* /get-started/quickstart

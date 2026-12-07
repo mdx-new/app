@@ -1,0 +1,35 @@
+---
+title: Retry failed deliveries
+sidebarTitle: Retries
+description: Kestrel makes up to eight attempts over 24 hours, waiting longer after each one.
+---
+
+A delivery fails when your server answers with anything other than a 2xx status, or takes longer than 10 seconds.
+
+## The schedule
+
+| Attempt | Wait before it |
+|:--|--:|
+| 1 | none |
+| 2 | 1 minute |
+| 3 | 5 minutes |
+| 8 | 12 hours |
+
+<Image src="../_assets/delivery-log.svg" dark="../_assets/delivery-log-dark.svg" alt="A delivery log: two failed attempts, then a successful third one" />
+
+## Change the limit
+
+<ParamField body="retry_limit" type="integer" default="8">
+How many attempts to make, from 1 to 8.
+</ParamField>
+
+<AccordionGroup>
+<Accordion title="What happens after the last attempt?">
+The delivery is marked failed. You can replay it from the log for 30 days.
+</Accordion>
+<Accordion title="Do retries keep the same signature?">
+No. Each attempt is signed with a fresh timestamp.
+</Accordion>
+</AccordionGroup>
+
+<DeliveryTimeline attempts={4} />

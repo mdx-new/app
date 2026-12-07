@@ -1,0 +1,8 @@
+---
+title: Verify signatures
+description: Version 2 signs with SHA-1 and a header named X-Kestrel-Sig.
+---
+
+## Compute the signature
+
+Read the `X-Kestrel-Sig` header and compare it with an HMAC-SHA1 of the raw body.

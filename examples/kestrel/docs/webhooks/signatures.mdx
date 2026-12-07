@@ -1,0 +1,68 @@
+---
+title: Verify signatures
+description: Kestrel signs every delivery so you can confirm it came from us and was not changed on the way.
+tags: [security, webhooks]
+---
+
+> [!WARNING]
+> Use the raw request body. Parsing the JSON and signing it again produces a different string.
+
+## Compute the signature
+
+Each delivery carries a `Kestrel-Signature` header with a timestamp and a signature.[^header] The signature is an HMAC of both, so a captured request cannot be replayed later with a new time.[^window]
+
+1. Split the header on commas to get `t` and `v1`.
+2. Join the timestamp, a period and the raw body.
+3. Compute an HMAC-SHA256 with your signing secret and encode it as hex.
+
+<Tabs>
+<Tab title="Node">
+
+```js
+import { createHmac, timingSafeEqual } from 'node:crypto';
+
+export function verify(rawBody, header, secret) {
+  const { t, v1 } = parse(header);
+  const expected = createHmac('sha256', secret).update(`${t}.${rawBody}`).digest('hex'); // [!code highlight]
+  return timingSafeEqual(Buffer.from(expected), Buffer.from(v1));
+}
+```
+
+</Tab>
+<Tab title="Python">
+
+```python
+import hashlib, hmac
+
+def verify(raw_body, header, secret):
+    t, v1 = parse(header)
+    expected = hmac.new(secret, f"{t}.{raw_body}".encode(), hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, v1)
+```
+
+</Tab>
+</Tabs>
+
+## Compare safely
+
+Compare in constant time, as the examples do. A plain string comparison can leak how many characters matched. <Tooltip tip="An attack that measures how long a comparison takes">This is a timing attack.</Tooltip>
+
+## Headers
+
+| Header | Example | Meaning |
+|---|---|---|
+| `Kestrel-Signature` | `t=1733400000,v1=5257…` | Timestamp and signature. |
+| `Kestrel-Event` | `invoice.paid` | The event type. |
+| `Kestrel-Delivery` | `dlv_8Hk2` | Unique per attempt. Use it to spot duplicates. |
+
+[^header]: The header looks like `t=1733400000,v1=5257…`. Ignore any part you do not recognise; new ones may be added.
+
+[^window]: Reject deliveries whose `t` is more than **five minutes** old. Allow for small differences between clocks.
+
+<Version since="v3">
+
+## Rotate the signing secret
+
+Two secrets can be active for 24 hours, so you can change one without losing deliveries.
+
+</Version>

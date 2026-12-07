@@ -1,0 +1,62 @@
+---
+title: Quickstart
+description: Install the library, send an event and watch it arrive.
+icon: play
+---
+
+You need an API key. [Create one](https://kestrel.example/signup), then keep it in an environment variable.
+
+<Steps>
+<Step title="Install the library">
+
+<CodeGroup>
+
+```bash npm
+npm install @kestrel/node
+```
+
+```bash pnpm
+pnpm add @kestrel/node
+```
+
+```bash yarn
+yarn add @kestrel/node
+```
+
+</CodeGroup>
+
+</Step>
+<Step title="Send an event">
+
+```ts title="send.ts" {4-7} showLineNumbers
+import { Kestrel } from '@kestrel/node';
+
+const kestrel = new Kestrel(process.env.KESTREL_KEY);
+await kestrel.events.send({
+  type: 'invoice.paid',
+  data: { id: 'inv_42', amount: 1200 },
+});
+```
+
+</Step>
+<Step title="Watch it arrive">
+
+Print the last delivery from your terminal:
+
+```bash
+$ npx kestrel deliveries --limit 1
+```
+
+Or open the delivery log. You should see <Badge variant="success">200</Badge> next to your event.
+
+</Step>
+</Steps>
+
+> [!TIP]
+> Test events are signed with your real secret, so a passing check here means production passes too.
+
+## Next steps
+
+- [x] Send an event
+- [ ] [Verify the signature](../webhooks/signatures.mdx#compute-the-signature)
+- [ ] Choose a [retry policy](/webhooks/retries)

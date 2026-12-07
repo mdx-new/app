@@ -1,0 +1,61 @@
+openapi: 3.1.0
+info:
+  title: Kestrel API
+  version: '3.2'
+  description: Send events and read their delivery log. All requests use HTTPS and JSON.
+servers: [{ url: https://api.kestrel.example/v3 }]
+security: [{ key: [] }]
+tags: [{ name: Events }, { name: Deliveries }]
+paths:
+  /events:
+    post:
+      operationId: sendEvent
+      summary: Send an event
+      description: Queues an event for delivery to every subscribed endpoint.
+      tags: [Events]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewEvent' }
+      responses:
+        '202':
+          description: The event was accepted.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Event' }
+        '422': { description: The event is not valid. }
+  /deliveries/{id}:
+    get:
+      operationId: getDelivery
+      summary: Get a delivery
+      tags: [Deliveries]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: The delivery id. }
+      responses:
+        '200':
+          description: The delivery.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Delivery' }
+components:
+  securitySchemes: { key: { type: http, scheme: bearer } }
+  schemas:
+    NewEvent:
+      type: object
+      required: [type, data]
+      properties:
+        type: { type: string, example: invoice.paid, description: A dotted event name. }
+        data: { type: object, properties: { id: { type: string, example: inv_42 } } }
+    Event:
+      type: object
+      properties:
+        id: { type: string, example: evt_1 }
+        created: { type: string, format: date-time }
+    Delivery:
+      type: object
+      required: [id, status]
+      properties:
+        id: { type: string, example: dlv_8Hk2 }
+        status: { type: string, enum: [pending, sent, failed] }
+        attempts: { type: integer, example: 2 }

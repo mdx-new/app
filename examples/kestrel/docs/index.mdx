@@ -1,0 +1,32 @@
+---
+title: Kestrel documentation
+description: Send webhooks that arrive. Retries, signatures and a delivery log, behind one API call.
+sidebarTitle: Introduction
+---
+
+Kestrel takes an event from your application and delivers it to your customers' servers. When their server is down, Kestrel waits and tries again.
+
+<Cards cols={2}>
+<Card title="Quickstart" href="/get-started/quickstart" icon="play">Send your first event in five minutes.</Card>
+<Card title="Verify signatures" href="/webhooks/signatures" icon="shield">Prove a delivery really came from Kestrel.</Card>
+<Card title="Retries" href="/webhooks/retries" icon="refresh">What happens when a server does not answer.</Card>
+<Card title="API reference" href="/api" icon="code">Every endpoint, parameter and response.</Card>
+</Cards>
+
+## How a delivery travels
+
+```mermaid
+flowchart LR
+  A[Your app] -->|POST /events| B(Kestrel)
+  B -->|signed request| C[Customer server]
+  C -->|2xx| B
+  C -.->|error or timeout| D[(Retry queue)]
+  D --> B
+```
+
+<Audience only="staff">
+
+> [!IMPORTANT]
+> Staff only: the on-call rota is in the runbook.
+
+</Audience>
