@@ -1,0 +1,40 @@
+{
+  "name": "@mdxnew/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.11",
+    "@mdxnew/access-policy": "workspace:*",
+    "@mdxnew/agent-core": "workspace:*",
+    "@mdxnew/api-contract": "workspace:*",
+    "@mdxnew/authoring": "workspace:*",
+    "@mdxnew/content-model": "workspace:*",
+    "@mdxnew/engine": "workspace:*",
+    "@mdxnew/git": "workspace:*",
+    "@mdxnew/mcp": "workspace:*",
+    "@mdxnew/renderer": "workspace:*",
+    "@mdxnew/search": "workspace:*",
+    "@mdxnew/theme": "workspace:*",
+    "aws4fetch": "^1.0.20",
+    "better-auth": "~1.7.29",
+    "better-sqlite3": "^13.2.0",
+    "hono": "^4.13.23",
+    "kysely": "^0.29.9",
+    "nodemailer": "^10.6.3",
+    "pg": "^8.23.1",
+    "pino": "^10.4.0",
+    "tsx": "^4.23.15",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/nodemailer": "^8.0.2",
+    "@types/pg": "^8.23.1",
+    "embedded-postgres": "19.0.0-beta.20"
+  }
+}

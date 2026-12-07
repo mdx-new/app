@@ -1,0 +1,27 @@
+{
+  "name": "@mdxnew/cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@mdxnew/authoring": "workspace:*",
+    "@mdxnew/content-model": "workspace:*",
+    "@mdxnew/engine": "workspace:*",
+    "@mdxnew/mcp": "workspace:*",
+    "@mdxnew/renderer": "workspace:*",
+    "@mdxnew/search": "workspace:*",
+    "@mdxnew/server": "workspace:*",
+    "tsx": "^4.23.15",
+    "zod": "^4.6.7"
+  },
+  "bin": {
+    "docs": "./bin/docs.js"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "^2.4.0"
+  }
+}

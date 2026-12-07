@@ -1,0 +1,14 @@
+{
+  "name": "@mdxnew/search",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "exports": {
+    ".": "./src/index.ts",
+    "./query": "./src/query.ts"
+  },
+  "dependencies": {
+    "@mdxnew/content-model": "workspace:*"
+  }
+}

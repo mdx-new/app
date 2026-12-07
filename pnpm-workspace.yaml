@@ -1,0 +1,18 @@
+packages:
+  - apps/*
+  - packages/*
+# Packages allowed to run install scripts (they download or compile native binaries).
+allowBuilds:
+  better-sqlite3: true
+  esbuild: true
+  sharp: true
+  # A real PostgreSQL used by the tests. There is one package per kind of computer; all of
+  # them are listed so that `pnpm install` works wherever a contributor runs it.
+  '@embedded-postgres/darwin-arm64': true
+  '@embedded-postgres/darwin-x64': true
+  '@embedded-postgres/linux-arm': true
+  '@embedded-postgres/linux-arm64': true
+  '@embedded-postgres/linux-ia32': true
+  '@embedded-postgres/linux-ppc64': true
+  '@embedded-postgres/linux-x64': true
+  '@embedded-postgres/windows-x64': true
