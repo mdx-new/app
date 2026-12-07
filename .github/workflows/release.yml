@@ -1,0 +1,53 @@
+# Publishes a release when a maintainer pushes a version tag such as v0.1.0:
+# the same checks as every change, then a container image and a release page.
+name: release
+on:
+  push:
+    tags: ['v*.*.*']
+permissions:
+  contents: read
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write # create the release page
+      packages: write # upload the container image
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Check the tag
+        run: |
+          echo "$GITHUB_REF_NAME" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$' \
+            || { echo "Use a tag like v1.2.3 or v1.2.3-rc.1"; exit 1; }
+      - name: Build and upload the container image
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          # Image names must be lower case.
+          image="ghcr.io/$(echo "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')"
+          version="${GITHUB_REF_NAME#v}"
+          echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker build --file deploy/Dockerfile --tag "$image:$version" \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.version=$version" .
+          docker push "$image:$version"
+          # A test version such as v1.0.0-rc.1 does not become "latest".
+          case "$version" in
+            *-*) ;;
+            *) docker tag "$image:$version" "$image:latest" && docker push "$image:latest" ;;
+          esac
+      - name: Create the release page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          case "$GITHUB_REF_NAME" in
+            *-*) kind=--prerelease ;;
+            *) kind=--latest ;;
+          esac
+          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes "$kind"
