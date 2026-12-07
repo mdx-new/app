@@ -25,6 +25,7 @@ docs build
 
 Upload the `dist/site` folder to GitHub Pages, Cloudflare Pages, Netlify, S3, nginx or any
 other web host. The build includes search, Markdown copies of your pages and `llms.txt`.
+Step-by-step recipes are in [Put a static site online](./hosting.md).
 
 - **Moved pages.** The build writes a `_redirects` file, which Netlify and Cloudflare Pages
   read, and also a small "this page moved" page for hosts that do not.

@@ -86,6 +86,7 @@ describe('a build', () => {
       'llms.txt',
       'skill.md',
       'AGENTS.md',
+      '.nojekyll',
       '.well-known/agent-skills/index.json',
       '.well-known/security.txt',
     ]) {

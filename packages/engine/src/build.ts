@@ -608,6 +608,9 @@ function writeStaticExtras(output: Output, project: Project, content: Content, c
     );
   }
   if (lines.length) output.site('/_redirects', `${lines.join('\n')}\n`);
+  // GitHub Pages runs Jekyll unless this file exists, and Jekyll hides every folder whose
+  // name starts with an underscore, which would drop the styles, scripts and search index.
+  output.site('/.nojekyll', '');
   output.site(
     '/_headers',
     `/*\n  Content-Security-Policy: ${csp}; frame-ancestors 'self'\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n`,
