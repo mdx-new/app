@@ -6,7 +6,7 @@ import { useSession } from '../data.ts';
 import { useAction } from '../ui/action.ts';
 import { Button } from '../ui/button.tsx';
 import { TextField } from '../ui/field.tsx';
-import { Icon } from '../ui/icon.tsx';
+import { Logo } from '../ui/logo.tsx';
 import { Callout, Loaded } from '../ui/states.tsx';
 
 export function AuthLayout({
@@ -25,10 +25,7 @@ export function AuthLayout({
     <main className="st-auth">
       <div className="st-auth-card">
         <div className="brand st-auth-brand">
-          <span className="brand-mark">
-            <Icon name="file-text" />
-          </span>
-          <span>MDX.new</span>
+          <Logo />
         </div>
         <h1>{title}</h1>
         <p className="ds-muted">{intro}</p>

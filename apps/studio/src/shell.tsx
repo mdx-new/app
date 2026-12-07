@@ -12,6 +12,7 @@ import { useAction } from './ui/action.ts';
 import { Dialog } from './ui/dialog.tsx';
 import { TextField } from './ui/field.tsx';
 import { Icon } from './ui/icon.tsx';
+import { Logo } from './ui/logo.tsx';
 import { Menu } from './ui/menu.tsx';
 
 type OrgWithRole = Organization & { role: Role };
@@ -170,10 +171,7 @@ function Sidebar({
   return (
     <>
       <Link className="brand" to="/" aria-label="MDX.new, all projects">
-        <span className="brand-mark">
-          <Icon name="file-text" />
-        </span>
-        <span>MDX.new</span>
+        <Logo />
       </Link>
       <Switcher org={org} current={projectId ? detail?.project.name : undefined} onOrg={onOrg} />
       <nav className="ds-nav" aria-label="Main">
