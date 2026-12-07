@@ -31,8 +31,8 @@ export interface SiteModel {
   assets: {
     css: string[];
     themeInit: string;
-    /** A font file to start downloading at once. */
-    preload?: string;
+    /** Font files to start downloading at once. */
+    preload?: string[];
     js: string;
     mermaid: string;
     scripts: string[];
@@ -196,9 +196,11 @@ function head(site: SiteModel, page: PageModel): string {
     (site.favicon
       ? `<link rel="icon" href="${escapeHtml(site.favicon)}">\n`
       : '<link rel="icon" href="data:,">\n') +
-    (site.assets.preload
-      ? `<link rel="preload" href="${escapeHtml(site.assets.preload)}" as="font" type="font/woff2" crossorigin>\n`
-      : '') +
+    (site.assets.preload ?? [])
+      .map(
+        (font) => `<link rel="preload" href="${escapeHtml(font)}" as="font" type="font/woff2" crossorigin>\n`,
+      )
+      .join('') +
     `<script src="${escapeHtml(site.assets.themeInit)}"></script>\n` +
     site.assets.css.map((href) => `<link rel="stylesheet" href="${escapeHtml(href)}">\n`).join('') +
     '</head>\n'

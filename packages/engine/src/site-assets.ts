@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SEARCH_SCRIPT, SITE_SCRIPT, THEME_INIT_SCRIPT } from '@mdxnew/client';
 import type { Config, Theme } from '@mdxnew/content-model';
-import { type FontUrls, fontFiles, preloadFont, siteCss } from '@mdxnew/theme';
+import { type FontUrls, fontFiles, preloadFonts, siteCss } from '@mdxnew/theme';
 import { build } from 'esbuild';
 import { sha256 } from './project.ts';
 import { utilityCss } from './styles.ts';
@@ -93,8 +93,8 @@ export interface SiteAssets {
   themeInit: string;
   search: string;
   mermaid: string;
-  /** The font to fetch early, if the theme has one. */
-  preload?: string;
+  /** Fonts to fetch early, if the theme has any. */
+  preload: string[];
 }
 
 export async function siteAssets(options: {
@@ -133,8 +133,8 @@ export async function siteAssets(options: {
     paths.mermaid = library.entry;
     files.push(...library.files);
   }
-  const preload = preloadFont(options.theme);
-  return { files, ...paths, preload: preload && `/_docs/fonts/${preload}` };
+  const preload = preloadFonts(options.theme).map((name) => `/_docs/fonts/${name}`);
+  return { files, ...paths, preload };
 }
 
 /** What a page may load. Scripts come only from the site itself and named analytics tools. */

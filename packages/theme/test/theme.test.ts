@@ -1,7 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { themeSchema } from '@mdxnew/content-model';
 import { describe, expect, it } from 'vitest';
-import { accentProblems, brandPalette, contrast, fontFiles, PRESETS, siteCss } from '../src/index.ts';
+import {
+  accentProblems,
+  brandPalette,
+  contrast,
+  fontFiles,
+  PRESETS,
+  preloadFonts,
+  siteCss,
+} from '../src/index.ts';
 
 describe('presets', () => {
   it.each(['graphite', 'meadow'] as const)('%s keeps text readable in light and dark', (name) => {
@@ -25,6 +33,7 @@ describe('theme.json', () => {
     const css = siteCss(themeSchema.parse({ accent: { light: '#7a1fa2' }, radius: 'round' }));
     expect(css).toContain('--accent: #7a1fa2;');
     expect(css).toContain('--r-lg: 18px;');
+    expect(css).toContain('--highlight: var(--accent);');
     expect(css).toMatch(/prefers-color-scheme: dark[^}]*--accent: color-mix/);
   });
 });
@@ -127,9 +136,15 @@ describe('brand colours', () => {
 describe('type voices', () => {
   it('ships only the fonts the chosen voice uses', () => {
     const names = (settings: object) => fontFiles(themeSchema.parse(settings)).map((f) => f.name);
-    expect(names({})).toContain('AtkinsonHyperlegibleNext.woff2');
+    expect(names({})).toContain('GeistSerif-Latin.woff2');
+    expect(names({})).not.toContain('AtkinsonHyperlegibleNext.woff2');
     expect(names({})).not.toContain('SourceSerif4.woff2');
+    expect(names({ font: 'clear' })).toContain('AtkinsonHyperlegibleNext.woff2');
     expect(names({ font: 'editorial' })).toContain('SourceSerif4.woff2');
-    expect(names({ font: 'geist' })).toContain('Geist-Variable.woff2');
+    // The serif is for reading only; buttons and navigation are still set in Geist.
+    expect(names({ font: 'editorial' })).toContain('Geist-Latin.woff2');
+    expect(names({ font: 'system' })).toEqual([]);
+    expect(preloadFonts(themeSchema.parse({}))).toEqual(['Geist-Latin.woff2', 'GeistSerif-Latin.woff2']);
+    expect(preloadFonts(themeSchema.parse({ fonts: { body: 'a.woff2' } }))).toEqual([]);
   });
 });

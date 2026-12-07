@@ -30,11 +30,25 @@ const FAMILIES = {
   ],
   commitMono: ['CommitMono-Regular.woff2', 'LICENSE-CommitMono-OFL.txt'],
   sourceSerif: ['SourceSerif4.woff2', 'SourceSerif4-Italic.woff2', 'LICENSE-SourceSerif4-OFL.txt'],
-  geist: ['Geist-Variable.woff2', 'GeistMono-Variable.woff2', 'LICENSE-Geist-OFL.txt'],
+  // The default: Geist for text, Geist Serif for headings, Geist Mono for code.
+  geist: [
+    'Geist-Latin.woff2',
+    'Geist-Ext.woff2',
+    'GeistSerif-Latin.woff2',
+    'GeistMono-Latin.woff2',
+    'GeistMono-Ext.woff2',
+    'LICENSE-Geist-OFL.txt',
+  ],
 };
 
 const usesSourceSerif = (theme: Theme) =>
   theme.font === 'editorial' || (!theme.font && PRESETS[theme.preset].headingFont !== undefined);
+
+/**
+ * The brand typefaces are used unless the theme picks another voice. "editorial" counts
+ * too: its serif is for reading, while buttons and navigation stay in Geist.
+ */
+const usesGeist = (theme: Theme) => !theme.font || theme.font === 'geist' || theme.font === 'editorial';
 
 /**
  * The font files a site publishes. A browser downloads only the ones a page really uses;
@@ -42,19 +56,24 @@ const usesSourceSerif = (theme: Theme) =>
  */
 export function fontFiles(theme: Theme): { name: string; path: string }[] {
   const names = [
-    ...FAMILIES.atkinson,
-    ...FAMILIES.commitMono,
+    ...(usesGeist(theme) ? FAMILIES.geist : []),
+    ...(theme.font === 'clear' ? [...FAMILIES.atkinson, ...FAMILIES.commitMono] : []),
     ...(usesSourceSerif(theme) ? FAMILIES.sourceSerif : []),
-    ...(theme.font === 'geist' ? FAMILIES.geist : []),
   ];
   return names.map((name) => ({ name, path: `${assetsDir}fonts/${name}` }));
 }
 
-/** The one font worth fetching before the stylesheet asks for it: the one prose is set in. */
-export function preloadFont(theme: Theme): string | undefined {
-  if (theme.fonts?.body) return undefined;
-  if (theme.font === 'editorial') return 'SourceSerif4.woff2';
-  return theme.font && theme.font !== 'clear' ? undefined : 'AtkinsonHyperlegibleNext.woff2';
+/**
+ * The fonts worth fetching before the stylesheet asks for them: the ones the first screen
+ * is set in. A project that brings its own fonts decides this for itself.
+ */
+export function preloadFonts(theme: Theme): string[] {
+  if (theme.fonts?.body) return [];
+  if (theme.font === 'editorial') return ['SourceSerif4.woff2'];
+  if (theme.font === 'clear') return ['AtkinsonHyperlegibleNext.woff2'];
+  if (!usesGeist(theme)) return [];
+  const heading = theme.fonts?.heading || usesSourceSerif(theme) ? [] : ['GeistSerif-Latin.woff2'];
+  return ['Geist-Latin.woff2', ...heading];
 }
 
 /** Fonts are served next to the stylesheet. */
@@ -85,15 +104,15 @@ export type FontRole = 'body' | 'heading' | 'mono';
 export type FontUrls = Partial<Record<FontRole, string>>;
 
 /** The page background each look uses when it does not set its own. */
-const DEFAULT_BACKGROUND = { light: '#FBF9F4', dark: '#11141B' };
+const DEFAULT_BACKGROUND = { light: '#F6F7F8', dark: '#0D0D0F' };
 
 /** The preset's colours, or a scheme generated from the project's own brand choices. */
 function colours(theme: Theme): { light: Partial<Palette>; dark: Partial<Palette> } {
   const preset = PRESETS[theme.preset];
   if (!theme.brand && !theme.temperature && !theme.surface) return preset;
   return brandPalette({
-    brand: theme.brand ?? preset.light.accent ?? '#B03915',
-    temperature: theme.temperature ?? (theme.preset === 'graphite' ? 'cool' : 'warm'),
+    brand: theme.brand ?? preset.light.accent ?? '#0896D4',
+    temperature: theme.temperature ?? (theme.preset === 'meadow' ? 'warm' : 'cool'),
     surface: theme.surface ?? (theme.preset === 'graphite' ? 'flat' : 'paper'),
   });
 }
@@ -116,24 +135,29 @@ export function accentProblems(theme: Theme): string[] {
   });
 }
 
+/** Corner sizes: four steps for boxes, and the shape of buttons and chips. */
 const RADII = {
-  square: [2, 3, 4, 5, 6],
-  soft: [4, 6, 8, 12, 16],
-  round: [8, 10, 14, 18, 24],
+  square: { steps: [2, 3, 4, 5, 6], control: '4px' },
+  soft: { steps: [4, 6, 8, 12, 16], control: '8px' },
+  round: { steps: [8, 10, 14, 18, 24], control: '999px' },
 } as const;
 
 const SYSTEM_SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 const SYSTEM_SERIF = '"Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif';
 const SYSTEM_MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
 
-/** What each `font` choice changes. "clear" is the default and changes nothing. */
+/** Faces other than Geist Serif have real bold weights, which suit their headings better. */
+const STURDY_HEADINGS = '--fw-heading: 650;';
+
+/** What each `font` choice changes. "geist" is the default and changes nothing. */
 const VOICES: Record<NonNullable<Theme['font']>, string> = {
-  clear: '',
+  // Atkinson Hyperlegible, drawn so that similar letters are easy to tell apart.
+  clear: `--font-sans: "Atkinson Hyperlegible Next", "Atkinson Fallback", ${SYSTEM_SANS}; --font-heading: var(--font-sans); --font-mono: "Commit Mono", ${SYSTEM_MONO}; --type-body: 1.0625rem; ${STURDY_HEADINGS}`,
   // A serif for reading and headings; code uses the computer's own font to stay light.
-  editorial: `--font-prose: "Source Serif 4", ${SYSTEM_SERIF}; --font-heading: var(--font-prose); --font-mono: ${SYSTEM_MONO}; --type-body: 1.15625rem;`,
-  geist: `--font-sans: "Geist", ${SYSTEM_SANS}; --font-mono: "Geist Mono", ${SYSTEM_MONO};`,
-  system: `--font-sans: ${SYSTEM_SANS};`,
-  serif: `--font-sans: ${SYSTEM_SERIF};`,
+  editorial: `--font-prose: "Source Serif 4", ${SYSTEM_SERIF}; --font-heading: var(--font-prose); --font-mono: ${SYSTEM_MONO}; --type-body: 1.15625rem; ${STURDY_HEADINGS}`,
+  geist: '',
+  system: `--font-sans: ${SYSTEM_SANS}; --font-heading: var(--font-sans); --font-mono: ${SYSTEM_MONO}; ${STURDY_HEADINGS}`,
+  serif: `--font-sans: ${SYSTEM_SERIF}; --font-heading: var(--font-sans); --font-mono: ${SYSTEM_MONO}; ${STURDY_HEADINGS}`,
 };
 
 const COMPACT = '--gap-block: 0.7em; --gap-h2: 40px; --gap-h3: 28px; --nav-row: 28px; --lh-prose: 1.5;';
@@ -156,8 +180,9 @@ export function themeCss(theme: Theme, fonts: FontUrls = {}): string {
       accentVariables(theme.accent.dark ?? `color-mix(in srgb, ${theme.accent.light} 62%, white)`, 'dark'),
     );
   }
+  // Focus rings and markers follow whatever accent the theme ends up with.
   const declarations = (palette: Partial<Palette>) =>
-    Object.entries(palette)
+    Object.entries(palette.accent ? { ...palette, highlight: 'var(--accent)' } : palette)
       .map(([name, value]) => `--${name}: ${value};`)
       .join(' ');
   if (Object.keys(light).length) rules.push(`:root, [data-theme="light"] { ${declarations(light)} }`);
@@ -171,14 +196,20 @@ export function themeCss(theme: Theme, fonts: FontUrls = {}): string {
   const root: string[] = [];
   const radius = theme.radius ?? preset.radius;
   if (radius) {
-    const [xs, sm, md, lg, xl] = RADII[radius];
-    root.push(`--r-xs: ${xs}px; --r-sm: ${sm}px; --r-md: ${md}px; --r-lg: ${lg}px; --r-xl: ${xl}px;`);
+    const { steps, control } = RADII[radius];
+    const [xs, sm, md, lg, xl] = steps;
+    root.push(
+      `--r-xs: ${xs}px; --r-sm: ${sm}px; --r-md: ${md}px; --r-lg: ${lg}px; --r-xl: ${xl}px; --r-control: ${control};`,
+    );
   }
   if (theme.font) root.push(VOICES[theme.font]);
   // A font the project chose beats the one that comes with the preset.
-  else if (!fonts.body && preset.headingFont) root.push(`--font-heading: ${preset.headingFont};`);
+  else if (!fonts.body && preset.headingFont)
+    root.push(`--font-heading: ${preset.headingFont}; ${STURDY_HEADINGS}`);
   if (fonts.body) root.push(`--font-sans: "Docs body", ${SYSTEM_SANS}; --font-prose: var(--font-sans);`);
-  if (fonts.heading) root.push(`--font-heading: "Docs heading", ${SYSTEM_SANS};`);
+  // A project's own body font also sets its headings, unless it names a heading font too.
+  if (fonts.body && !fonts.heading) root.push(`--font-heading: var(--font-sans); ${STURDY_HEADINGS}`);
+  if (fonts.heading) root.push(`--font-heading: "Docs heading", ${SYSTEM_SANS}; ${STURDY_HEADINGS}`);
   if (fonts.mono) root.push(`--font-mono: "Docs mono", ${SYSTEM_MONO};`);
   if (theme.fontSize) root.push(`--type-body: ${theme.fontSize / 16}rem;`);
   if (theme.headingWeight)

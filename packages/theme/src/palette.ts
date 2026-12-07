@@ -22,7 +22,7 @@ const SURFACES = {
 const HUES = { warm: { light: 85, dark: 70 }, neutral: null, cool: { light: 255, dark: 265 } } as const;
 
 /** The highlighter behind a marked line of code (--mark-soft), which keywords sit on too. */
-export const MARKED_LINE = { light: '#FBF0BE', dark: '#3A3214' } as const;
+export const MARKED_LINE = { light: '#DEF2FD', dark: '#182A4B' } as const;
 
 export function brandPalette(input: BrandInput): { light: Partial<Palette>; dark: Partial<Palette> } {
   return { light: scheme(input, 'light'), dark: scheme(input, 'dark') };

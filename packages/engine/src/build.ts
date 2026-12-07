@@ -183,7 +183,7 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
     assets: {
       css: [withBase(project, shared.css), ...branding.css.map((f) => withBase(project, f.path))],
       themeInit: withBase(project, shared.themeInit),
-      preload: shared.preload && withBase(project, shared.preload),
+      preload: shared.preload.map((font) => withBase(project, font)),
       js: withBase(project, shared.js),
       mermaid: shared.mermaid ? withBase(project, shared.mermaid) : '',
       scripts: [...branding.js, ...(options.extraScripts ?? [])].map((f) => withBase(project, f.path)),

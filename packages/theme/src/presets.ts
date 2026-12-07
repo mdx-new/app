@@ -1,7 +1,7 @@
 /**
- * Three looks that differ in more than colour. "proof" is the Marginalia design system
- * itself (warm paper, ink and one vermilion accent), so it changes nothing. A test checks
- * that text in every preset stays readable.
+ * Three looks that differ in more than colour. "proof" is the MDX.new brand itself (cool
+ * canvas, navy actions and one blue accent), so it changes nothing. A test checks that
+ * text in every preset stays readable.
  */
 export type Palette = Record<
   | 'bg'
