@@ -7,15 +7,21 @@ LICENSE, beside this file.
 It includes the following third-party material. Each item keeps its own licence, and
 nothing here changes the terms of the Apache License for the rest of the product.
 
+  Geist, Geist Serif and Geist Mono
+    Copyright 2024-2026 The Geist Project Authors
+    SIL Open Font License, Version 1.1
+    The default typefaces for text, headings and code. The files are cut into a Latin
+    part and a part for other characters, so that a page downloads less.
+
   Atkinson Hyperlegible Next
     Copyright 2020-2024 The Atkinson Hyperlegible Next Project Authors
     SIL Open Font License, Version 1.1
-    The default reading typeface.
+    The typeface of the "clear" choice.
 
   Commit Mono
     Copyright 2023 Commit Mono authors (Eigil Nikolajsen)
     SIL Open Font License, Version 1.1
-    The default code typeface.
+    The code typeface of the "clear" choice.
 
   Source Serif 4
     © 2014-2021 Adobe Systems Incorporated, with Reserved Font Name 'Source'
@@ -24,10 +30,6 @@ nothing here changes the terms of the Apache License for the rest of the product
 
     The licence text of each font above and below ships beside it, in
     packages/theme/assets/fonts/, and is copied into every built site that uses it.
-
-  Geist and Geist Mono
-    Copyright 2024 The Geist Project Authors
-    SIL Open Font License, Version 1.1
 
   Lucide icons
     Copyright 2022 Lucide Contributors
