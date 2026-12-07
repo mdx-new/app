@@ -208,7 +208,7 @@ for (const [engineName, engine] of ENGINES) {
       if (!browser) return context.skip(REASON);
       const page = await browser.newPage({ viewport: PHONE, javaScriptEnabled: false });
       await page.goto(`${origin}/webhooks/retries`, { waitUntil: 'load' });
-      const text = await page.locator('main#main').textContent();
+      const text = (await page.locator('main#main').textContent()) ?? '';
       expect(text.length).toBeGreaterThan(200);
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
