@@ -284,6 +284,11 @@ describe('tokens', () => {
     expect(allows(['write'], 'apply')).toBe(false);
     expect(allows(['read'], 'write')).toBe(false);
     expect(allows(['read'], 'pull_request')).toBe(false);
+    // The same chain continues: a token that may open pull requests can do what leads to one.
+    expect(allows(['pull_request'], 'apply')).toBe(true);
+    expect(allows(['pull_request'], 'write')).toBe(true);
+    expect(allows(['pull_request'], 'read')).toBe(true);
+    expect(allows(['apply'], 'pull_request')).toBe(false);
   });
 });
 

@@ -21,12 +21,16 @@ export interface AgentPrincipal {
   scopes: AgentTokenScope[];
 }
 
-/** True when the token was given this scope. `apply` implies `write`, and `write` implies `read`. */
+/**
+ * True when the token was given this scope, directly or through a stronger one: the list
+ * runs weakest to strongest, so `pull_request` implies `apply`, which implies `write`,
+ * which implies `read`. A `pull_request`-only token that could not read or propose would
+ * be a scope that does nothing.
+ */
 export function allows(scopes: AgentTokenScope[], wanted: AgentTokenScope): boolean {
-  if (scopes.includes(wanted)) return true;
-  if (wanted === 'read') return scopes.includes('write') || scopes.includes('apply');
-  if (wanted === 'write') return scopes.includes('apply');
-  return false;
+  const wantedAt = AGENT_SCOPES.indexOf(wanted);
+  if (wantedAt === -1) return scopes.includes(wanted);
+  return scopes.some((scope) => AGENT_SCOPES.indexOf(scope) >= wantedAt);
 }
 
 function scopesOf(text: string): AgentTokenScope[] {
