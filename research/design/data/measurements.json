@@ -1,0 +1,3897 @@
+[
+ {
+  "platform": "clerk",
+  "slug": "docs",
+  "url": "https://clerk.com/docs",
+  "shots": [
+   "docs--desktop-light.png",
+   "docs--desktop-light-long.png",
+   "docs--desktop-dark.png",
+   "docs--mobile-light.png"
+  ],
+  "errors": [],
+  "metrics": {
+   "title": "Welcome to Clerk Docs | Clerk Docs",
+   "url": "https://clerk.com/docs",
+   "lang": "en",
+   "body": {
+    "font-family": "geistNumbers, suisse, \"suisse Fallback\"",
+    "font-size": "15px",
+    "line-height": "28px",
+    "letter-spacing": "normal",
+    "color": "rgb(66, 67, 77)",
+    "font-weight": "400",
+    "width": 576
+   },
+   "measure_chars": 82,
+   "h1": {
+    "font-family": "geistNumbers, suisse, \"suisse Fallback\"",
+    "font-size": "32px",
+    "line-height": "40px",
+    "font-weight": "600",
+    "letter-spacing": "-0.48px",
+    "width": 696
+   },
+   "h2": {
+    "font-family": "geistNumbers, suisse, \"suisse Fallback\"",
+    "font-size": "14px",
+    "line-height": "20px",
+    "font-weight": "500",
+    "letter-spacing": "normal",
+    "width": 190
+   },
+   "code": null,
+   "pre_bg": null,
+   "pre_radius": null,
+   "inline_code": null,
+   "page_bg": "rgb(255, 255, 255)",
+   "html_bg": "rgb(255, 255, 255)",
+   "navs": [
+    {
+     "tag": "NAV",
+     "w": 282,
+     "x": 5,
+     "label": "Documentation"
+    }
+   ],
+   "skip_link": true,
+   "landmarks": {
+    "main": 1,
+    "nav": 2,
+    "header": 1
+   },
+   "dom_nodes": 1640,
+   "perf": {
+    "requests": 119,
+    "transfer_kb": 2673,
+    "js_kb": 1355,
+    "js_files": 67,
+    "css_kb": 127,
+    "font_kb": 216,
+    "font_files": 13,
+    "html_kb": 121,
+    "ttfb_ms": 228,
+    "dcl_ms": 1196,
+    "load_ms": 2019,
+    "lcp_ms": 792
+   },
+   "fonts_loaded": [
+    "geistNumbers normal",
+    "suisse 600",
+    "suisse 500",
+    "suisse 450",
+    "suisse 400",
+    "soehneMono 400",
+    "soehneMono 500"
+   ]
+  },
+  "axe": [
+   {
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 6,
+    "help": "Elements must meet minimum color contrast ratio thresholds"
+   }
+  ],
+  "mobile": {
+   "overflow_x": false
+  }
+ },
+ {
+  "platform": "docusaurus",
+  "slug": "docs-intro",
+  "url": "https://docusaurus.io/docs",
+  "shots": [
+   "docs-intro--desktop-light.png",
+   "docs-intro--desktop-light-long.png",
+   "docs-intro--desktop-dark.png",
+   "docs-intro--mobile-light.png",
+   "docs-intro--search-open.png"
+  ],
+  "errors": [],
+  "metrics": {
+   "title": "Introduction | Docusaurus",
+   "url": "https://docusaurus.io/docs",
+   "lang": "en",
+   "body": {
+    "font-family": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Ubuntu Sans\", Ubuntu, \"Adwaita Sans\", Cantarell, \"Noto Sans\", Roboto, Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+    "font-size": "16px",
+    "line-height": "26.4px",
+    "letter-spacing": "normal",
+    "color": "rgb(28, 30, 33)",
+    "font-weight": "400",
+    "width": 823
+   },
+   "measure_chars": 122,
+   "h1": {
+    "font-family": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Ubuntu Sans\", Ubuntu, \"Adwaita Sans\", Cantarell, \"Noto Sans\", Roboto, Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+    "font-size": "48px",
+    "line-height": "60px",
+    "font-weight": "700",
+    "letter-spacing": "normal",
+    "width": 823
+   },
+   "h2": {
+    "font-family": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Ubuntu Sans\", Ubuntu, \"Adwaita Sans\", Cantarell, \"Noto Sans\", Roboto, Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+    "font-size": "32px",
+    "line-height": "40px",
+    "font-weight": "700",
+    "letter-spacing": "normal",
+    "width": 823
+   },
+   "code": {
+    "font-family": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+    "font-size": "14.4px",
+    "line-height": "20.88px",
+    "width": 823
+   },
+   "pre_bg": "rgb(246, 248, 250)",
+   "pre_radius": "6.4px",
+   "inline_code": {
+    "font-family": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+    "font-size": "14.4px",
+    "background-color": "rgb(246, 247, 248)",
+    "padding": "1.6px",
+    "border-radius": "6.4px",
+    "width": 187
+   },
+   "page_bg": "rgba(0, 0, 0, 0)",
+   "html_bg": "rgb(255, 255, 255)",
+   "navs": [
+    {
+     "tag": "ASIDE",
+     "w": 300,
+     "x": 0,
+     "label": null
+    },
+    {
+     "tag": "NAV",
+     "w": 300,
+     "x": 0,
+     "label": "Docs sidebar"
+    }
+   ],
+   "skip_link": true,
+   "landmarks": {
+    "main": 1,
+    "nav": 4,
+    "header": 1
+   },
+   "dom_nodes": 1159,
+   "perf": {
+    "requests": 82,
+    "transfer_kb": 801,
+    "js_kb": 731,
+    "js_files": 69,
+    "css_kb": 36,
+    "font_kb": 0,
+    "font_files": 0,
+    "html_kb": 15,
+    "ttfb_ms": 256,
+    "dcl_ms": 1611,
+    "load_ms": 2099,
+    "lcp_ms": 1240
+   },
+   "fonts_loaded": []
+  },
+  "axe": [
+   {
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 1,
+    "help": "Elements must meet minimum color contrast ratio thresholds"
+   },
+   {
+    "id": "image-alt",
+    "impact": "critical",
+    "nodes": 1,
+    "help": "Images must have alternative text"
+   },
+   {
+    "id": "nested-interactive",
+    "impact": "serious",
+    "nodes": 1,
+    "help": "Interactive controls must not be nested"
+   }
+  ],
+  "mobile": {
+   "overflow_x": false
+  }
+ },
+ {
+  "platform": "fumadocs",
+  "slug": "docs",
+  "url": "https://fumadocs.dev/docs",
+  "shots": [
+   "docs--desktop-light.png",
+   "docs--desktop-light-long.png",
+   "docs--desktop-dark.png",
+   "docs--mobile-light.png",
+   "docs--search-open.png"
+  ],
+  "errors": [],
+  "metrics": {
+   "title": "Introduction | Fumadocs",
+   "url": "https://www.fumadocs.dev/docs",
+   "lang": "en",
+   "body": {
+    "font-family": "Geist, \"Geist Fallback\"",
+    "font-size": "14px",
+    "line-height": "20px",
+    "letter-spacing": "normal",
+    "color": "rgb(99, 99, 99)",
+    "font-weight": "400",
+    "width": 734
+   },
+   "measure_chars": 114,
+   "h1": {
+    "font-family": "Geist, \"Geist Fallback\"",
+    "font-size": "28px",
+    "line-height": "42px",
+    "font-weight": "600",
+    "letter-spacing": "normal",
+    "width": 760
+   },
+   "h2": {
+    "font-family": "Geist, \"Geist Fallback\"",
+    "font-size": "24px",
+    "line-height": "31.9999px",
+    "font-weight": "600",
+    "letter-spacing": "normal",
+    "width": 760
+   },
+   "code": null,
+   "pre_bg": null,
+   "pre_radius": null,
+   "inline_code": {
+    "font-family": "\"JetBrains Mono\", \"JetBrains Mono Fallback\"",
+    "font-size": "13px",
+    "background-color": "rgb(245, 245, 245)",
+    "padding": "3px",
+    "border-radius": "5px",
+    "width": 72
+   },
+   "page_bg": "rgb(245, 245, 245)",
+   "html_bg": "rgba(0, 0, 0, 0)",
+   "navs": [
+    {
+     "tag": "ASIDE",
+     "w": 268,
+     "x": 0,
+     "label": null
+    },
+    {
+     "tag": "ASIDE",
+     "w": 2,
+     "x": 1423,
+     "label": null
+    }
+   ],
+   "skip_link": true,
+   "landmarks": {
+    "main": 1,
+    "nav": 1,
+    "header": 3
+   },
+   "dom_nodes": 483,
+   "perf": {
+    "requests": 55,
+    "transfer_kb": 800,
+    "js_kb": 558,
+    "js_files": 32,
+    "css_kb": 41,
+    "font_kb": 69,
+    "font_files": 2,
+    "html_kb": 38,
+    "ttfb_ms": 102,
+    "dcl_ms": 758,
+    "load_ms": 1133,
+    "lcp_ms": 908
+   },
+   "fonts_loaded": [
+    "Geist 100 900",
+    "JetBrains Mono 100 800"
+   ]
+  },
+  "axe": [
+   {
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 1,
+    "help": "Elements must meet minimum color contrast ratio thresholds"
+   },
+   {
+    "id": "svg-img-alt",
+    "impact": "serious",
+    "nodes": 1,
+    "help": "<svg> elements with an img or image role must have alternative text"
+   }
+  ],
+  "mobile": {
+   "overflow_x": false
+  }
+ },
+ {
+  "platform": "fumadocs",
+  "slug": "ui-components",
+  "url": "https://fumadocs.dev/docs/ui/components",
+  "shots": [
+   "ui-components--desktop-light.png",
+   "ui-components--desktop-light-long.png"
+  ],
+  "errors": [],
+  "metrics": {
+   "title": "Components | Fumadocs",
+   "url": "https://www.fumadocs.dev/docs/ui/components",
+   "lang": "en",
+   "body": {
+    "font-family": "Geist, \"Geist Fallback\"",
+    "font-size": "16px",
+    "line-height": "28px",
+    "letter-spacing": "normal",
+    "color": "oklab(0.144787 0.00000661612 0.00000289828 / 0.9)",
+    "font-weight": "400",
+    "width": 760
+   },
+   "measure_chars": 108,
+   "h1": {
+    "font-family": "Geist, \"Geist Fallback\"",
+    "font-size": "28px",
+    "line-height": "42px",
+    "font-weight": "600",
+    "letter-spacing": "normal",
+    "width": 760
+   },
+   "h2": {
+    "font-family": "Geist, \"Geist Fallback\"",
+    "font-size": "24px",
+    "line-height": "31.9999px",
+    "font-weight": "600",
+    "letter-spacing": "normal",
+    "width": 760
+   },
+   "code": {
+    "font-family": "\"JetBrains Mono\", \"JetBrains Mono Fallback\"",
+    "font-size": "13px",
+    "line-height": "18.5714px",
+    "width": 758
+   },
+   "pre_bg": "rgba(0, 0, 0, 0)",
+   "pre_radius": "0px",
+   "inline_code": {
+    "font-family": "\"JetBrains Mono\", \"JetBrains Mono Fallback\"",
+    "font-size": "13px",
+    "background-color": "rgb(245, 245, 245)",
+    "padding": "3px",
+    "border-radius": "5px",
+    "width": 40
+   },
+   "page_bg": "rgb(245, 245, 245)",
+   "html_bg": "rgba(0, 0, 0, 0)",
+   "navs": [
+    {
+     "tag": "ASIDE",
+     "w": 268,
+     "x": 0,
+     "label": null
+    },
+    {
+     "tag": "ASIDE",
+     "w": 2,
+     "x": 1423,
+     "label": null
+    }
+   ],
+   "skip_link": true,
+   "landmarks": {
+    "main": 1,
+    "nav": 1,
+    "header": 3
+   },
+   "dom_nodes": 590,
+   "perf": {
+    "requests": 70,
+    "transfer_kb": 845,
+    "js_kb": 558,
+    "js_files": 32,
+    "css_kb": 41,
+    "font_kb": 69,
+    "font_files": 2,
+    "html_kb": 40,
+    "ttfb_ms": 68,
+    "dcl_ms": 436,
+    "load_ms": 868,
+    "lcp_ms": 564
+   },
+   "fonts_loaded": [
+    "Geist 100 900",
+    "JetBrains Mono 100 800"
+   ]
+  },
+  "axe": [
+   {
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 17,
+    "help": "Elements must meet minimum color contrast ratio thresholds"
+   },
+   {
+    "id": "svg-img-alt",
+    "impact": "serious",
+    "nodes": 1,
+    "help": "<svg> elements with an img or image role must have alternative text"
+   }
+  ]
+ },
+ {
+  "platform": "gitbook",
+  "slug": "api-reference",
+  "url": "https://gitbook.com/docs/developers/gitbook-api/api-reference/organizations",
+  "shots": [
+   "api-reference--desktop-light.png",
+   "api-reference--desktop-light-long.png",
+   "api-reference--desktop-dark.png",
+   "api-reference--desktop-dark-toggle.png",
+   "api-reference--mobile-light.png"
+  ],
+  "errors": [],
+  "metrics": {
+   "title": "Organizations | Developers | GitBook Documentation",
+   "url": "https://gitbook.com/docs/developers/gitbook-api/api-reference/organizations",
+   "lang": "en",
+   "body": {
+    "font-family": "CustomFont_content, sans-serif",
+    "font-size": "16px",
+    "line-height": "26px",
+    "letter-spacing": "normal",
+    "color": "rgb(29, 29, 29)",
+    "font-weight": "400",
+    "width": 768
+   },
+   "measure_chars": 97,
+   "h1": {
+    "font-family": "CustomFont_content, sans-serif",
+    "font-size": "36px",
+    "line-height": "45px",
+    "font-weight": "700",
+    "letter-spacing": "-0.9px",
+    "width": 768
+   },
+   "h2": null,
+   "code": {
+    "font-family": "\"IBM Plex Mono\", monospace",
+    "font-size": "16px",
+    "line-height": "26px",
+    "width": 392
+   },
+   "pre_bg": "rgba(0, 0, 0, 0)",
+   "pre_radius": "0px",
+   "inline_code": {
+    "font-family": "\"IBM Plex Mono\", monospace",
+    "font-size": "11.1497px",
+    "background-color": "rgb(247, 247, 247)",
+    "padding": "1px 4px",
+    "border-radius": "8px",
+    "width": 50
+   },
+   "page_bg": "rgb(255, 255, 255)",
+   "html_bg": "rgba(0, 0, 0, 0)",
+   "navs": [
+    {
+     "tag": "ASIDE",
+     "w": 288,
+     "x": 32,
+     "label": null
+    },
+    {
+     "tag": "ASIDE",
+     "w": 256,
+     "x": 1152,
+     "label": null
+    }
+   ],
+   "skip_link": true,
+   "landmarks": {
+    "main": 1,
+    "nav": 6,
+    "header": 2
+   },
+   "dom_nodes": 1948,
+   "perf": {
+    "requests": 39,
+    "transfer_kb": 0,
+    "js_kb": 0,
+    "js_files": 24,
+    "css_kb": 0,
+    "font_kb": 0,
+    "font_files": 5,
+    "html_kb": 0,
+    "ttfb_ms": 246,
+    "dcl_ms": 1061,
+    "load_ms": 0,
+    "lcp_ms": null
+   },
+   "fonts_loaded": [
+    "CustomFont_content 400",
+    "CustomFont_content 600",
+    "CustomFont_content 700",
+    "IBM Plex Mono 400",
+    "IBM Plex Mono 600"
+   ]
+  },
+  "axe": [
+   {
+    "id": "aria-allowed-attr",
+    "impact": "critical",
+    "nodes": 8,
+    "help": "Elements must only use supported ARIA attributes"
+   },
+   {
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 40,
+    "help": "Elements must meet minimum color contrast ratio thresholds"
+   },
+   {
+    "id": "scrollable-region-focusable",
+    "impact": "serious",
+    "nodes": 1,
+    "help": "Scrollable region must have keyboard access"
+   }
+  ],
+  "mobile": {
+   "overflow_x": false
+  }
+ },
+ {
+  "platform": "gitbook",
+  "slug": "customer-n8n",
+  "url": "https://docs.n8n.io",
+  "shots": [
+   "customer-n8n--desktop-light.png",
+   "customer-n8n--desktop-light-long.png",
+   "customer-n8n--mobile-light.png"
+  ],
+  "errors": [],
+  "metrics": {
+   "title": "n8n Docs",
+   "url": "https://docs.n8n.io/",
+   "lang": "en",
+   "body": {
+    "font-family": "CustomFont_content, sans-serif",
+    "font-size": "16px",
+    "line-height": "26px",
+    "letter-spacing": "normal",
+    "color": "rgb(31, 28, 29)",
+    "font-weight": "400",
+    "width": 768
+   },
+   "measure_chars": 103,
+   "h1": {
+    "font-family": "CustomFont_content, sans-serif",
+    "font-size": "36px",
+    "line-height": "45px",
+    "font-weight": "700",
+    "letter-spacing": "-0.9px",
+    "width": 1040
+   },
+   "h2": null,
+   "code": {
+    "font-family": "CustomFont_mono, monospace",
+    "font-size": "14px",
+    "line-height": "21px",
+    "width": 304
+   },
+   "pre_bg": "rgb(251, 249, 250)",
+   "pre_radius": "12px",
+   "inline_code": null,
+   "page_bg": "rgb(255, 255, 255)",
+   "html_bg": "rgba(0, 0, 0, 0)",
+   "navs": [
+    {
+     "tag": "ASIDE",
+     "w": 288,
+     "x": 32,
+     "label": null
+    }
+   ],
+   "skip_link": true,
+   "landmarks": {
+    "main": 1,
+    "nav": 7,
+    "header": 2
+   },
+   "dom_nodes": 641,
+   "perf": {
+    "requests": 100,
+    "transfer_kb": 2522,
+    "js_kb": 353,
+    "js_files": 33,
+    "css_kb": 0,
+    "font_kb": 0,
+    "font_files": 5,
+    "html_kb": 68,
+    "ttfb_ms": 90,
+    "dcl_ms": 238,
+    "load_ms": 2045,
+    "lcp_ms": 616
+   },
+   "fonts_loaded": [
+    "CustomFont_content 400",
+    "CustomFont_content 600",
+    "CustomFont_content 700",
+    "CustomFont_mono 400"
+   ]
+  },
+  "axe": [
+   {
+    "id": "aria-allowed-attr",
+    "impact": "critical",
+    "nodes": 12,
+    "help": "Elements must only use supported ARIA attributes"
+   },
+   {
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 18,
+    "help": "Elements must meet minimum color contrast ratio thresholds"
+   }
+  ],
+  "mobile": {
+   "overflow_x": false
+  }
+ },
+ {
+  "platform": "gitbook",
+  "slug": "customer-snyk",
+  "url": "https://docs.snyk.io",
+  "shots": [
+   "customer-snyk--desktop-light.png",
+   "customer-snyk--desktop-light-long.png"
+  ],
+  "errors": [],
+  "metrics": {
+   "title": "Homepage | Snyk User Docs",
+   "url": "https://docs.snyk.io/",
+   "lang": "en",
+   "body": {
+    "font-family": "CustomFont_content, sans-serif",
+    "font-size": "18px",
+    "line-height": "28px",
+    "letter-spacing": "normal",
+    "color": "rgb(98, 95, 123)",
+    "font-weight": "400",
+    "width": 768
+   },
+   "measure_chars": 95,
+   "h1": {
+    "font-family": "CustomFont_content, sans-serif",
+    "font-size": "36px",
+    "line-height": "45px",
+    "font-weight": "700",
+    "letter-spacing": "-0.9px",
+    "width": 768
+   },
+   "h2": null,
+   "code": null,
+   "pre_bg": null,
+   "pre_radius": null,
+   "inline_code": null,
+   "page_bg": "rgb(255, 255, 255)",
+   "html_bg": "rgba(0, 0, 0, 0)",
+   "navs": [
+    {
+     "tag": "ASIDE",
+     "w": 288,
+     "x": 32,
+     "label": null
+    },
+    {
+     "tag": "ASIDE",
+     "w": 256,
+     "x": 1152,
+     "label": null
+    }
+   ],
+   "skip_link": true,
+   "landmarks": {
+    "main": 1,
+    "nav": 4,
+    "header": 2
+   },
+   "dom_nodes": 543,
+   "perf": {
+    "requests": 37,
+    "transfer_kb": 64,
+    "js_kb": 0,
+    "js_files": 19,
+    "css_kb": 0,
+    "font_kb": 0,
+    "font_files": 5,
+    "html_kb": 64,
+    "ttfb_ms": 58,
+    "dcl_ms": 729,
+    "load_ms": 754,
+    "lcp_ms": null
+   },
+   "fonts_loaded": [
+    "CustomFont_content 400",
+    "CustomFont_content 600",
+    "CustomFont_content 700",
+    "CustomFont_mono 400"
+   ]
+  },
+  "axe": [
+   {
+    "id": "aria-allowed-attr",
+    "impact": "critical",
+    "nodes": 12,
+    "help": "Elements must only use supported ARIA attributes"
+   },
+   {
+    "id": "link-name",
+    "impact": "serious",
+    "nodes": 7,
+    "help": "Links must have discernible text"
+   }
+  ]
+ },
+ {
+  "platform": "gitbook",
+  "slug": "customer-zama",
+  "url": "https://docs.zama.ai",
+  "shots": [
+   "customer-zama--desktop-light.png",
+   "customer-zama--desktop-light-long.png",
+   "customer-zama--desktop-dark-toggle.png"
+  ],
+  "errors": [],
+  "metrics": {
+   "title": "Welcome to Zama's documentation | Homepage",
+   "url": "https://docs.zama.org/homepage",
+   "lang": "en",
+   "body": {
+    "font-family": "CustomFont_content, sans-serif",
+    "font-size": "18px",
+    "line-height": "28px",
+    "letter-spacing": "normal",
+    "color": "rgb(102, 99, 90)",
+    "font-weight": "400",
+    "width": 768
+   },
+   "measure_chars": 88,
+   "h1": {
+    "font-family": "CustomFont_content, sans-serif",
+    "font-size": "36px",
+    "line-height": "45px",
+    "font-weight": "700",
+    "letter-spacing": "-0.9px",
+    "width": 651
+   },
+   "h2": {
+    "font-family": "CustomFont_content, sans-serif",
+    "font-size": "30px",
+    "line-height": "36px",
+    "font-weight": "600",
+    "letter-spacing": "-0.375px",
+    "width": 768
+   },
+   "code": null,
+   "pre_bg": null,
+   "pre_radius": null,
+   "inline_code": null,
+   "page_bg": "rgb(255, 255, 255)",
+   "html_bg": "rgba(0, 0, 0, 0)",
+   "navs": [
+    {
+     "tag": "ASIDE",
+     "w": 288,
+     "x": 32,
+     "label": null
+    },
+    {
+     "tag": "ASIDE",
+     "w": 256,
+     "x": 1152,
+     "label": null
+    }
+   ],
+   "skip_link": true,
+   "landmarks": {
+    "main": 1,
+    "nav": 4,
+    "header": 2
+   },
+   "dom_nodes": 446,
+   "perf": {
+    "requests": 34,
+    "transfer_kb": 60,
+    "js_kb": 0,
+    "js_files": 19,
+    "css_kb": 0,
+    "font_kb": 0,
+    "font_files": 4,
+    "html_kb": 60,
+    "ttfb_ms": 100,
+    "dcl_ms": 503,
+    "load_ms": 601,
+    "lcp_ms": null
+   },
+   "fonts_loaded": [
+    "CustomFont_content 400",
+    "CustomFont_content 600",
+    "CustomFont_content 700",
+    "IBM Plex Mono 400"
+   ]
+  },
+  "axe": [
+   {
+    "id": "aria-allowed-attr",
+    "impact": "critical",
+    "nodes": 6,
+    "help": "Elements must only use supported ARIA attributes"
+   },
+   {
+    "id": "link-name",
+    "impact": "serious",
+    "nodes": 9,
+    "help": "Links must have discernible text"
+   }
+  ]
+ },
+ {
+  "platform": "gitbook",
+  "slug": "docs-article-editor",
+  "url": "https://gitbook.com/docs/creating-content/blocks",
+  "shots": [
+   "docs-article-editor--desktop-light.png",
+   "docs-article-editor--desktop-light-long.png",
+   "docs-article-editor--mobile-light.png"
+  ],
+  "errors": [],
+  "metrics": {
+   "title": "Blocks | GitBook Documentation",
+   "url": "https://gitbook.com/docs/create-content/blocks",
+   "lang": "en",
+   "body": {
+    "font-family": "CustomFont_content, sans-serif",
+    "font-size": "16px",
+    "line-height": "26px",
+    "letter-spacing": "normal",
+    "color": "rgb(29, 29, 29)",
+    "font-weight": "400",
+    "width": 768
+   },
+   "measure_chars": 98,
+   "h1": {
+    "font-family": "CustomFont_content, sans-serif",
+    "font-size": "36px",
+    "line-height": "45px",
+    "font-weight": "700",
+    "letter-spacing": "-0.9px",
+    "width": 768
+   },
+   "h2": null,
+   "code": null,
+   "pre_bg": null,
+   "pre_radius": null,
+   "inline_code": {
+    "font-family": "\"IBM Plex Mono\", monospace",
+    "font-size": "14px",
+    "background-color": "rgb(247, 247, 247)",
+    "padding": "1px 6px",
+    "border-radius": "4px",
+    "width": 20
+   },
+   "page_bg": "rgb(255, 255, 255)",
+   "html_bg": "rgba(0, 0, 0, 0)",
+   "navs": [
+    {
+     "tag": "ASIDE",
+     "w": 288,
+     "x": 32,
+     "label": null
+    },
+    {
+     "tag": "ASIDE",
+     "w": 256,
+     "x": 1152,
+     "label": null
+    }
+   ],
+   "skip_link": true,
+   "landmarks": {
+    "main": 1,
+    "nav": 6,
+    "header": 2
+   },
+   "dom_nodes": 1135,
+   "perf": {
+    "requests": 34,
+    "transfer_kb": 0,
+    "js_kb": 0,
+    "js_files": 19,
+    "css_kb": 0,
+    "font_kb": 0,
+    "font_files": 4,
+    "html_kb": 0,
+    "ttfb_ms": 119,
+    "dcl_ms": 855,
+    "load_ms": 903,
+    "lcp_ms": 380
+   },
+   "fonts_loaded": [
+    "CustomFont_content 400",
+    "CustomFont_content 600",
+    "CustomFont_content 700",
+    "IBM Plex Mono 400"
+   ]
+  },
+  "axe": [
+   {
+    "id": "aria-allowed-attr",
+    "impact": "critical",
+    "nodes": 8,
+    "help": "Elements must only use supported ARIA attributes"
+   },
+   {
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 7,
+    "help": "Elements must meet minimum color contrast ratio thresholds"
+   }
+  ],
+  "mobile": {
+   "overflow_x": false
+  }
+ },
+ {
+  "platform": "gitbook",
+  "slug": "docs-home",
+  "url": "https://gitbook.com/docs",
+  "shots": [
+   "docs-home--desktop-light.png",
+   "docs-home--desktop-light-long.png",
+   "docs-home--desktop-dark.png",
+   "docs-home--mobile-light.png",
+   "docs-home--search-open.png",
+   "docs-home--desktop-dark-toggle.png",
+   "docs-home--ai-assistant-open.png"
+  ],
+  "errors": [],
+  "metrics": {
+   "title": "GitBook documentation | GitBook Documentation",
+   "url": "https://gitbook.com/docs",
+   "lang": "en",
+   "body": {
+    "font-family": "CustomFont_content, sans-serif",
+    "font-size": "16px",
+    "line-height": "26px",
+    "letter-spacing": "normal",
+    "color": "rgb(29, 29, 29)",
+    "font-weight": "400",
+    "width": 768
+   },
+   "measure_chars": 100,
+   "h1": null,
+   "h2": {
+    "font-family": "CustomFont_content, sans-serif",
+    "font-size": "30px",
+    "line-height": "36px",
+    "font-weight": "600",
+    "letter-spacing": "-0.375px",
+    "width": 768
+   },
+   "code": null,
+   "pre_bg": null,
+   "pre_radius": null,
+   "inline_code": null,
+   "page_bg": "rgb(255, 255, 255)",
+   "html_bg": "rgba(0, 0, 0, 0)",
+   "navs": [
+    {
+     "tag": "ASIDE",
+     "w": 288,
+     "x": 32,
+     "label": null
+    }
+   ],
+   "skip_link": true,
+   "landmarks": {
+    "main": 1,
+    "nav": 6,
+    "header": 2
+   },
+   "dom_nodes": 1365,
+   "perf": {
+    "requests": 35,
+    "transfer_kb": 0,
+    "js_kb": 0,
+    "js_files": 19,
+    "css_kb": 0,
+    "font_kb": 0,
+    "font_files": 4,
+    "html_kb": 0,
+    "ttfb_ms": 153,
+    "dcl_ms": 1076,
+    "load_ms": 1155,
+    "lcp_ms": 632
+   },
+   "fonts_loaded": [
+    "CustomFont_content 400",
+    "CustomFont_content 600",
+    "IBM Plex Mono 400"
+   ]
+  },
+  "axe": [
+   {
+    "id": "aria-allowed-attr",
+    "impact": "critical",
+    "nodes": 7,
+    "help": "Elements must only use supported ARIA attributes"
+   },
+   {
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 8,
+    "help": "Elements must meet minimum color contrast ratio thresholds"
+   },
+   {
+    "id": "link-name",
+    "impact": "serious",
+    "nodes": 7,
+    "help": "Links must have discernible text"
+   }
+  ],
+  "mobile": {
+   "overflow_x": false
+  }
+ },
+ {
+  "platform": "gitbook",
+  "slug": "marketing-home",
+  "url": "https://www.gitbook.com",
+  "shots": [
+   "marketing-home--desktop-light.png",
+   "marketing-home--desktop-light-long.png"
+  ],
+  "errors": [],
+  "metrics": {
+   "title": "GitBook | The documentation platform for humans and AI",
+   "url": "https://www.gitbook.com/",
+   "lang": "en-US",
+   "body": {
+    "font-family": "\"General Sans\", \"General Sans Placeholder\", sans-serif",
+    "font-size": "18px",
+    "line-height": "28.8px",
+    "letter-spacing": "-0.18px",
+    "color": "rgb(87, 83, 77)",
+    "font-weight": "500",
+    "width": 852
+   },
+   "measure_chars": 101,
+   "h1": {
+    "font-family": "\"General Sans Variable Variable Bold\", \"General Sans Variable Variable Bold Placeholder\", sans-serif",
+    "font-size": "90px",
+    "line-height": "90px",
+    "font-weight": "700",
+    "letter-spacing": "-1.8px",
+    "width": 696
+   },
+   "h2": {
+    "font-family": "\"General Sans Variable Variable Bold\", \"General Sans Variable Variable Bold Placeholder\", sans-serif",
+    "font-size": "32px",
+    "line-height": "38.4px",
+    "font-weight": "700",
+    "letter-spacing": "-0.64px",
+    "width": 529
+   },
+   "code": null,
+   "pre_bg": null,
+   "pre_radius": null,
+   "inline_code": null,
+   "page_bg": "rgb(255, 255, 255)",
+   "html_bg": "rgba(0, 0, 0, 0)",
+   "navs": [],
+   "skip_link": false,
+   "landmarks": {
+    "main": 0,
+    "nav": 1,
+    "header": 0
+   },
+   "dom_nodes": 3079,
+   "perf": {
+    "requests": 175,
+    "transfer_kb": 1362,
+    "js_kb": 714,
+    "js_files": 48,
+    "css_kb": 0,
+    "font_kb": 194,
+    "font_files": 7,
+    "html_kb": 137,
+    "ttfb_ms": 66,
+    "dcl_ms": 1680,
+    "load_ms": 5296,
+    "lcp_ms": 1196
+   },
+   "fonts_loaded": [
+    "Space Mono 400",
+    "Geist Mono 600",
+    "Inter 500",
+    "General Sans 500",
+    "General Sans Variable Variable Bold 700",
+    "Inter 400",
+    "Inter 600"
+   ]
+  },
+  "axe": [
+   {
+    "id": "aria-hidden-focus",
+    "impact": "serious",
+    "nodes": 1,
+    "help": "ARIA hidden element must not be focusable or contain focusable elements"
+   },
+   {
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 11,
+    "help": "Elements must meet minimum color contrast ratio thresholds"
+   },
+   {
+    "id": "link-name",
+    "impact": "serious",
+    "nodes": 8,
+    "help": "Links must have discernible text"
+   }
+  ]
+ },
+ {
+  "platform": "linear",
+  "slug": "docs",
+  "url": "https://linear.app/docs",
+  "shots": [
+   "docs--desktop-light.png",
+   "docs--desktop-light-long.png",
+   "docs--mobile-light.png"
+  ],
+  "errors": [],
+  "metrics": {
+   "title": "Linear Docs",
+   "url": "https://linear.app/docs",
+   "lang": "en",
+   "body": null,
+   "measure_chars": null,
+   "h1": {
+    "font-family": "\"Inter Variable\", \"SF Pro Display\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Oxygen, Ubuntu, Cantarell, \"Open Sans\", \"Helvetica Neue\", sans-serif",
+    "font-size": "40px",
+    "line-height": "44px",
+    "font-weight": "590",
+    "letter-spacing": "-0.88px",
+    "width": 976
+   },
+   "h2": {
+    "font-family": "\"Inter Variable\", \"SF Pro Display\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Oxygen, Ubuntu, Cantarell, \"Open Sans\", \"Helvetica Neue\", sans-serif",
+    "font-size": "20px",
+    "line-height": "26.6px",
+    "font-weight": "590",
+    "letter-spacing": "-0.24px",
+    "width": 976
+   },
+   "code": null,
+   "pre_bg": null,
+   "pre_radius": null,
+   "inline_code": null,
+   "page_bg": "rgb(8, 9, 10)",
+   "html_bg": "rgb(8, 9, 10)",
+   "navs": [],
+   "skip_link": true,
+   "landmarks": {
+    "main": 1,
+    "nav": 1,
+    "header": 3
+   },
+   "dom_nodes": 1650,
+   "perf": {
+    "requests": 251,
+    "transfer_kb": 125,
+    "js_kb": 0,
+    "js_files": 168,
+    "css_kb": 0,
+    "font_kb": 0,
+    "font_files": 1,
+    "html_kb": 125,
+    "ttfb_ms": 27,
+    "dcl_ms": 2234,
+    "load_ms": 4843,
+    "lcp_ms": 2184
+   },
+   "fonts_loaded": [
+    "Inter Variable 100 900"
+   ]
+  },
+  "axe": [],
+  "mobile": {
+   "overflow_x": false
+  }
+ },
+ {
+  "platform": "mdn",
+  "slug": "article",
+  "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/grid",
+  "shots": [
+   "article--desktop-light.png",
+   "article--desktop-light-long.png"
+  ],
+  "errors": [
+   "axe: Page.add_script_tag: Executing inline script violates the following Content Security Policy directive 'script-src-elem 'report-sample' 'self' 'wasm-un"
+  ],
+  "metrics": {
+   "title": "grid CSS property - CSS | MDN",
+   "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/grid",
+   "lang": "en-US",
+   "body": {
+    "font-family": "Inter, sans-serif",
+    "font-size": "16px",
+    "line-height": "28px",
+    "letter-spacing": "normal",
+    "color": "rgb(0, 0, 0)",
+    "font-weight": "400",
+    "width": 768
+   },
+   "measure_chars": 107,
+   "h1": {
+    "font-family": "Inter, sans-serif",
+    "font-size": "40px",
+    "line-height": "50px",
+    "font-weight": "400",
+    "letter-spacing": "normal",
+    "width": 768
+   },
+   "h2": {
+    "font-family": "Inter, sans-serif",
+    "font-size": "24px",
+    "line-height": "36px",
+    "font-weight": "400",
+    "letter-spacing": "normal",
+    "width": 177
+   },
+   "code": {
+    "font-family": "\"JetBrains Mono\", monospace",
+    "font-size": "16px",
+    "line-height": "28px",
+    "width": 768
+   },
+   "pre_bg": "rgb(237, 238, 240)",
+   "pre_radius": "4px 4px 0px 0px",
+   "inline_code": {
+    "font-family": "\"JetBrains Mono\", monospace",
+    "font-size": "16px",
+    "background-color": "rgb(237, 238, 240)",
+    "padding": "2px 4px",
+    "border-radius": "4px",
+    "width": 44
+   },
+   "page_bg": "rgba(0, 0, 0, 0)",
+   "html_bg": "rgb(255, 255, 255)",
+   "navs": [
+    {
+     "tag": "ASIDE",
+     "w": 297,
+     "x": 1129,
+     "label": null
+    },
+    {
+     "tag": "NAV",
+     "w": 177,
+     "x": 1145,
+     "label": null
+    },
+    {
+     "tag": "ASIDE",
+     "w": 297,
+     "x": 0,
+     "label": null
+    },
+    {
+     "tag": "NAV",
+     "w": 265,
+     "x": 16,
+     "label": null
+    }
+   ],
+   "skip_link": true,
+   "landmarks": {
+    "main": 1,
+    "nav": 4,
+    "header": 1
+   },
+   "dom_nodes": 5633,
+   "perf": {
+    "requests": 123,
+    "transfer_kb": 920,
+    "js_kb": 352,
+    "js_files": 54,
+    "css_kb": 22,
+    "font_kb": 245,
+    "font_files": 3,
+    "html_kb": 33,
+    "ttfb_ms": 802,
+    "dcl_ms": 2100,
+    "load_ms": 2101,
+    "lcp_ms": 1444
+   },
+   "fonts_loaded": [
+    "Inter 100 900",
+    "JetBrains Mono 100 800"
+   ]
+  }
+ },
+ {
+  "platform": "mintlify",
+  "slug": "api-playground",
+  "url": "https://mintlify.com/docs/api-playground/overview",
+  "shots": [
+   "api-playground--desktop-light.png",
+   "api-playground--desktop-light-long.png"
+  ],
+  "errors": [],
+  "metrics": {
+   "title": "Document your API - Mintlify",
+   "url": "https://www.mintlify.com/docs/api-playground/overview",
+   "lang": "en",
+   "body": {
+    "font-family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Oxygen, Ubuntu, Cantarell, \"Fira Sans\", \"Droid Sans\", \"Helvetica Neue\", sans-serif",
+    "font-size": "15px",
+    "line-height": "24px",
+    "letter-spacing": "-0.015px",
+    "color": "rgb(74, 74, 74)",
+    "font-weight": "400",
+    "width": 720
+   },
+   "measure_chars": 93,
+   "h1": {
+    "font-family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Oxygen, Ubuntu, Cantarell, \"Fira Sans\", \"Droid Sans\", \"Helvetica Neue\", sans-serif, system-ui, sans-serif",
+    "font-size": "32px",
+    "line-height": "39.9999px",
+    "font-weight": "500",
+    "letter-spacing": "-0.639999px",
+    "width": 803
+   },
+   "h2": {
+    "font-family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Oxygen, Ubuntu, Cantarell, \"Fira Sans\", \"Droid Sans\", \"Helvetica Neue\", sans-serif, system-ui, sans-serif",
+    "font-size": "16px",
+    "line-height": "24px",
+    "font-weight": "400",
+    "letter-spacing": "normal",
+    "width": 1
+   },
+   "code": null,
+   "pre_bg": null,
+   "pre_radius": null,
+   "inline_code": {
+    "font-family": "\"Paper Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace, ui-monospace, monospace",
+    "font-size": "13px",
+    "background-color": "rgb(255, 255, 255)",
+    "padding": "1.5002px 4.0001px",
+    "border-radius": "0px",
+    "width": 138
+   },
+   "page_bg": "rgb(248, 249, 248)",
+   "html_bg": "rgba(0, 0, 0, 0)",
+   "navs": [
+    {
+     "tag": "NAV",
+     "w": 288,
+     "x": 1,
+     "label": "Sidebar"
+    }
+   ],
+   "skip_link": true,
+   "landmarks": {
+    "main": 1,
+    "nav": 6,
+    "header": 2
+   },
+   "dom_nodes": 1123,
+   "perf": {
+    "requests": 48,
+    "transfer_kb": 730,
+    "js_kb": 478,
+    "js_files": 23,
+    "css_kb": 69,
+    "font_kb": 123,
+    "font_files": 3,
+    "html_kb": 50,
+    "ttfb_ms": 172,
+    "dcl_ms": 915,
+    "load_ms": 4308,
+    "lcp_ms": 1512
+   },
+   "fonts_loaded": [
+    "Inter 100 900",
+    "Paper Mono 100 800"
+   ]
+  },
+  "axe": [
+   {
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 1,
+    "help": "Elements must meet minimum color contrast ratio thresholds"
+   }
+  ]
+ },
+ {
+  "platform": "mintlify",
+  "slug": "customer-lovable",
+  "url": "https://docs.lovable.dev",
+  "shots": [
+   "customer-lovable--desktop-light.png",
+   "customer-lovable--desktop-light-long.png",
+   "customer-lovable--desktop-dark.png",
+   "customer-lovable--mobile-light.png"
+  ],
+  "errors": [],
+  "metrics": {
+   "title": "Welcome to Lovable - Lovable Documentation",
+   "url": "https://docs.lovable.dev/introduction/welcome",
+   "lang": "en",
+   "body": {
+    "font-family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif",
+    "font-size": "18px",
+    "line-height": "28px",
+    "letter-spacing": "normal",
+    "color": "rgb(62, 67, 70)",
+    "font-weight": "400",
+    "width": 689
+   },
+   "measure_chars": 91,
+   "h1": {
+    "font-family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif",
+    "font-size": "36px",
+    "line-height": "40px",
+    "font-weight": "600",
+    "letter-spacing": "-0.9px",
+    "width": 337
+   },
+   "h2": {
+    "font-family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif",
+    "font-size": "16px",
+    "line-height": "24px",
+    "font-weight": "400",
+    "letter-spacing": "normal",
+    "width": 1
+   },
+   "code": null,
+   "pre_bg": null,
+   "pre_radius": null,
+   "inline_code": null,
+   "page_bg": "rgba(0, 0, 0, 0)",
+   "html_bg": "rgb(255, 255, 255)",
+   "navs": [
+    {
+     "tag": "NAV",
+     "w": 288,
+     "x": 32,
+     "label": "Pages"
+    },
+    {
+     "tag": "NAV",
+     "w": 264,
+     "x": 1144,
+     "label": null
+    }
+   ],
+   "skip_link": true,
+   "landmarks": {
+    "main": 1,
+    "nav": 4,
+    "header": 2
+   },
+   "dom_nodes": 1224,
+   "perf": {
+    "requests": 52,
+    "transfer_kb": 649,
+    "js_kb": 342,
+    "js_files": 15,
+    "css_kb": 48,
+    "font_kb": 48,
+    "font_files": 1,
+    "html_kb": 83,
+    "ttfb_ms": 471,
+    "dcl_ms": 1017,
+    "load_ms": 2154,
+    "lcp_ms": 1572
+   },
+   "fonts_loaded": [
+    "Inter 100 900"
+   ]
+  },
+  "axe": [
+   {
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 7,
+    "help": "Elements must meet minimum color contrast ratio thresholds"
+   }
+  ],
+  "mobile": {
+   "overflow_x": false
+  }
+ },
+ {
+  "platform": "mintlify",
+  "slug": "customer-perplexity-api",
+  "url": "https://docs.perplexity.ai/api-reference/chat-completions-post",
+  "shots": [
+   "customer-perplexity-api--desktop-light.png",
+   "customer-perplexity-api--desktop-light-long.png"
+  ],
+  "errors": [],
+  "metrics": {
+   "title": "Migrate from Sonar to the Agent API - Perplexity",
+   "url": "https://docs.perplexity.ai/docs/agent-api/migrate-from-sonar/overview",
+   "lang": "en",
+   "body": {
+    "font-family": "\"GT Standard\", sans-serif",
+    "font-size": "18px",
+    "line-height": "25.2px",
+    "letter-spacing": "-0.36px",
+    "color": "rgb(84, 86, 88)",
+    "font-weight": "300",
+    "width": 822
+   },
+   "measure_chars": 108,
+   "h1": {
+    "font-family": "\"GT Standard\", sans-serif",
+    "font-size": "32px",
+    "line-height": "38px",
+    "font-weight": "500",
+    "letter-spacing": "0.32px",
+    "width": 522
+   },
+   "h2": {
+    "font-family": "\"GT Standard\", sans-serif",
+    "font-size": "28px",
+    "line-height": "32px",
+    "font-weight": "500",
+    "letter-spacing": "-0.56px",
+    "width": 1
+   },
+   "code": {
+    "font-family": "\"GT Standard Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+    "font-size": "13px",
+    "line-height": "18px",
+    "width": 768
+   },
+   "pre_bg": "rgba(0, 0, 0, 0)",
+   "pre_radius": "0px",
+   "inline_code": null,
+   "page_bg": "rgba(0, 0, 0, 0)",
+   "html_bg": "rgba(10, 10, 10, 0.03)",
+   "navs": [],
+   "skip_link": true,
+   "landmarks": {
+    "main": 1,
+    "nav": 5,
+    "header": 2
+   },
+   "dom_nodes": 1663,
+   "perf": {
+    "requests": 44,
+    "transfer_kb": 1029,
+    "js_kb": 526,
+    "js_files": 23,
+    "css_kb": 54,
+    "font_kb": 404,
+    "font_files": 4,
+    "html_kb": 43,
+    "ttfb_ms": 514,
+    "dcl_ms": 1506,
+    "load_ms": 3463,
+    "lcp_ms": 1328
+   },
+   "fonts_loaded": [
+    "GT Standard 300",
+    "GT Standard 400",
+    "GT Standard 500",
+    "GT Standard Mono 400"
+   ]
+  },
+  "axe": []
+ },
+ {
+  "platform": "mintlify",
+  "slug": "customer-polygon",
+  "url": "https://docs.polygon.technology",
+  "shots": [
+   "customer-polygon--desktop-light.png",
+   "customer-polygon--desktop-light-long.png",
+   "customer-polygon--mobile-light.png"
+  ],
+  "errors": [],
+  "metrics": {
+   "title": "Polygon Developer Docs - Polygon Developer Docs",
+   "url": "https://docs.polygon.technology/",
+   "lang": "en",
+   "body": {
+    "font-family": "Fustat, -apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif",
+    "font-size": "14px",
+    "line-height": "21.7px",
+    "letter-spacing": "normal",
+    "color": "rgb(72, 82, 111)",
+    "font-weight": "400",
+    "width": 414
+   },
+   "measure_chars": 60,
+   "h1": {
+    "font-family": "Fustat, -apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif",
+    "font-size": "64px",
+    "line-height": "62.72px",
+    "font-weight": "700",
+    "letter-spacing": "-2.24px",
+    "width": 457
+   },
+   "h2": {
+    "font-family": "Fustat, -apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif",
+    "font-size": "16px",
+    "line-height": "24px",
+    "font-weight": "400",
+    "letter-spacing": "normal",
+    "width": 1
+   },
+   "code": null,
+   "pre_bg": null,
+   "pre_radius": null,
+   "inline_code": null,
+   "page_bg": "rgba(0, 0, 0, 0)",
+   "html_bg": "rgb(255, 255, 255)",
+   "navs": [
+    {
+     "tag": "NAV",
+     "w": 288,
+     "x": 20,
+     "label": "Pages"
+    }
+   ],
+   "skip_link": true,
+   "landmarks": {
+    "main": 0,
+    "nav": 2,
+    "header": 1
+   },
+   "dom_nodes": 2071,
+   "perf": {
+    "requests": 34,
+    "transfer_kb": 837,
+    "js_kb": 425,
+    "js_files": 15,
+    "css_kb": 62,
+    "font_kb": 251,
+    "font_files": 6,
+    "html_kb": 98,
+    "ttfb_ms": 110,
+    "dcl_ms": 502,
+    "load_ms": 2033,
+    "lcp_ms": 1584
+   },
+   "fonts_loaded": [
+    "Fustat 400",
+    "Fustat 500",
+    "Fustat 600",
+    "Fustat 200 900",
+    "Geist Mono 100 900",
+    "PolySans Neutral 400",
+    "PolySans Slim 400",
+    "PolySans Neutral Mono 400"
+   ]
+  },
+  "axe": [
+   {
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 64,
+    "help": "Elements must meet minimum color contrast ratio thresholds"
+   },
+   {
+    "id": "link-name",
+    "impact": "serious",
+    "nodes": 1,
+    "help": "Links must have discernible text"
+   }
+  ],
+  "mobile": {
+   "overflow_x": false
+  }
+ },
+ {
+  "platform": "mintlify",
+  "slug": "customer-resend-api",
+  "url": "https://resend.com/docs/api-reference/emails/send-email",
+  "shots": [
+   "customer-resend-api--desktop-light.png",
+   "customer-resend-api--desktop-light-long.png",
+   "customer-resend-api--desktop-dark.png",
+   "customer-resend-api--mobile-light.png"
+  ],
+  "errors": [],
+  "metrics": {
+   "title": "Send Email - Resend",
+   "url": "https://resend.com/docs/api-reference/emails/send-email",
+   "lang": "en",
+   "body": null,
+   "measure_chars": null,
+   "h1": {
+    "font-family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif",
+    "font-size": "36px",
+    "line-height": "40px",
+    "font-weight": "600",
+    "letter-spacing": "-0.9px",
+    "width": 181
+   },
+   "h2": {
+    "font-family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif",
+    "font-size": "16px",
+    "line-height": "24px",
+    "font-weight": "700",
+    "letter-spacing": "normal",
+    "width": 1
+   },
+   "code": {
+    "font-family": "\"Paper Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+    "font-size": "14px",
+    "line-height": "24px",
+    "width": 467
+   },
+   "pre_bg": "rgba(0, 0, 0, 0)",
+   "pre_radius": "0px",
+   "inline_code": {
+    "font-family": "\"Paper Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+    "font-size": "12px",
+    "background-color": "oklab(0.949113 0.0000431836 0.0000190735 / 0.5)",
+    "padding": "2px 8px",
+    "border-radius": "6px",
+    "width": 58
+   },
+   "page_bg": "rgba(0, 0, 0, 0)",
+   "html_bg": "rgba(10, 10, 10, 0.03)",
+   "navs": [],
+   "skip_link": true,
+   "landmarks": {
+    "main": 1,
+    "nav": 4,
+    "header": 2
+   },
+   "dom_nodes": 2710,
+   "perf": {
+    "requests": 66,
+    "transfer_kb": 833,
+    "js_kb": 591,
+    "js_files": 49,
+    "css_kb": 44,
+    "font_kb": 151,
+    "font_files": 3,
+    "html_kb": 46,
+    "ttfb_ms": 24,
+    "dcl_ms": 1038,
+    "load_ms": 1282,
+    "lcp_ms": 1200
+   },
+   "fonts_loaded": [
+    "Inter 100 900",
+    "Paper Mono 100 800"
+   ]
+  },
+  "axe": [
+   {
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 11,
+    "help": "Elements must meet minimum color contrast ratio thresholds"
+   }
+  ],
+  "mobile": {
+   "overflow_x": false
+  }
+ },
+ {
+  "platform": "mintlify",
+  "slug": "docs-code-blocks",
+  "url": "https://mintlify.com/docs/create/code",
+  "shots": [
+   "docs-code-blocks--desktop-light.png",
+   "docs-code-blocks--desktop-light-long.png",
+   "docs-code-blocks--desktop-dark.png"
+  ],
+  "errors": [],
+  "metrics": {
+   "title": "Format code - Mintlify",
+   "url": "https://www.mintlify.com/docs/create/code",
+   "lang": "en",
+   "body": {
+    "font-family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Oxygen, Ubuntu, Cantarell, \"Fira Sans\", \"Droid Sans\", \"Helvetica Neue\", sans-serif",
+    "font-size": "15px",
+    "line-height": "24px",
+    "letter-spacing": "-0.015px",
+    "color": "rgb(74, 74, 74)",
+    "font-weight": "400",
+    "width": 720
+   },
+   "measure_chars": 97,
+   "h1": {
+    "font-family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Oxygen, Ubuntu, Cantarell, \"Fira Sans\", \"Droid Sans\", \"Helvetica Neue\", sans-serif, system-ui, sans-serif",
+    "font-size": "32px",
+    "line-height": "39.9999px",
+    "font-weight": "500",
+    "letter-spacing": "-0.639999px",
+    "width": 803
+   },
+   "h2": {
+    "font-family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Oxygen, Ubuntu, Cantarell, \"Fira Sans\", \"Droid Sans\", \"Helvetica Neue\", sans-serif, system-ui, sans-serif",
+    "font-size": "16px",
+    "line-height": "24px",
+    "font-weight": "400",
+    "letter-spacing": "normal",
+    "width": 1
+   },
+   "code": {
+    "font-family": "\"Paper Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace, ui-monospace, monospace",
+    "font-size": "13px",
+    "line-height": "20px",
+    "width": 712
+   },
+   "pre_bg": "rgba(0, 0, 0, 0)",
+   "pre_radius": "0px",
+   "inline_code": {
+    "font-family": "\"Paper Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace, ui-monospace, monospace",
+    "font-size": "13px",
+    "background-color": "rgb(255, 255, 255)",
+    "padding": "1.5002px 4.0001px",
+    "border-radius": "0px",
+    "width": 42
+   },
+   "page_bg": "rgb(248, 249, 248)",
+   "html_bg": "rgba(0, 0, 0, 0)",
+   "navs": [
+    {
+     "tag": "NAV",
+     "w": 288,
+     "x": 1,
+     "label": "Sidebar"
+    },
+    {
+     "tag": "ASIDE",
+     "w": 256,
+     "x": 1168,
+     "label": null
+    },
+    {
+     "tag": "NAV",
+     "w": 214,
+     "x": 1192,
+     "label": "On this page"
+    }
+   ],
+   "skip_link": true,
+   "landmarks": {
+    "main": 1,
+    "nav": 6,
+    "header": 2
+   },
+   "dom_nodes": 1964,
+   "perf": {
+    "requests": 34,
+    "transfer_kb": 686,
+    "js_kb": 413,
+    "js_files": 18,
+    "css_kb": 69,
+    "font_kb": 123,
+    "font_files": 2,
+    "html_kb": 80,
+    "ttfb_ms": 50,
+    "dcl_ms": 3342,
+    "load_ms": 4404,
+    "lcp_ms": 3976
+   },
+   "fonts_loaded": [
+    "Inter 100 900",
+    "Paper Mono 100 800"
+   ]
+  },
+  "axe": [
+   {
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 27,
+    "help": "Elements must meet minimum color contrast ratio thresholds"
+   }
+  ]
+ },
+ {
+  "platform": "mintlify",
+  "slug": "docs-components-steps",
+  "url": "https://mintlify.com/docs/components/steps",
+  "shots": [
+   "docs-components-steps--desktop-light.png",
+   "docs-components-steps--desktop-light-long.png",
+   "docs-components-steps--mobile-light.png"
+  ],
+  "errors": [],
+  "metrics": {
+   "title": "Steps - Mintlify",
+   "url": "https://www.mintlify.com/docs/components/steps",
+   "lang": "en",
+   "body": {
+    "font-family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Oxygen, Ubuntu, Cantarell, \"Fira Sans\", \"Droid Sans\", \"Helvetica Neue\", sans-serif",
+    "font-size": "15px",
+    "line-height": "24px",
+    "letter-spacing": "-0.015px",
+    "color": "rgb(74, 74, 74)",
+    "font-weight": "400",
+    "width": 720
+   },
+   "measure_chars": 95,
+   "h1": {
+    "font-family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Oxygen, Ubuntu, Cantarell, \"Fira Sans\", \"Droid Sans\", \"Helvetica Neue\", sans-serif, system-ui, sans-serif",
+    "font-size": "32px",
+    "line-height": "39.9999px",
+    "font-weight": "500",
+    "letter-spacing": "-0.639999px",
+    "width": 803
+   },
+   "h2": {
+    "font-family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Oxygen, Ubuntu, Cantarell, \"Fira Sans\", \"Droid Sans\", \"Helvetica Neue\", sans-serif, system-ui, sans-serif",
+    "font-size": "16px",
+    "line-height": "24px",
+    "font-weight": "400",
+    "letter-spacing": "normal",
+    "width": 1
+   },
+   "code": {
+    "font-family": "\"Paper Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace, ui-monospace, monospace",
+    "font-size": "13px",
+    "line-height": "20px",
+    "width": 712
+   },
+   "pre_bg": "rgba(0, 0, 0, 0)",
+   "pre_radius": "0px",
+   "inline_code": {
+    "font-family": "\"Paper Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace, ui-monospace, monospace",
+    "font-size": "13px",
+    "background-color": "rgb(255, 255, 255)",
+    "padding": "1.5002px 4.0001px",
+    "border-radius": "0px",
+    "width": 146
+   },
+   "page_bg": "rgb(248, 249, 248)",
+   "html_bg": "rgba(0, 0, 0, 0)",
+   "navs": [
+    {
+     "tag": "NAV",
+     "w": 288,
+     "x": 1,
+     "label": "Sidebar"
+    }
+   ],
+   "skip_link": true,
+   "landmarks": {
+    "main": 1,
+    "nav": 6,
+    "header": 2
+   },
+   "dom_nodes": 1448,
+   "perf": {
+    "requests": 38,
+    "transfer_kb": 717,
+    "js_kb": 457,
+    "js_files": 21,
+    "css_kb": 69,
+    "font_kb": 123,
+    "font_files": 3,
+    "html_kb": 54,
+    "ttfb_ms": 152,
+    "dcl_ms": 1521,
+    "load_ms": 1953,
+    "lcp_ms": 1544
+   },
+   "fonts_loaded": [
+    "Inter 100 900",
+    "Paper Mono 100 800"
+   ]
+  },
+  "axe": [
+   {
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 2,
+    "help": "Elements must meet minimum color contrast ratio thresholds"
+   }
+  ],
+  "mobile": {
+   "overflow_x": false
+  }
+ },
+ {
+  "platform": "mintlify",
+  "slug": "docs-home",
+  "url": "https://mintlify.com/docs",
+  "shots": [
+   "docs-home--desktop-light.png",
+   "docs-home--desktop-light-long.png",
+   "docs-home--desktop-dark.png",
+   "docs-home--mobile-light.png",
+   "docs-home--search-open.png",
+   "docs-home--ai-assistant-open.png"
+  ],
+  "errors": [],
+  "metrics": {
+   "title": "Mintlify documentation - Mintlify",
+   "url": "https://www.mintlify.com/docs",
+   "lang": "en",
+   "body": {
+    "font-family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Oxygen, Ubuntu, Cantarell, \"Fira Sans\", \"Droid Sans\", \"Helvetica Neue\", sans-serif",
+    "font-size": "18px",
+    "line-height": "28px",
+    "letter-spacing": "normal",
+    "color": "rgb(74, 74, 74)",
+    "font-weight": "400",
+    "width": 575
+   },
+   "measure_chars": 76,
+   "h1": {
+    "font-family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Oxygen, Ubuntu, Cantarell, \"Fira Sans\", \"Droid Sans\", \"Helvetica Neue\", sans-serif, system-ui, sans-serif",
+    "font-size": "51.43px",
+    "line-height": "55.5444px",
+    "font-weight": "500",
+    "letter-spacing": "-1.5429px",
+    "width": 575
+   },
+   "h2": {
+    "font-family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Oxygen, Ubuntu, Cantarell, \"Fira Sans\", \"Droid Sans\", \"Helvetica Neue\", sans-serif, system-ui, sans-serif",
+    "font-size": "16px",
+    "line-height": "24px",
+    "font-weight": "400",
+    "letter-spacing": "normal",
+    "width": 1
+   },
+   "code": {
+    "font-family": "\"Paper Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace, ui-monospace, monospace",
+    "font-size": "13px",
+    "line-height": "20px",
+    "width": 424
+   },
+   "pre_bg": "rgba(0, 0, 0, 0)",
+   "pre_radius": "0px",
+   "inline_code": null,
+   "page_bg": "rgb(248, 249, 248)",
+   "html_bg": "rgba(0, 0, 0, 0)",
+   "navs": [
+    {
+     "tag": "NAV",
+     "w": 288,
+     "x": 1,
+     "label": "Sidebar"
+    }
+   ],
+   "skip_link": true,
+   "landmarks": {
+    "main": 1,
+    "nav": 6,
+    "header": 2
+   },
+   "dom_nodes": 1230,
+   "perf": {
+    "requests": 54,
+    "transfer_kb": 662,
+    "js_kb": 413,
+    "js_files": 18,
+    "css_kb": 69,
+    "font_kb": 123,
+    "font_files": 2,
+    "html_kb": 57,
+    "ttfb_ms": 288,
+    "dcl_ms": 1501,
+    "load_ms": 2430,
+    "lcp_ms": 1880
+   },
+   "fonts_loaded": [
+    "Inter 100 900",
+    "Paper Mono 100 800"
+   ]
+  },
+  "axe": [
+   {
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 4,
+    "help": "Elements must meet minimum color contrast ratio thresholds"
+   }
+  ],
+  "mobile": {
+   "overflow_x": false
+  }
+ },
+ {
+  "platform": "mintlify",
+  "slug": "marketing-home",
+  "url": "https://www.mintlify.com",
+  "shots": [
+   "marketing-home--desktop-light.png",
+   "marketing-home--desktop-light-long.png"
+  ],
+  "errors": [],
+  "metrics": {
+   "title": "Mintlify - The documentation platform for agents",
+   "url": "https://www.mintlify.com/",
+   "lang": "en",
+   "body": {
+    "font-family": "inter, \"inter Fallback\", ui-sans-serif, system-ui, \"Helvetica Neue\", Arial, sans-serif",
+    "font-size": "14px",
+    "line-height": "20px",
+    "letter-spacing": "normal",
+    "color": "lab(2.42579 -0.165291 -0.470081 / 0.6)",
+    "font-weight": "400",
+    "width": 341
+   },
+   "measure_chars": 52,
+   "h1": {
+    "font-family": "arizonaFlare, \"arizonaFlare Fallback\", serif",
+    "font-size": "50px",
+    "line-height": "52px",
+    "font-weight": "400",
+    "letter-spacing": "-2px",
+    "width": 352
+   },
+   "h2": {
+    "font-family": "inter, \"inter Fallback\", ui-sans-serif, system-ui, \"Helvetica Neue\", Arial, sans-serif",
+    "font-size": "24px",
+    "line-height": "28px",
+    "font-weight": "500",
+    "letter-spacing": "-0.24px",
+    "width": 306
+   },
+   "code": null,
+   "pre_bg": null,
+   "pre_radius": null,
+   "inline_code": null,
+   "page_bg": "lab(100 0 0)",
+   "html_bg": "rgba(0, 0, 0, 0)",
+   "navs": [],
+   "skip_link": false,
+   "landmarks": {
+    "main": 1,
+    "nav": 1,
+    "header": 8
+   },
+   "dom_nodes": 2141,
+   "perf": {
+    "requests": 109,
+    "transfer_kb": 2448,
+    "js_kb": 1104,
+    "js_files": 56,
+    "css_kb": 72,
+    "font_kb": 514,
+    "font_files": 5,
+    "html_kb": 51,
+    "ttfb_ms": 43,
+    "dcl_ms": 1112,
+    "load_ms": 1376,
+    "lcp_ms": 1684
+   },
+   "fonts_loaded": [
+    "inter 100 900",
+    "paperMono normal",
+    "arizonaFlare 400"
+   ]
+  },
+  "axe": [
+   {
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 3,
+    "help": "Elements must meet minimum color contrast ratio thresholds"
+   },
+   {
+    "id": "meta-viewport",
+    "impact": "moderate",
+    "nodes": 1,
+    "help": "Zooming and scaling must not be disabled"
+   }
+  ]
+ },
+ {
+  "platform": "nextra",
+  "slug": "docs",
+  "url": "https://nextra.site/docs",
+  "shots": [
+   "docs--desktop-light.png",
+   "docs--desktop-light-long.png",
+   "docs--desktop-dark.png",
+   "docs--mobile-light.png"
+  ],
+  "errors": [],
+  "metrics": {
+   "title": "Introduction | Nextra",
+   "url": "https://nextra.site/docs",
+   "lang": "en",
+   "body": {
+    "font-family": "ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+    "font-size": "16px",
+    "line-height": "28px",
+    "letter-spacing": "normal",
+    "color": "oklch(0.372 0.044 257.287)",
+    "font-weight": "400",
+    "width": 832
+   },
+   "measure_chars": 104,
+   "h1": {
+    "font-family": "ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+    "font-size": "36px",
+    "line-height": "40px",
+    "font-weight": "700",
+    "letter-spacing": "-0.9px",
+    "width": 832
+   },
+   "h2": {
+    "font-family": "ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+    "font-size": "30px",
+    "line-height": "36px",
+    "font-weight": "600",
+    "letter-spacing": "-0.75px",
+    "width": 832
+   },
+   "code": null,
+   "pre_bg": null,
+   "pre_radius": null,
+   "inline_code": {
+    "font-family": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+    "font-size": "12.6px",
+    "background-color": "oklab(0 0 0 / 0.03)",
+    "padding": "1.512px 3.15px",
+    "border-radius": "4.725px",
+    "width": 54
+   },
+   "page_bg": "rgba(0, 0, 0, 0)",
+   "html_bg": "rgb(250, 250, 250)",
+   "navs": [
+    {
+     "tag": "ASIDE",
+     "w": 256,
+     "x": 0,
+     "label": null
+    },
+    {
+     "tag": "NAV",
+     "w": 256,
+     "x": 1184,
+     "label": "table of contents"
+    }
+   ],
+   "skip_link": true,
+   "landmarks": {
+    "main": 1,
+    "nav": 2,
+    "header": 1
+   },
+   "dom_nodes": 745,
+   "perf": {
+    "requests": 71,
+    "transfer_kb": 1114,
+    "js_kb": 693,
+    "js_files": 20,
+    "css_kb": 19,
+    "font_kb": 0,
+    "font_files": 0,
+    "html_kb": 24,
+    "ttfb_ms": 150,
+    "dcl_ms": 666,
+    "load_ms": 1439,
+    "lcp_ms": 904
+   },
+   "fonts_loaded": []
+  },
+  "axe": [
+   {
+    "id": "button-name",
+    "impact": "critical",
+    "nodes": 1,
+    "help": "Buttons must have discernible text"
+   },
+   {
+    "id": "nested-interactive",
+    "impact": "serious",
+    "nodes": 3,
+    "help": "Interactive controls must not be nested"
+   }
+  ],
+  "mobile": {
+   "overflow_x": false
+  }
+ },
+ {
+  "platform": "other",
+  "slug": "claude-platform-docs",
+  "url": "https://docs.claude.com/en/docs/intro",
+  "shots": [
+   "customer-anthropic--desktop-light.png",
+   "customer-anthropic--desktop-light-long.png"
+  ],
+  "errors": [],
+  "metrics": {
+   "title": "Start building with Claude - Claude Platform Docs",
+   "url": "https://platform.claude.com/docs/en/home",
+   "lang": "en",
+   "body": {
+    "font-family": "anthropicSans, anthropicSansRomanFallback, \"anthropicSansRomanFallback Fallback\", system-ui, \"Segoe UI\", Roboto, Helvetica, Arial, \"Hiragino Sans\", \"PingFang TC\", \"PingFang SC\", \"Apple SD Gothic Neo\", \"Kohinoor Devanagari\", \"Kohinoor Bangla\", \"Kohinoor Telugu\", \"Tamil Sangam MN\", \"Kohinoor Gujarati\", \"Malayalam Sangam MN\", \"Nirmala UI\", \"Noto Sans Devanagari UI\", \"Noto Sans Devanagari\", \"Noto Sans Bengali UI\", \"Noto Sans Bengali\", \"Noto Sans Telugu UI\", \"Noto Sans Telugu\", \"Noto Sans Tamil UI\", \"Noto Sans Tamil\", \"Noto Sans Gujarati UI\", \"Noto Sans Gujarati\", \"Noto Sans Kannada UI\", \"Noto Sans Kannada\", \"Noto Sans Malayalam UI\", \"Noto Sans Malayalam\", Thonburi, \"Leelawadee UI\", \"Noto Sans Thai UI\", \"Noto Sans Thai\", Kefa, Ebrima, \"Noto Sans Ethiopic\", \"Abyssinica SIL\", sans-serif, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", Roboto, \"PingFang SC\", \"PingFang TC\", \"Hiragino Sans\", \"Apple SD Gothic Neo\", sans-serif",
+    "font-size": "15px",
+    "line-height": "21px",
+    "letter-spacing": "normal",
+    "color": "rgba(0, 0, 0, 0.6)",
+    "font-weight": "400",
+    "width": 896
+   },
+   "measure_chars": 130,
+   "h1": {
+    "font-family": "anthropicSerif, \"anthropicSerif Fallback\", Georgia, \"Arial Hebrew\", \"Noto Sans Hebrew\", \"Times New Roman\", Times, \"Hiragino Sans\", \"Yu Gothic\", Meiryo, \"Noto Sans CJK JP\", \"PingFang TC\", \"Microsoft JhengHei\", \"Noto Sans CJK TC\", \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", \"Apple SD Gothic Neo\", \"Malgun Gothic\", \"Noto Sans CJK KR\", \"Kohinoor Devanagari\", \"Kohinoor Bangla\", \"Kohinoor Telugu\", \"Tamil Sangam MN\", \"Kohinoor Gujarati\", \"Malayalam Sangam MN\", \"Nirmala UI\", \"Noto Sans Devanagari UI\", \"Noto Sans Devanagari\", \"Noto Sans Bengali UI\", \"Noto Sans Bengali\", \"Noto Sans Telugu UI\", \"Noto Sans Telugu\", \"Noto Sans Tamil UI\", \"Noto Sans Tamil\", \"Noto Sans Gujarati UI\", \"Noto Sans Gujarati\", \"Noto Sans Kannada UI\", \"Noto Sans Kannada\", \"Noto Sans Malayalam UI\", \"Noto Sans Malayalam\", Thonburi, \"Leelawadee UI\", \"Noto Sans Thai UI\", \"Noto Sans Thai\", Kefa, Ebrima, \"Noto Sans Ethiopic\", \"Abyssinica SIL\", serif, ui-serif, Georgia, \"Times New Roman\", serif",
+    "font-size": "52px",
+    "line-height": "57.2px",
+    "font-weight": "300",
+    "letter-spacing": "normal",
+    "width": 433
+   },
+   "h2": {
+    "font-family": "anthropicSerif, \"anthropicSerif Fallback\", Georgia, \"Arial Hebrew\", \"Noto Sans Hebrew\", \"Times New Roman\", Times, \"Hiragino Sans\", \"Yu Gothic\", Meiryo, \"Noto Sans CJK JP\", \"PingFang TC\", \"Microsoft JhengHei\", \"Noto Sans CJK TC\", \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", \"Apple SD Gothic Neo\", \"Malgun Gothic\", \"Noto Sans CJK KR\", \"Kohinoor Devanagari\", \"Kohinoor Bangla\", \"Kohinoor Telugu\", \"Tamil Sangam MN\", \"Kohinoor Gujarati\", \"Malayalam Sangam MN\", \"Nirmala UI\", \"Noto Sans Devanagari UI\", \"Noto Sans Devanagari\", \"Noto Sans Bengali UI\", \"Noto Sans Bengali\", \"Noto Sans Telugu UI\", \"Noto Sans Telugu\", \"Noto Sans Tamil UI\", \"Noto Sans Tamil\", \"Noto Sans Gujarati UI\", \"Noto Sans Gujarati\", \"Noto Sans Kannada UI\", \"Noto Sans Kannada\", \"Noto Sans Malayalam UI\", \"Noto Sans Malayalam\", Thonburi, \"Leelawadee UI\", \"Noto Sans Thai UI\", \"Noto Sans Thai\", Kefa, Ebrima, \"Noto Sans Ethiopic\", \"Abyssinica SIL\", serif, ui-serif, Georgia, \"Times New Roman\", serif",
+    "font-size": "24px",
+    "line-height": "32px",
+    "font-weight": "580",
+    "letter-spacing": "normal",
+    "width": 1104
+   },
+   "code": {
+    "font-family": "anthropicMono, \"anthropicMono Fallback\", ui-monospace, SFMono-Regular, Menlo, Monaco, monospace, \"SF Mono\", ui-monospace, Menlo, Consolas, monospace",
+    "font-size": "13px",
+    "line-height": "19px",
+    "width": 168
+   },
+   "pre_bg": "rgba(0, 0, 0, 0)",
+   "pre_radius": "0px",
+   "inline_code": null,
+   "page_bg": "rgb(255, 255, 255)",
+   "html_bg": "rgb(255, 255, 255)",
+   "navs": [],
+   "skip_link": false,
+   "landmarks": {
+    "main": 1,
+    "nav": 1,
+    "header": 1
+   },
+   "dom_nodes": 1182,
+   "perf": {
+    "requests": 120,
+    "transfer_kb": 1993,
+    "js_kb": 1111,
+    "js_files": 97,
+    "css_kb": 102,
+    "font_kb": 638,
+    "font_files": 4,
+    "html_kb": 93,
+    "ttfb_ms": 106,
+    "dcl_ms": 1064,
+    "load_ms": 1065,
+    "lcp_ms": 832
+   },
+   "fonts_loaded": [
+    "Anthropicons-Variable 400 700",
+    "anthropicMono 300 800",
+    "anthropicSans 300 800",
+    "anthropicSerif 300 800",
+    "anthropicSansRomanFallback Fallback normal"
+   ]
+  },
+  "axe": [
+   {
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 4,
+    "help": "Elements must meet minimum color contrast ratio thresholds"
+   }
+  ],
+  "note": "platform.claude.com (redirect from docs.claude.com); not detected as Mintlify"
+ },
+ {
+  "platform": "other",
+  "slug": "grok-build-docs",
+  "url": "https://docs.cursor.com",
+  "shots": [
+   "customer-cursor--desktop-light.png",
+   "customer-cursor--desktop-light-long.png"
+  ],
+  "errors": [],
+  "metrics": {
+   "title": "Agents Window overview | SpaceXSI Docs",
+   "url": "https://docs.grok.com/build",
+   "lang": "en",
+   "body": {
+    "font-family": "xVf, \"xVf Fallback\", ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+    "font-size": "14px",
+    "line-height": "24px",
+    "letter-spacing": "normal",
+    "color": "rgb(10, 10, 10)",
+    "font-weight": "400",
+    "width": 672
+   },
+   "measure_chars": 97,
+   "h1": {
+    "font-family": "xVf, \"xVf Fallback\", ui-sans-serif, system-ui, sans-serif",
+    "font-size": "48px",
+    "line-height": "52.8px",
+    "font-weight": "450",
+    "letter-spacing": "-0.48px",
+    "width": 672
+   },
+   "h2": {
+    "font-family": "xVf, \"xVf Fallback\", ui-sans-serif, system-ui, sans-serif",
+    "font-size": "30px",
+    "line-height": "37.5px",
+    "font-weight": "500",
+    "letter-spacing": "-0.3px",
+    "width": 672
+   },
+   "code": null,
+   "pre_bg": null,
+   "pre_radius": null,
+   "inline_code": {
+    "font-family": "xMono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+    "font-size": "11.4px",
+    "background-color": "oklab(0.145746 0.00000663102 0.00000291318 / 0.05)",
+    "padding": "1px 2px",
+    "border-radius": "2px",
+    "width": 32
+   },
+   "page_bg": "rgba(0, 0, 0, 0)",
+   "html_bg": "rgb(255, 255, 255)",
+   "navs": [
+    {
+     "tag": "ASIDE",
+     "w": 272,
+     "x": 8,
+     "label": null
+    },
+    {
+     "tag": "ASIDE",
+     "w": 132,
+     "x": 413,
+     "label": null
+    },
+    {
+     "tag": "ASIDE",
+     "w": 224,
+     "x": 1174,
+     "label": null
+    }
+   ],
+   "skip_link": false,
+   "landmarks": {
+    "main": 1,
+    "nav": 1,
+    "header": 3
+   },
+   "dom_nodes": 1178,
+   "perf": {
+    "requests": 70,
+    "transfer_kb": 1524,
+    "js_kb": 1279,
+    "js_files": 47,
+    "css_kb": 84,
+    "font_kb": 122,
+    "font_files": 4,
+    "html_kb": 36,
+    "ttfb_ms": 490,
+    "dcl_ms": 2460,
+    "load_ms": 2461,
+    "lcp_ms": 1400
+   },
+   "fonts_loaded": [
+    "xVf 200 800",
+    "xMono 200 800",
+    "heroSans 400 600",
+    "heroMono 400"
+   ]
+  },
+  "axe": [
+   {
+    "id": "aria-allowed-attr",
+    "impact": "critical",
+    "nodes": 2,
+    "help": "Elements must only use supported ARIA attributes"
+   },
+   {
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 53,
+    "help": "Elements must meet minimum color contrast ratio thresholds"
+   },
+   {
+    "id": "link-name",
+    "impact": "serious",
+    "nodes": 1,
+    "help": "Links must have discernible text"
+   },
+   {
+    "id": "list",
+    "impact": "serious",
+    "nodes": 2,
+    "help": "<ul> and <ol> must only directly contain <li>, <script> or <template> elements"
+   },
+   {
+    "id": "listitem",
+    "impact": "serious",
+    "nodes": 5,
+    "help": "<li> elements must be contained in a <ul> or <ol>"
+   }
+  ],
+  "note": "docs.cursor.com redirected to docs.grok.com/build; not detected as Mintlify"
+ },
+ {
+  "platform": "react",
+  "slug": "learn",
+  "url": "https://react.dev/learn",
+  "shots": [
+   "learn--desktop-light.png",
+   "learn--desktop-light-long.png",
+   "learn--desktop-dark.png",
+   "learn--mobile-light.png"
+  ],
+  "errors": [],
+  "metrics": {
+   "title": "Quick Start \u2013 React",
+   "url": "https://react.dev/learn",
+   "lang": "en",
+   "body": {
+    "font-family": "\"Optimistic Display\", -apple-system, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+    "font-size": "20px",
+    "line-height": "32.5px",
+    "letter-spacing": "normal",
+    "color": "rgb(35, 39, 47)",
+    "font-weight": "400",
+    "width": 896
+   },
+   "measure_chars": 96,
+   "h1": {
+    "font-family": "\"Optimistic Display\", -apple-system, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+    "font-size": "40px",
+    "line-height": "50px",
+    "font-weight": "700",
+    "letter-spacing": "normal",
+    "width": 896
+   },
+   "h2": {
+    "font-family": "\"Optimistic Display\", -apple-system, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+    "font-size": "28px",
+    "line-height": "40px",
+    "font-weight": "700",
+    "letter-spacing": "normal",
+    "width": 896
+   },
+   "code": {
+    "font-family": "\"Source Code Pro\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+    "font-size": "13.6px",
+    "line-height": "24px",
+    "width": 896
+   },
+   "pre_bg": "rgba(0, 0, 0, 0)",
+   "pre_radius": "0px",
+   "inline_code": {
+    "font-family": "\"Source Code Pro\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+    "font-size": "15.3px",
+    "background-color": "rgba(153, 161, 179, 0.1)",
+    "padding": "1px 4px",
+    "border-radius": "6px",
+    "width": 80
+   },
+   "page_bg": "rgb(255, 255, 255)",
+   "html_bg": "rgba(0, 0, 0, 0)",
+   "navs": [
+    {
+     "tag": "ASIDE",
+     "w": 336,
+     "x": 0,
+     "label": null
+    },
+    {
+     "tag": "NAV",
+     "w": 336,
+     "x": 0,
+     "label": null
+    }
+   ],
+   "skip_link": false,
+   "landmarks": {
+    "main": 1,
+    "nav": 3,
+    "header": 0
+   },
+   "dom_nodes": 2366,
+   "perf": {
+    "requests": 49,
+    "transfer_kb": 936,
+    "js_kb": 484,
+    "js_files": 19,
+    "css_kb": 20,
+    "font_kb": 315,
+    "font_files": 9,
+    "html_kb": 30,
+    "ttfb_ms": 142,
+    "dcl_ms": 1305,
+    "load_ms": 1522,
+    "lcp_ms": 724
+   },
+   "fonts_loaded": [
+    "Source Code Pro 400",
+    "Optimistic Display 500",
+    "Optimistic Display 700",
+    "Optimistic Text 400",
+    "Optimistic Text 500",
+    "Optimistic Text 700"
+   ]
+  },
+  "axe": [
+   {
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 20,
+    "help": "Elements must meet minimum color contrast ratio thresholds"
+   },
+   {
+    "id": "list",
+    "impact": "serious",
+    "nodes": 1,
+    "help": "<ul> and <ol> must only directly contain <li>, <script> or <template> elements"
+   }
+  ],
+  "mobile": {
+   "overflow_x": false
+  }
+ },
+ {
+  "platform": "readme",
+  "slug": "api-reference",
+  "url": "https://docs.readme.com/main/reference/getapispecification",
+  "shots": [
+   "api-reference--desktop-light.png",
+   "api-reference--desktop-light-long.png"
+  ],
+  "errors": [],
+  "metrics": {
+   "title": "Get metadata",
+   "url": "https://docs.readme.com/main/reference/getapispecification-legacy",
+   "lang": "en",
+   "body": {
+    "font-family": "\"Twemoji Country Flags\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Oxygen, Ubuntu, Cantarell, \"Fira Sans\", \"Droid Sans\", \"Helvetica Neue\", sans-serif",
+    "font-size": "16px",
+    "line-height": "24px",
+    "letter-spacing": "normal",
+    "color": "rgb(50, 52, 58)",
+    "font-weight": "400",
+    "width": 535
+   },
+   "measure_chars": 66,
+   "h1": {
+    "font-family": "CustomHeading, \"Twemoji Country Flags\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Oxygen, Ubuntu, Cantarell, \"Fira Sans\", \"Droid Sans\", \"Helvetica Neue\", sans-serif",
+    "font-size": "39px",
+    "line-height": "50.1423px",
+    "font-weight": "600",
+    "letter-spacing": "normal",
+    "width": 249
+   },
+   "h2": {
+    "font-family": "\"Twemoji Country Flags\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Oxygen, Ubuntu, Cantarell, \"Fira Sans\", \"Droid Sans\", \"Helvetica Neue\", sans-serif",
+    "font-size": "12px",
+    "line-height": "15.9996px",
+    "font-weight": "600",
+    "letter-spacing": "0.24px",
+    "width": 261
+   },
+   "code": {
+    "font-family": "monospace",
+    "font-size": "13px",
+    "line-height": "19.5px",
+    "width": 430
+   },
+   "pre_bg": "rgba(0, 0, 0, 0)",
+   "pre_radius": "0px",
+   "inline_code": null,
+   "page_bg": "rgb(255, 255, 255)",
+   "html_bg": "rgba(0, 0, 0, 0)",
+   "navs": [
+    {
+     "tag": "NAV",
+     "w": 288,
+     "x": 0,
+     "label": "Secondary navigation"
+    }
+   ],
+   "skip_link": false,
+   "landmarks": {
+    "main": 1,
+    "nav": 4,
+    "header": 12
+   },
+   "dom_nodes": 2109,
+   "perf": {
+    "requests": 79,
+    "transfer_kb": 68,
+    "js_kb": 0,
+    "js_files": 56,
+    "css_kb": 2,
+    "font_kb": 0,
+    "font_files": 1,
+    "html_kb": 58,
+    "ttfb_ms": 1470,
+    "dcl_ms": 5331,
+    "load_ms": 6751,
+    "lcp_ms": 2820
+   },
+   "fonts_loaded": [
+    "Font Awesome 7 Pro 400",
+    "ReadMe-Icons normal",
+    "CustomHeading 600"
+   ]
+  },
+  "axe": [
+   {
+    "id": "button-name",
+    "impact": "critical",
+    "nodes": 1,
+    "help": "Buttons must have discernible text"
+   },
+   {
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 1,
+    "help": "Elements must meet minimum color contrast ratio thresholds"
+   }
+  ]
+ },
+ {
+  "platform": "readme",
+  "slug": "docs",
+  "url": "https://docs.readme.com/main/docs/getting-started",
+  "shots": [
+   "docs--desktop-light.png",
+   "docs--desktop-light-long.png",
+   "docs--mobile-light.png"
+  ],
+  "errors": [],
+  "metrics": {
+   "title": "Getting Started",
+   "url": "https://docs.readme.com/main/reference/getting-started",
+   "lang": "en",
+   "body": null,
+   "measure_chars": null,
+   "h1": {
+    "font-family": "CustomHeading, \"Twemoji Country Flags\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Oxygen, Ubuntu, Cantarell, \"Fira Sans\", \"Droid Sans\", \"Helvetica Neue\", sans-serif",
+    "font-size": "39px",
+    "line-height": "50.1423px",
+    "font-weight": "600",
+    "letter-spacing": "normal",
+    "width": 280
+   },
+   "h2": {
+    "font-family": "\"Twemoji Country Flags\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Oxygen, Ubuntu, Cantarell, \"Fira Sans\", \"Droid Sans\", \"Helvetica Neue\", sans-serif",
+    "font-size": "12px",
+    "line-height": "15.9996px",
+    "font-weight": "600",
+    "letter-spacing": "0.24px",
+    "width": 261
+   },
+   "code": {
+    "font-family": "monospace",
+    "font-size": "13px",
+    "line-height": "19.5px",
+    "width": 430
+   },
+   "pre_bg": "rgba(0, 0, 0, 0)",
+   "pre_radius": "0px",
+   "inline_code": null,
+   "page_bg": "rgb(255, 255, 255)",
+   "html_bg": "rgba(0, 0, 0, 0)",
+   "navs": [
+    {
+     "tag": "NAV",
+     "w": 288,
+     "x": 0,
+     "label": "Secondary navigation"
+    }
+   ],
+   "skip_link": false,
+   "landmarks": {
+    "main": 1,
+    "nav": 3,
+    "header": 9
+   },
+   "dom_nodes": 2007,
+   "perf": {
+    "requests": 91,
+    "transfer_kb": 65,
+    "js_kb": 0,
+    "js_files": 67,
+    "css_kb": 2,
+    "font_kb": 0,
+    "font_files": 1,
+    "html_kb": 55,
+    "ttfb_ms": 817,
+    "dcl_ms": 1962,
+    "load_ms": 6285,
+    "lcp_ms": 2036
+   },
+   "fonts_loaded": [
+    "Font Awesome 7 Pro 400",
+    "ReadMe-Icons normal",
+    "CustomHeading 600"
+   ]
+  },
+  "axe": [
+   {
+    "id": "button-name",
+    "impact": "critical",
+    "nodes": 1,
+    "help": "Buttons must have discernible text"
+   },
+   {
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 1,
+    "help": "Elements must meet minimum color contrast ratio thresholds"
+   },
+   {
+    "id": "scrollable-region-focusable",
+    "impact": "serious",
+    "nodes": 1,
+    "help": "Scrollable region must have keyboard access"
+   }
+  ],
+  "mobile": {
+   "overflow_x": false
+  }
+ },
+ {
+  "platform": "redocly",
+  "slug": "redoc-demo",
+  "url": "https://redocly.github.io/redoc/",
+  "shots": [
+   "redoc-demo--desktop-light.png",
+   "redoc-demo--desktop-light-long.png",
+   "redoc-demo--mobile-light.png"
+  ],
+  "errors": [],
+  "metrics": {
+   "title": "ReDoc Interactive Demo",
+   "url": "https://redocly.github.io/redoc",
+   "lang": "en",
+   "body": {
+    "font-family": "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Oxygen, Ubuntu, Cantarell, \"Fira Sans\", \"Droid Sans\", \"Helvetica Neue\", Arial, sans-serif",
+    "font-size": "14px",
+    "line-height": "22px",
+    "letter-spacing": "normal",
+    "color": "rgb(59, 60, 69)",
+    "font-weight": "400",
+    "width": 482
+   },
+   "measure_chars": 68,
+   "h1": {
+    "font-family": "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Oxygen, Ubuntu, Cantarell, \"Fira Sans\", \"Droid Sans\", \"Helvetica Neue\", Arial, sans-serif",
+    "font-size": "36px",
+    "line-height": "44px",
+    "font-weight": "600",
+    "letter-spacing": "normal",
+    "width": 357
+   },
+   "h2": null,
+   "code": null,
+   "pre_bg": null,
+   "pre_radius": null,
+   "inline_code": null,
+   "page_bg": "rgb(251, 251, 252)",
+   "html_bg": "rgba(0, 0, 0, 0)",
+   "navs": [],
+   "skip_link": false,
+   "landmarks": {
+    "main": 1,
+    "nav": 1,
+    "header": 0
+   },
+   "dom_nodes": 278,
+   "perf": {
+    "requests": 7,
+    "transfer_kb": 754,
+    "js_kb": 738,
+    "js_files": 2,
+    "css_kb": 2,
+    "font_kb": 0,
+    "font_files": 0,
+    "html_kb": 1,
+    "ttfb_ms": 318,
+    "dcl_ms": 793,
+    "load_ms": 793,
+    "lcp_ms": 3752
+   },
+   "fonts_loaded": []
+  },
+  "axe": [
+   {
+    "id": "aria-prohibited-attr",
+    "impact": "serious",
+    "nodes": 1,
+    "help": "Elements must only use permitted ARIA attributes"
+   },
+   {
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 15,
+    "help": "Elements must meet minimum color contrast ratio thresholds"
+   }
+  ],
+  "mobile": {
+   "overflow_x": false
+  }
+ },
+ {
+  "platform": "scalar",
+  "slug": "api-reference-demo",
+  "url": "https://galaxy.scalar.com",
+  "shots": [
+   "api-reference-demo--desktop-light.png",
+   "api-reference-demo--desktop-light-long.png",
+   "api-reference-demo--desktop-dark.png",
+   "api-reference-demo--mobile-light.png"
+  ],
+  "errors": [],
+  "metrics": {
+   "title": "Scalar Galaxy",
+   "url": "https://galaxy.scalar.com/#scalar-galaxy/description/introduction",
+   "lang": "",
+   "body": {
+    "font-family": "-apple-system-body, ui-sans-serif, -apple-system, system-ui, \"Segoe UI\", Helvetica, \"Apple Color Emoji\", Arial, sans-serif, \"Segoe UI Emoji\", \"Segoe UI Symbol\"",
+    "font-size": "16px",
+    "line-height": "26px",
+    "letter-spacing": "normal",
+    "color": "rgb(27, 27, 27)",
+    "font-weight": "400",
+    "width": 492
+   },
+   "measure_chars": 62,
+   "h1": {
+    "font-family": "-apple-system-body, ui-sans-serif, -apple-system, system-ui, \"Segoe UI\", Helvetica, \"Apple Color Emoji\", Arial, sans-serif, \"Segoe UI Emoji\", \"Segoe UI Symbol\"",
+    "font-size": "24px",
+    "line-height": "34.8px",
+    "font-weight": "600",
+    "letter-spacing": "normal",
+    "width": 184
+   },
+   "h2": {
+    "font-family": "-apple-system-body, ui-sans-serif, -apple-system, system-ui, \"Segoe UI\", Helvetica, \"Apple Color Emoji\", Arial, sans-serif, \"Segoe UI Emoji\", \"Segoe UI Symbol\"",
+    "font-size": "20px",
+    "line-height": "23px",
+    "font-weight": "600",
+    "letter-spacing": "normal",
+    "width": 492
+   },
+   "code": {
+    "font-family": "ui-monospace, SFMono-Regular, \"SF Mono\", menlo, consolas, \"Liberation Mono\", monospace",
+    "font-size": "14px",
+    "line-height": "21px",
+    "width": 458
+   },
+   "pre_bg": "rgba(0, 0, 0, 0)",
+   "pre_radius": "0px",
+   "inline_code": null,
+   "page_bg": "rgb(255, 255, 255)",
+   "html_bg": "rgba(0, 0, 0, 0)",
+   "navs": [
+    {
+     "tag": "ASIDE",
+     "w": 288,
+     "x": 0,
+     "label": "Sidebar for Scalar Galaxy"
+    }
+   ],
+   "skip_link": false,
+   "landmarks": {
+    "main": 1,
+    "nav": 0,
+    "header": 1
+   },
+   "dom_nodes": 1373,
+   "perf": {
+    "requests": 36,
+    "transfer_kb": 903,
+    "js_kb": 891,
+    "js_files": 32,
+    "css_kb": 0,
+    "font_kb": 0,
+    "font_files": 0,
+    "html_kb": 1,
+    "ttfb_ms": 593,
+    "dcl_ms": 651,
+    "load_ms": 651,
+    "lcp_ms": 4204
+   },
+   "fonts_loaded": []
+  },
+  "axe": [
+   {
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 12,
+    "help": "Elements must meet minimum color contrast ratio thresholds"
+   },
+   {
+    "id": "html-has-lang",
+    "impact": "serious",
+    "nodes": 1,
+    "help": "<html> element must have a lang attribute"
+   },
+   {
+    "id": "link-name",
+    "impact": "serious",
+    "nodes": 1,
+    "help": "Links must have discernible text"
+   }
+  ],
+  "mobile": {
+   "overflow_x": false
+  }
+ },
+ {
+  "platform": "starlight",
+  "slug": "components",
+  "url": "https://starlight.astro.build/components/using-components/",
+  "shots": [
+   "components--desktop-light.png",
+   "components--desktop-light-long.png"
+  ],
+  "errors": [],
+  "metrics": {
+   "title": "Using Components | Starlight",
+   "url": "https://starlight.astro.build/components/using-components/",
+   "lang": "en",
+   "body": {
+    "font-family": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", \"Noto Sans\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", \"Noto Sans\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+    "font-size": "16px",
+    "line-height": "28px",
+    "letter-spacing": "normal",
+    "color": "rgb(53, 56, 65)",
+    "font-weight": "400",
+    "width": 720
+   },
+   "measure_chars": 100,
+   "h1": {
+    "font-family": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", \"Noto Sans\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", \"Noto Sans\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+    "font-size": "42px",
+    "line-height": "50.4px",
+    "font-weight": "600",
+    "letter-spacing": "normal",
+    "width": 720
+   },
+   "h2": {
+    "font-family": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", \"Noto Sans\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", \"Noto Sans\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+    "font-size": "18px",
+    "line-height": "21.6px",
+    "font-weight": "600",
+    "letter-spacing": "normal",
+    "width": 265
+   },
+   "code": {
+    "font-family": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+    "font-size": "14px",
+    "line-height": "24.5px",
+    "width": 718
+   },
+   "pre_bg": "rgb(246, 247, 249)",
+   "pre_radius": "0px 0px 1px 1px",
+   "inline_code": {
+    "font-family": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+    "font-size": "13px",
+    "background-color": "rgb(237, 238, 243)",
+    "padding": "2px 6px",
+    "border-radius": "0px",
+    "width": 59
+   },
+   "page_bg": "rgb(255, 255, 255)",
+   "html_bg": "rgba(0, 0, 0, 0)",
+   "navs": [
+    {
+     "tag": "ASIDE",
+     "w": 360,
+     "x": 1080,
+     "label": null
+    }
+   ],
+   "skip_link": true,
+   "landmarks": {
+    "main": 1,
+    "nav": 3,
+    "header": 1
+   },
+   "dom_nodes": 717,
+   "perf": {
+    "requests": 15,
+    "transfer_kb": 65,
+    "js_kb": 30,
+    "js_files": 8,
+    "css_kb": 16,
+    "font_kb": 0,
+    "font_files": 0,
+    "html_kb": 11,
+    "ttfb_ms": 557,
+    "dcl_ms": 638,
+    "load_ms": 948,
+    "lcp_ms": 952
+   },
+   "fonts_loaded": []
+  },
+  "axe": []
+ },
+ {
+  "platform": "starlight",
+  "slug": "docs",
+  "url": "https://starlight.astro.build/getting-started/",
+  "shots": [
+   "docs--desktop-light.png",
+   "docs--desktop-light-long.png",
+   "docs--desktop-dark.png",
+   "docs--mobile-light.png",
+   "docs--search-open.png"
+  ],
+  "errors": [],
+  "metrics": {
+   "title": "Getting Started | Starlight",
+   "url": "https://starlight.astro.build/getting-started/",
+   "lang": "en",
+   "body": {
+    "font-family": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", \"Noto Sans\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", \"Noto Sans\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+    "font-size": "16px",
+    "line-height": "28px",
+    "letter-spacing": "normal",
+    "color": "rgb(53, 56, 65)",
+    "font-weight": "400",
+    "width": 720
+   },
+   "measure_chars": 105,
+   "h1": {
+    "font-family": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", \"Noto Sans\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", \"Noto Sans\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+    "font-size": "42px",
+    "line-height": "50.4px",
+    "font-weight": "600",
+    "letter-spacing": "normal",
+    "width": 720
+   },
+   "h2": {
+    "font-family": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", \"Noto Sans\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", \"Noto Sans\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+    "font-size": "18px",
+    "line-height": "21.6px",
+    "font-weight": "600",
+    "letter-spacing": "normal",
+    "width": 265
+   },
+   "code": {
+    "font-family": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+    "font-size": "14px",
+    "line-height": "24.5px",
+    "width": 718
+   },
+   "pre_bg": "rgb(246, 247, 249)",
+   "pre_radius": "0px 0px 1px 1px",
+   "inline_code": {
+    "font-family": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+    "font-size": "13px",
+    "background-color": "rgb(237, 238, 243)",
+    "padding": "2px 6px",
+    "border-radius": "0px",
+    "width": 145
+   },
+   "page_bg": "rgb(255, 255, 255)",
+   "html_bg": "rgba(0, 0, 0, 0)",
+   "navs": [
+    {
+     "tag": "ASIDE",
+     "w": 360,
+     "x": 1080,
+     "label": null
+    }
+   ],
+   "skip_link": true,
+   "landmarks": {
+    "main": 1,
+    "nav": 3,
+    "header": 1
+   },
+   "dom_nodes": 772,
+   "perf": {
+    "requests": 15,
+    "transfer_kb": 68,
+    "js_kb": 30,
+    "js_files": 8,
+    "css_kb": 16,
+    "font_kb": 0,
+    "font_files": 0,
+    "html_kb": 14,
+    "ttfb_ms": 634,
+    "dcl_ms": 950,
+    "load_ms": 1229,
+    "lcp_ms": 972
+   },
+   "fonts_loaded": []
+  },
+  "axe": [],
+  "mobile": {
+   "overflow_x": false
+  }
+ },
+ {
+  "platform": "stripe",
+  "slug": "api-reference",
+  "url": "https://docs.stripe.com/api/charges/create",
+  "shots": [
+   "api-reference--desktop-light.png",
+   "api-reference--desktop-light-long.png",
+   "api-reference--mobile-light.png"
+  ],
+  "errors": [
+   "axe: Page.add_script_tag: Executing inline script violates the following Content Security Policy directive 'script-src https://cdn.stripeextensions.com/com"
+  ],
+  "metrics": {
+   "title": "Create a charge | Stripe API Reference",
+   "url": "https://docs.stripe.com/api/charges/create",
+   "lang": "en-GB",
+   "body": {
+    "font-family": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\"",
+    "font-size": "14px",
+    "line-height": "22px",
+    "letter-spacing": "normal",
+    "color": "rgb(26, 44, 68)",
+    "font-weight": "400",
+    "width": 503
+   },
+   "measure_chars": 78,
+   "h1": {
+    "font-family": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\"",
+    "font-size": "24px",
+    "line-height": "32px",
+    "font-weight": "700",
+    "letter-spacing": "normal",
+    "width": 132
+   },
+   "h2": null,
+   "code": {
+    "font-family": "Menlo, Monaco, monospace",
+    "font-size": "12px",
+    "line-height": "15.6px",
+    "width": 1272
+   },
+   "pre_bg": "rgba(0, 0, 0, 0)",
+   "pre_radius": "0px",
+   "inline_code": {
+    "font-family": "Menlo, Monaco, monospace",
+    "font-size": "11.9px",
+    "background-color": "rgb(244, 247, 250)",
+    "padding": "2px 4px",
+    "border-radius": "6px",
+    "width": 53
+   },
+   "page_bg": "rgb(244, 247, 250)",
+   "html_bg": "rgba(0, 0, 0, 0)",
+   "navs": [],
+   "skip_link": false,
+   "landmarks": {
+    "main": 1,
+    "nav": 0,
+    "header": 1
+   },
+   "dom_nodes": 9721,
+   "perf": {
+    "requests": 28,
+    "transfer_kb": 3950,
+    "js_kb": 3725,
+    "js_files": 11,
+    "css_kb": 41,
+    "font_kb": 0,
+    "font_files": 0,
+    "html_kb": 180,
+    "ttfb_ms": 1010,
+    "dcl_ms": 14244,
+    "load_ms": 21726,
+    "lcp_ms": 1484
+   },
+   "fonts_loaded": []
+  },
+  "mobile": {
+   "overflow_x": false
+  }
+ },
+ {
+  "platform": "stripe",
+  "slug": "docs-home",
+  "url": "https://docs.stripe.com",
+  "shots": [
+   "docs-home--desktop-light.png",
+   "docs-home--desktop-light-long.png",
+   "docs-home--mobile-light.png"
+  ],
+  "errors": [
+   "axe: Page.add_script_tag: Executing inline script violates the following Content Security Policy directive 'script-src https://cdn.stripeextensions.com/com"
+  ],
+  "metrics": {
+   "title": "Stripe Documentation",
+   "url": "https://docs.stripe.com/",
+   "lang": "en-GB",
+   "body": null,
+   "measure_chars": null,
+   "h1": {
+    "font-family": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\"",
+    "font-size": "32px",
+    "line-height": "40px",
+    "font-weight": "700",
+    "letter-spacing": "normal",
+    "width": 654
+   },
+   "h2": {
+    "font-family": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\"",
+    "font-size": "21px",
+    "line-height": "normal",
+    "font-weight": "700",
+    "letter-spacing": "normal",
+    "width": 103
+   },
+   "code": {
+    "font-family": "Menlo, Consolas, monospace",
+    "font-size": "13px",
+    "line-height": "19px",
+    "width": 579
+   },
+   "pre_bg": "rgba(0, 0, 0, 0)",
+   "pre_radius": "0px",
+   "inline_code": null,
+   "page_bg": "rgba(0, 0, 0, 0)",
+   "html_bg": "rgba(0, 0, 0, 0)",
+   "navs": [],
+   "skip_link": true,
+   "landmarks": {
+    "main": 0,
+    "nav": 1,
+    "header": 0
+   },
+   "dom_nodes": 669,
+   "perf": {
+    "requests": 31,
+    "transfer_kb": 14461,
+    "js_kb": 14131,
+    "js_files": 11,
+    "css_kb": 42,
+    "font_kb": 0,
+    "font_files": 0,
+    "html_kb": 264,
+    "ttfb_ms": 1051,
+    "dcl_ms": 8321,
+    "load_ms": 11665,
+    "lcp_ms": 1580
+   },
+   "fonts_loaded": []
+  },
+  "mobile": {
+   "overflow_x": false
+  }
+ },
+ {
+  "platform": "stripe",
+  "slug": "quickstart",
+  "url": "https://docs.stripe.com/payments/quickstart",
+  "shots": [
+   "quickstart--desktop-light.png",
+   "quickstart--desktop-light-long.png"
+  ],
+  "errors": [
+   "axe: Page.add_script_tag: Executing inline script violates the following Content Security Policy directive 'script-src https://cdn.stripeextensions.com/com"
+  ],
+  "metrics": {
+   "title": "Build a custom checkout page | Stripe Documentation",
+   "url": "https://docs.stripe.com/payments/quickstart",
+   "lang": "en-GB",
+   "body": {
+    "font-family": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Ubuntu, sans-serif",
+    "font-size": "16px",
+    "line-height": "26px",
+    "letter-spacing": "normal",
+    "color": "rgb(60, 66, 87)",
+    "font-weight": "400",
+    "width": 474
+   },
+   "measure_chars": 74,
+   "h1": {
+    "font-family": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\"",
+    "font-size": "32px",
+    "line-height": "normal",
+    "font-weight": "700",
+    "letter-spacing": "normal",
+    "width": 434
+   },
+   "h2": {
+    "font-family": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\"",
+    "font-size": "21px",
+    "line-height": "normal",
+    "font-weight": "700",
+    "letter-spacing": "normal",
+    "width": 172
+   },
+   "code": {
+    "font-family": "Menlo, Consolas, monospace",
+    "font-size": "13px",
+    "line-height": "19px",
+    "width": 2674
+   },
+   "pre_bg": "rgba(0, 0, 0, 0)",
+   "pre_radius": "0px 0px 4px 4px",
+   "inline_code": {
+    "font-family": "Menlo, Consolas, monospace",
+    "font-size": "14.4px",
+    "background-color": "rgb(244, 247, 250)",
+    "padding": "2px 4px",
+    "border-radius": "6px",
+    "width": 79
+   },
+   "page_bg": "rgba(0, 0, 0, 0)",
+   "html_bg": "rgba(0, 0, 0, 0)",
+   "navs": [],
+   "skip_link": true,
+   "landmarks": {
+    "main": 0,
+    "nav": 1,
+    "header": 0
+   },
+   "dom_nodes": 7131,
+   "perf": {
+    "requests": 35,
+    "transfer_kb": 14547,
+    "js_kb": 14257,
+    "js_files": 12,
+    "css_kb": 42,
+    "font_kb": 0,
+    "font_files": 0,
+    "html_kb": 208,
+    "ttfb_ms": 611,
+    "dcl_ms": 7238,
+    "load_ms": 20847,
+    "lcp_ms": 7560
+   },
+   "fonts_loaded": []
+  }
+ },
+ {
+  "platform": "supabase",
+  "slug": "api-reference",
+  "url": "https://supabase.com/docs/reference/javascript/select",
+  "shots": [
+   "api-reference--desktop-light.png",
+   "api-reference--desktop-light-long.png"
+  ],
+  "errors": [],
+  "metrics": {
+   "title": "JavaScript API Reference | Supabase Docs",
+   "url": "https://supabase.com/docs/reference/javascript/schema",
+   "lang": "en",
+   "body": {
+    "font-family": "Inter, \"Inter Fallback\", system-ui, \"Helvetica Neue\", Helvetica, Arial, sans-serif, Inter, \"Helvetica Neue\", Helvetica, ui-sans-serif, system-ui, sans-serif",
+    "font-size": "15px",
+    "line-height": "28px",
+    "letter-spacing": "normal",
+    "color": "oklch(0.394455 0 337.5)",
+    "font-weight": "500",
+    "width": 715
+   },
+   "measure_chars": 96,
+   "h1": {
+    "font-family": "Manrope, \"Manrope Fallback\", system-ui, \"Helvetica Neue\", Helvetica, Arial, sans-serif",
+    "font-size": "28px",
+    "line-height": "33.6px",
+    "font-weight": "600",
+    "letter-spacing": "normal",
+    "width": 326
+   },
+   "h2": {
+    "font-family": "Manrope, \"Manrope Fallback\", system-ui, \"Helvetica Neue\", Helvetica, Arial, sans-serif",
+    "font-size": "22px",
+    "line-height": "29.3333px",
+    "font-weight": "600",
+    "letter-spacing": "normal",
+    "width": 1067
+   },
+   "code": {
+    "font-family": "\"Source Code Pro\", ui-monospace, Menlo, monospace",
+    "font-size": "13px",
+    "line-height": "18.5714px",
+    "width": 499
+   },
+   "pre_bg": "rgba(0, 0, 0, 0)",
+   "pre_radius": "0px",
+   "inline_code": {
+    "font-family": "\"Source Code Pro\", ui-monospace, Menlo, monospace",
+    "font-size": "13.25px",
+    "background-color": "oklch(0.1 0 337.5 / 0.0268156)",
+    "padding": "1px 4px",
+    "border-radius": "4px",
+    "width": 98
+   },
+   "page_bg": "oklch(0.995 0 337.5)",
+   "html_bg": "rgba(0, 0, 0, 0)",
+   "navs": [
+    {
+     "tag": "NAV",
+     "w": 325,
+     "x": 0,
+     "label": null
+    },
+    {
+     "tag": "NAV",
+     "w": 244,
+     "x": 40,
+     "label": "JavaScript reference"
+    }
+   ],
+   "skip_link": true,
+   "landmarks": {
+    "main": 1,
+    "nav": 6,
+    "header": 0
+   },
+   "dom_nodes": 33096,
+   "perf": {
+    "requests": 75,
+    "transfer_kb": 1889,
+    "js_kb": 1205,
+    "js_files": 46,
+    "css_kb": 66,
+    "font_kb": 143,
+    "font_files": 4,
+    "html_kb": 445,
+    "ttfb_ms": 39,
+    "dcl_ms": 7711,
+    "load_ms": 8849,
+    "lcp_ms": 928
+   },
+   "fonts_loaded": [
+    "Manrope 200 800",
+    "Inter 100 900"
+   ]
+  },
+  "axe": []
+ },
+ {
+  "platform": "supabase",
+  "slug": "docs",
+  "url": "https://supabase.com/docs/guides/getting-started",
+  "shots": [
+   "docs--desktop-light.png",
+   "docs--desktop-light-long.png",
+   "docs--desktop-dark.png",
+   "docs--mobile-light.png"
+  ],
+  "errors": [],
+  "metrics": {
+   "title": "Getting Started | Supabase Docs",
+   "url": "https://supabase.com/docs/guides/getting-started",
+   "lang": "en",
+   "body": null,
+   "measure_chars": null,
+   "h1": {
+    "font-family": "Manrope, \"Manrope Fallback\", system-ui, \"Helvetica Neue\", Helvetica, Arial, sans-serif",
+    "font-size": "34px",
+    "line-height": "37.7778px",
+    "font-weight": "600",
+    "letter-spacing": "normal",
+    "width": 706
+   },
+   "h2": {
+    "font-family": "Manrope, \"Manrope Fallback\", system-ui, \"Helvetica Neue\", Helvetica, Arial, sans-serif",
+    "font-size": "22px",
+    "line-height": "29.3333px",
+    "font-weight": "600",
+    "letter-spacing": "normal",
+    "width": 706
+   },
+   "code": null,
+   "pre_bg": null,
+   "pre_radius": null,
+   "inline_code": null,
+   "page_bg": "oklch(0.995 0 337.5)",
+   "html_bg": "rgba(0, 0, 0, 0)",
+   "navs": [
+    {
+     "tag": "NAV",
+     "w": 325,
+     "x": 0,
+     "label": null
+    }
+   ],
+   "skip_link": true,
+   "landmarks": {
+    "main": 1,
+    "nav": 5,
+    "header": 1
+   },
+   "dom_nodes": 1146,
+   "perf": {
+    "requests": 149,
+    "transfer_kb": 3006,
+    "js_kb": 1200,
+    "js_files": 44,
+    "css_kb": 66,
+    "font_kb": 143,
+    "font_files": 4,
+    "html_kb": 27,
+    "ttfb_ms": 33,
+    "dcl_ms": 700,
+    "load_ms": 2732,
+    "lcp_ms": 1440
+   },
+   "fonts_loaded": [
+    "Manrope 200 800",
+    "Inter 100 900"
+   ]
+  },
+  "axe": [],
+  "mobile": {
+   "overflow_x": false
+  }
+ },
+ {
+  "platform": "tailwind",
+  "slug": "docs",
+  "url": "https://tailwindcss.com/docs/installation",
+  "shots": [
+   "docs--desktop-light.png",
+   "docs--desktop-light-long.png",
+   "docs--desktop-dark.png",
+   "docs--mobile-light.png",
+   "docs--search-open.png"
+  ],
+  "errors": [],
+  "metrics": {
+   "title": "Installing Tailwind CSS with Vite - Tailwind CSS",
+   "url": "https://tailwindcss.com/docs/installation/using-vite",
+   "lang": "en",
+   "body": {
+    "font-family": "inter, \"inter Fallback\", system-ui",
+    "font-size": "16px",
+    "line-height": "28px",
+    "letter-spacing": "normal",
+    "color": "lab(27.1134 -0.956401 -12.3224)",
+    "font-weight": "400",
+    "width": 976
+   },
+   "measure_chars": 134,
+   "h1": {
+    "font-family": "inter, \"inter Fallback\", system-ui",
+    "font-size": "30px",
+    "line-height": "36px",
+    "font-weight": "500",
+    "letter-spacing": "-0.75px",
+    "width": 976
+   },
+   "h2": {
+    "font-family": "inter, \"inter Fallback\", system-ui",
+    "font-size": "18px",
+    "line-height": "28px",
+    "font-weight": "600",
+    "letter-spacing": "-0.45px",
+    "width": 976
+   },
+   "code": {
+    "font-family": "plexMono, \"plexMono Fallback\", monospace",
+    "font-size": "14px",
+    "line-height": "20px",
+    "width": 497
+   },
+   "pre_bg": "oklab(0.999994 0.0000455678 0.0000200868 / 0.1)",
+   "pre_radius": "8px",
+   "inline_code": {
+    "font-family": "plexMono, \"plexMono Fallback\", monospace",
+    "font-size": "14px",
+    "background-color": "rgba(0, 0, 0, 0)",
+    "padding": "0px",
+    "border-radius": "0px",
+    "width": 104
+   },
+   "page_bg": "rgba(0, 0, 0, 0)",
+   "html_bg": "rgba(0, 0, 0, 0)",
+   "navs": [
+    {
+     "tag": "NAV",
+     "w": 240,
+     "x": 24,
+     "label": null
+    }
+   ],
+   "skip_link": false,
+   "landmarks": {
+    "main": 0,
+    "nav": 1,
+    "header": 0
+   },
+   "dom_nodes": 1113,
+   "perf": {
+    "requests": 155,
+    "transfer_kb": 12320,
+    "js_kb": 331,
+    "js_files": 16,
+    "css_kb": 77,
+    "font_kb": 1175,
+    "font_files": 10,
+    "html_kb": 24,
+    "ttfb_ms": 78,
+    "dcl_ms": 552,
+    "load_ms": 786,
+    "lcp_ms": 628
+   },
+   "fonts_loaded": [
+    "inter 100 900",
+    "plexMono 400",
+    "plexMono 500"
+   ]
+  },
+  "axe": [
+   {
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 3,
+    "help": "Elements must meet minimum color contrast ratio thresholds"
+   }
+  ],
+  "mobile": {
+   "overflow_x": false
+  }
+ },
+ {
+  "platform": "vercel",
+  "slug": "docs",
+  "url": "https://vercel.com/docs",
+  "shots": [
+   "docs--desktop-light.png",
+   "docs--desktop-light-long.png",
+   "docs--desktop-dark.png",
+   "docs--mobile-light.png",
+   "docs--search-open.png"
+  ],
+  "errors": [],
+  "metrics": {
+   "title": "Vercel Documentation",
+   "url": "https://vercel.com/docs",
+   "lang": "en",
+   "body": {
+    "font-family": "GeistSans, \"GeistSans Fallback\"",
+    "font-size": "16px",
+    "line-height": "27.2px",
+    "letter-spacing": "normal",
+    "color": "rgb(23, 23, 23)",
+    "font-weight": "400",
+    "width": 1024
+   },
+   "measure_chars": 137,
+   "h1": {
+    "font-family": "GeistSans, \"GeistSans Fallback\"",
+    "font-size": "56px",
+    "line-height": "56px",
+    "font-weight": "600",
+    "letter-spacing": "-3.36px",
+    "width": 488
+   },
+   "h2": {
+    "font-family": "GeistSans, \"GeistSans Fallback\"",
+    "font-size": "24px",
+    "line-height": "32px",
+    "font-weight": "600",
+    "letter-spacing": "-0.96px",
+    "width": 1024
+   },
+   "code": {
+    "font-family": "\"Geist Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, \"Liberation Mono\", \"DejaVu Sans Mono\", \"Courier New\", monospace, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\"",
+    "font-size": "13px",
+    "line-height": "20px",
+    "width": 486
+   },
+   "pre_bg": "rgb(255, 255, 255)",
+   "pre_radius": "0px 0px 8px 8px",
+   "inline_code": null,
+   "page_bg": "rgb(250, 250, 250)",
+   "html_bg": "rgb(250, 250, 250)",
+   "navs": [
+    {
+     "tag": "ASIDE",
+     "w": 300,
+     "x": 0,
+     "label": null
+    },
+    {
+     "tag": "NAV",
+     "w": 288,
+     "x": 0,
+     "label": null
+    },
+    {
+     "tag": "NAV",
+     "w": 1377,
+     "x": 24,
+     "label": "Vercel Directory"
+    },
+    {
+     "tag": "ASIDE",
+     "w": 0,
+     "x": 1425,
+     "label": null
+    }
+   ],
+   "skip_link": true,
+   "landmarks": {
+    "main": 1,
+    "nav": 3,
+    "header": 1
+   },
+   "dom_nodes": 1911,
+   "perf": {
+    "requests": 167,
+    "transfer_kb": 2260,
+    "js_kb": 1646,
+    "js_files": 98,
+    "css_kb": 112,
+    "font_kb": 119,
+    "font_files": 3,
+    "html_kb": 100,
+    "ttfb_ms": 34,
+    "dcl_ms": 825,
+    "load_ms": 1179,
+    "lcp_ms": 764
+   },
+   "fonts_loaded": [
+    "Geist Mono 100 900",
+    "GeistSans 100 900"
+   ]
+  },
+  "axe": [
+   {
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 11,
+    "help": "Elements must meet minimum color contrast ratio thresholds"
+   },
+   {
+    "id": "meta-viewport",
+    "impact": "moderate",
+    "nodes": 1,
+    "help": "Zooming and scaling must not be disabled"
+   }
+  ],
+  "mobile": {
+   "overflow_x": false
+  }
+ }
+]
