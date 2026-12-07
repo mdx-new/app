@@ -1,0 +1,68 @@
+MDX.new
+Copyright 2026 The MDX.new Authors
+
+This product is licensed under the Apache License, Version 2.0. The full text is in
+LICENSE, beside this file.
+
+It includes the following third-party material. Each item keeps its own licence, and
+nothing here changes the terms of the Apache License for the rest of the product.
+
+  Atkinson Hyperlegible Next
+    Copyright 2020-2024 The Atkinson Hyperlegible Next Project Authors
+    SIL Open Font License, Version 1.1
+    The default reading typeface.
+
+  Commit Mono
+    Copyright 2023 Commit Mono authors (Eigil Nikolajsen)
+    SIL Open Font License, Version 1.1
+    The default code typeface.
+
+  Source Serif 4
+    © 2014-2021 Adobe Systems Incorporated, with Reserved Font Name 'Source'
+    SIL Open Font License, Version 1.1
+    The serif typeface of the "editorial" choice.
+
+    The licence text of each font above and below ships beside it, in
+    packages/theme/assets/fonts/, and is copied into every built site that uses it.
+
+  Geist and Geist Mono
+    Copyright 2024 The Geist Project Authors
+    SIL Open Font License, Version 1.1
+
+  Lucide icons
+    Copyright 2022 Lucide Contributors
+    ISC Licence
+    Used through the lucide-static package. The design system's own icons are original work
+    covered by the Apache License above.
+
+  Sätteri
+    The Markdown and MDX compiler. See its package for its licence.
+
+  Shiki
+    Copyright 2021 Pine Wu and the Shiki contributors
+    MIT Licence
+    Used for syntax highlighting, with its bundled TextMate grammars and themes.
+
+  Mermaid
+    Copyright 2014-2026 Knut Sveidqvist and the Mermaid contributors
+    MIT Licence
+    Loaded only on pages that contain a diagram.
+
+  React and React DOM
+    Copyright Meta Platforms, Inc. and affiliates
+    MIT Licence
+    Used by the dashboard and by the build engine when a site supplies its own components.
+
+  Hono, Kysely, Zod, Better Auth, Pino, Nodemailer, pg, better-sqlite3, esbuild, sharp,
+  Tailwind CSS, acorn, yaml, re2js, aws4fetch, mdast-util-gfm, mdast-util-to-markdown,
+  @modelcontextprotocol/server, @tanstack/react-query, @tanstack/react-router, tsx
+    Each under its own licence, as declared in its package. The complete list, with
+    versions, is in pnpm-lock.yaml.
+
+Not covered by the Apache License: research/design/screenshots/ holds screenshots of other
+companies' and projects' websites, kept for design study. They belong to their owners, as do
+the names and logos in them. Quotations from public posts in research/ belong to their authors.
+
+The Apache License covers the code. Section 6 grants no right to use the project's name or
+logo to identify your own fork. Describing your fork accurately, for example "a fork of
+MDX.new", is always fine.

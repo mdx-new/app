@@ -1,0 +1,25 @@
+# Installed packages and anything a command can rebuild.
+node_modules/
+dist/
+build/
+coverage/
+test-results/
+playwright-report/
+.docs-cache/
+.docs-changes/
+
+# Secrets and local data. Only the example settings file is shared.
+.env
+.env.*
+!.env.example
+/data/
+*.sqlite
+*.sqlite-*
+
+# Files that only matter on one computer.
+*.log
+.DS_Store
+.claude/
+.verify/
+/launch/
+design/screenshots/_wip/

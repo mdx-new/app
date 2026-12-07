@@ -1,0 +1,7 @@
+# Same line endings on every operating system.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.webp binary
+*.woff2 binary
+pnpm-lock.yaml linguist-generated
