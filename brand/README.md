@@ -9,38 +9,55 @@ is welcome, but give it its own name and mark (see [`NOTICE`](../NOTICE)).
 | --- | --- |
 | [`wordmark.svg`](wordmark.svg) | The logo with the name, on light backgrounds |
 | [`wordmark-dark.svg`](wordmark-dark.svg) | The same, on dark backgrounds |
-| [`mark.svg`](mark.svg) | The small symbol on light backgrounds, and the favicon |
-| [`mark-reverse.svg`](mark-reverse.svg) | The small symbol on dark backgrounds |
+| [`mark.svg`](mark.svg) | The symbol alone, on light backgrounds |
+| [`mark-reverse.svg`](mark-reverse.svg) | The symbol alone, on dark backgrounds |
+| [`icon.svg`](icon.svg) | The symbol on a navy tile: browser tabs and app icons |
 | [`avatar.png`](avatar.png) | Profile picture, 1000 × 1000 pixels |
 | [`social-preview.png`](social-preview.png) | The picture shown when the repository is shared, 1280 × 640 |
 
-The symbol is a page with one dot: a document with something marked in it. Keep its colours and
-proportions, leave clear space around it of at least the dot's width, and do not draw it smaller
-than 16 pixels.
+The symbol is two broken rings, one inside the other, set as if turning against each other.
+The outer ring has four pieces and the inner ring has three. The name is set in Geist Serif.
+
+Keep the proportions, leave clear space around the symbol of at least a quarter of its width,
+and do not draw it smaller than 16 pixels. Use one colour: navy on light, white on dark.
 
 ## Colour
 
-The look is called **Marginalia**: ink on warm paper, with one red-orange accent. The accent
-marks what needs a person, or the one step forward. It is not decoration.
-
-| Name | Light | Dark |
+| Name | Value | What it is for |
 | --- | --- | --- |
-| Paper (background) | `#FBF9F4` | `#11141B` |
-| Ink (text) | `#1F1B16` | `#EAE7DF` |
-| Quiet text | `#676154` | `#979BA5` |
-| Rule (borders) | `#E8E2D5` | `#262C38` |
-| Accent | `#B03915` | `#FF9873` |
+| Primary (navy) | `#0F172A` | The logo and the main button |
+| Accent (blue) | `#0896D4` | Highlights: focus outlines, markers, moments of energy |
+| Canvas | `#F6F7F8` | The page background |
+| Ink | `#181C25` | Text |
+
+**Links use a darker blue, `#06688F`.** The accent blue is too pale to read as text on the
+canvas (a contrast of 3.1 to 1, where 4.5 is needed), so it is used for shapes and outlines
+and its darker shade is used for words.
+
+In dark mode the background is near-black (`#0D0D0F`), and the main button and links turn
+periwinkle (`#6389DB` and `#8CABEE`).
 
 The full set of colours, sizes and spacing is in
 [`design/tokens/tokens.json`](../design/tokens/tokens.json).
 
 ## Type
 
-| Use | Typeface | Licence |
+| Use | Typeface | Size and line spacing |
 | --- | --- | --- |
-| Headings, reading and the dashboard | Atkinson Hyperlegible Next | SIL Open Font License |
-| Code | Commit Mono | SIL Open Font License |
-| Optional serif for reading | Source Serif 4 | SIL Open Font License |
+| Display | Geist Serif | 56 px, 1.0 to 1.12 |
+| Headings | Geist Serif | 32 px, 1.15 to 1.3 |
+| Body and the dashboard | Geist | 16 px, 1.6 (13 px in the dashboard) |
+| Code | Geist Mono | 14 px |
+
+Headings are set in the regular weight: the serif and the size make them headings, not bold.
+All three typefaces are under the SIL Open Font License and are stored in the project, so a
+published site loads nothing from other companies.
+
+## Shape
+
+Buttons, chips and the current item in a menu are pills. Cards and panels have large rounded
+corners (20 px). Borders are thin and quiet, and only things that float (menus, dialogs,
+messages) have a shadow.
 
 ## Writing
 
