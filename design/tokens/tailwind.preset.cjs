@@ -44,7 +44,8 @@ module.exports = {
         "method-post": "var(--method-post)",
         "method-put": "var(--method-put)",
         "method-patch": "var(--method-patch)",
-        "method-delete": "var(--method-delete)"
+        "method-delete": "var(--method-delete)",
+        "highlight": "var(--highlight)"
       },
       "fontFamily": {
         "sans": [
@@ -60,7 +61,8 @@ module.exports = {
         "md": "var(--r-md)",
         "lg": "var(--r-lg)",
         "xl": "var(--r-xl)",
-        "full": "var(--r-full)"
+        "full": "var(--r-full)",
+        "control": "var(--r-control)"
       },
       "spacing": {
         "half": "var(--sp-half)",
