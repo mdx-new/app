@@ -196,6 +196,9 @@ importers:
       '@mdxnew/engine':
         specifier: workspace:*
         version: link:../../packages/engine
+      '@mdxnew/importers':
+        specifier: workspace:*
+        version: link:../../packages/importers
       '@mdxnew/mcp':
         specifier: workspace:*
         version: link:../../packages/mcp
@@ -448,7 +451,17 @@ importers:
 
   packages/git: {}
 
-  packages/importers: {}
+  packages/importers:
+    dependencies:
+      '@mdxnew/compiler':
+        specifier: workspace:*
+        version: link:../compiler
+      '@mdxnew/content-model':
+        specifier: workspace:*
+        version: link:../content-model
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
 
   packages/mcp:
     dependencies:

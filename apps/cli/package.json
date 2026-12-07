@@ -11,6 +11,7 @@
     "@mdxnew/authoring": "workspace:*",
     "@mdxnew/content-model": "workspace:*",
     "@mdxnew/engine": "workspace:*",
+    "@mdxnew/importers": "workspace:*",
     "@mdxnew/mcp": "workspace:*",
     "@mdxnew/renderer": "workspace:*",
     "@mdxnew/search": "workspace:*",

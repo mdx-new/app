@@ -1,0 +1,58 @@
+/** The import command: an existing MkDocs project becomes an MDX.new project. */
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { run } from '../src/index.ts';
+
+let folder: string;
+let source: string;
+let target: string;
+const printed: string[] = [];
+const read = (file: string) => readFileSync(path.join(target, file), 'utf8');
+
+beforeAll(() => {
+  vi.spyOn(console, 'log').mockImplementation((...values) => void printed.push(values.join(' ')));
+  folder = mkdtempSync(path.join(tmpdir(), 'docs-import-'));
+  // A person types the command in `folder`, so relative paths are resolved from there.
+  vi.stubEnv('INIT_CWD', folder);
+  source = path.join(folder, 'site');
+  target = path.join(folder, 'out');
+  mkdirSync(path.join(source, 'docs'), { recursive: true });
+  writeFileSync(
+    path.join(source, 'mkdocs.yml'),
+    ['site_name: Kestrel Docs', 'nav:', '  - Home: index.md', '  - Guide: guide.md', ''].join('\n'),
+  );
+  writeFileSync(path.join(source, 'docs/index.md'), '# Welcome\n\n!!! note\n    Kestrel sends webhooks.\n');
+  writeFileSync(path.join(source, 'docs/guide.md'), '# Guide\n\nRead this first.\n');
+});
+
+afterAll(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllEnvs();
+  rmSync(folder, { recursive: true, force: true });
+});
+
+describe('docs import mkdocs', () => {
+  it('converts a MkDocs project and writes a report of what changed', async () => {
+    expect(await run(['import', 'mkdocs', 'site', '--into', 'out'])).toBe(0);
+    for (const file of ['docs.config.json', 'docs/index.md', 'docs/guide.md', 'IMPORT-REPORT.md']) {
+      expect(existsSync(path.join(target, file)), file).toBe(true);
+    }
+    // mkdocs.yml became docs.config.json: its site_name is the project name.
+    expect(JSON.parse(read('docs.config.json')).name).toBe('Kestrel Docs');
+    expect(read('docs/index.md')).toContain('Kestrel sends webhooks.');
+    expect(read('IMPORT-REPORT.md')).toContain('Import report: MkDocs');
+    expect(printed.join('\n')).toContain('Imported 2 pages');
+  });
+
+  it('will not write into a folder that is not empty, unless forced', async () => {
+    await expect(run(['import', 'mkdocs', 'site', '--into', 'out'])).rejects.toThrow('--force');
+    expect(await run(['import', 'mkdocs', 'site', '--into', 'out', '--force'])).toBe(0);
+  });
+
+  it('only knows mkdocs, and says so', async () => {
+    await expect(run(['import', 'docusaurus', 'site'])).rejects.toThrow(/mkdocs/i);
+    await expect(run(['import'])).rejects.toThrow(/mkdocs/i);
+  });
+});

@@ -29,6 +29,7 @@ import { check } from './commands/check.ts';
 import { deploy } from './commands/deploy.ts';
 import { dev } from './commands/dev.ts';
 import { eject, newPage, pinVersion } from './commands/files.ts';
+import { importCommand } from './commands/import.ts';
 import { init } from './commands/init.ts';
 import { mcpCommand } from './commands/mcp.ts';
 import { preview } from './commands/preview.ts';
@@ -40,6 +41,8 @@ import { red, UsageError } from './report.ts';
 const HELP = `docs: build and publish documentation from Markdown files
 
   docs init [folder]              start a new project            --ci github|gitlab
+  docs import mkdocs <folder>     bring a MkDocs project over    --into <folder> --force
+                                  the new project goes to <folder>-mdxnew unless --into is given
   docs dev                        preview with live reload       --port
   docs check                      find broken links and mistakes --strict --json
   docs build                      write the site to dist/        --server --strict --base /path
@@ -83,6 +86,8 @@ export async function run(argv: string[]): Promise<number> {
       bundle: { type: 'string' },
       project: { type: 'string' },
       ci: { type: 'string' },
+      into: { type: 'string' },
+      force: { type: 'boolean', default: false },
       name: { type: 'string' },
       title: { type: 'string' },
       description: { type: 'string' },
@@ -121,6 +126,16 @@ export async function run(argv: string[]): Promise<number> {
   if (command === 'backup') {
     await backup({ env: process.env, here, target: rest[0] });
     return 0;
+  }
+
+  // An import reads a MkDocs project, which has no docs.config.json, so it is handled
+  // before the check that a project root is present.
+  if (command === 'import') {
+    return importCommand(rest[0], rest[1] === undefined ? undefined : path.resolve(here, rest[1]), {
+      into: values.into === undefined ? undefined : path.resolve(here, values.into),
+      force: values.force,
+      json: values.json,
+    });
   }
 
   const root = path.resolve(here, values.root ?? '.');

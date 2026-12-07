@@ -6,5 +6,10 @@
   "license": "Apache-2.0",
   "exports": {
     ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@mdxnew/compiler": "workspace:*",
+    "@mdxnew/content-model": "workspace:*",
+    "yaml": "^2.9.1"
   }
 }
