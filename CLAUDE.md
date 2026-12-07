@@ -6,7 +6,7 @@ An **open-source documentation platform** (working name MDX.new) meant to be the
 Stage: **MVP built, open-source readiness done, new brand applied, not yet published or used in production** (December 2026). See `PROJECT-STATUS.md`.
 
 ## Current phase
-Milestones 1 to 16 are built. The owner sent design research (`research/design/`, 2026-12-06), then a brand kit the same day; the brand kit is applied to the published docs, the dashboard, the editor and `brand/`. The owner approved the new look on 2026-12-07. Next: push to GitHub, then testing in Safari, Firefox, real phones and screen readers. Run `pnpm check` after each change and keep `PROJECT-STATUS.md` current. **Git:** on 2026-12-06 the owner asked to publish the project on GitHub with the whole folder public (research and strategy included), which replaced the earlier "no Git" choice. Work on a branch and open a pull request; see the global rules. Commits are signed off.
+Milestones 1 to 16 are built. The owner sent design research (`research/design/`, 2026-12-06), then a brand kit the same day; the brand kit is applied to the published docs, the dashboard, the editor and `brand/`. The owner approved the new look on 2026-12-07. On 2026-12-07 the owner asked for a product plan to make this the best product possible; it is `PLAN.md` (five things to excel at, five stages with exit tests, replacing the order in `product/09-roadmap.md`). The owner also wants customization to be as wide as possible. Next: stage 1 of the plan, "Make it real". Run `pnpm check` after each change and keep `PROJECT-STATUS.md` current. **Git:** on 2026-12-06 the owner asked to publish the project on GitHub with the whole folder public (research and strategy included), which replaced the earlier "no Git" choice. Work on a branch and open a pull request; see the global rules. Commits are signed off.
 
 ## Where things are
 | Folder / file | Contents |
@@ -17,7 +17,7 @@ Milestones 1 to 16 are built. The owner sent design research (`research/design/`
 | `design/` | **Design system and nine interface prototypes.** Open `design/index.html`; read `design/README.md`. Tokens in `design/tokens/tokens.json` (source of truth; run `python3 design/tools/build-tokens.py` then `check-contrast.py`). Docs 01–07 cover direction, foundations, motion and responsive, components, interfaces, copy and QA. |
 | `architecture/` | **Technical architecture** (design only, 2026-12-06). Start at `architecture/README.md`. Overview (01), technology selection (02), monorepo (03), content (04), database (05), API (06), agents (07), permissions and security (08), self-hosting (09), validation, conflicts and sources (10). |
 | `brand/` | Logo files, colours, type and writing voice. |
-| `PLAN.md` | Short plan, decisions made, next steps. |
+| `PLAN.md` | **The product plan and order of work**, with standing decisions and what the owner must supply. |
 | `PROJECT-STATUS.md` | **What is built and verified**, per milestone and per MVP feature. |
 | `apps/`, `packages/` | The product code (TypeScript, pnpm workspace). |
 | `README.md`, `CONTRIBUTING.md`, `GOVERNANCE.md`, `ROADMAP.md`, `SECURITY.md` | Public-facing community files. `tooling/repository.test.ts` keeps their links and the settings list true. |
