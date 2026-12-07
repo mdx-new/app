@@ -20,8 +20,9 @@ The project became a Git repository on 2026-12-06; work before that day is recor
 | 11 | Agent-native documentation capabilities | **Done** (Claude Code connects; a full Claude Code turn was blocked by the account's usage limit) |
 | 12 | Community feedback, roadmap and changelog | **Done** |
 | 13 | Open-source readiness | **Done**, apart from three things only the owner can supply (below) |
-| 14 | Marginalia design, dashboard editor and change review | **Done** (checked in Chrome only; not yet judged by real users) |
+| 14 | Marginalia design, dashboard editor and change review | **Done** (checked in Chrome only; look replaced in 16) |
 | 15 | Ready for GitHub | **Done** locally; the workflows have not yet run on GitHub |
+| 16 | The new brand | **Done** (checked in Chrome only) |
 
 ## How to run the checks
 
@@ -215,6 +216,16 @@ Built from the owner's research in `research/design/`.
 * **Fixed:** the ignore rules would have left out `product/data/` and `research/data/`; the notice file did not credit three of the fonts, and two font licence files lacked their copyright line; CI used old versions of its actions.
 * **Checked:** type check, lint, 517 tests (1 skipped), dashboard build and documentation check pass; both workflow files pass `actionlint`; the container image builds, starts and serves the dashboard (built locally from a copy of the Dockerfile without `--chmod`, which this computer's Docker cannot run).
 * **Not checked:** neither workflow has run on GitHub. The release image is for Intel/AMD machines only.
+
+### Milestone 16: the new brand (2026-12-06)
+
+Built from the owner's brand kit; it replaces the Marginalia look of milestone 14.
+
+* **Applied:** Geist Serif headings and Geist text, navy and blue on a light canvas, near-black dark theme, pill buttons and rounded cards, across published docs, dashboard, editor, diagrams, the project's own docs, favicon and `brand/` (new mark, wordmarks, icon, avatar, sharing picture).
+* **Fonts:** now cut into Latin and other-character files. The two preloaded ones are about 42 KB together. `font: "clear"` still gives Atkinson Hyperlegible Next.
+* **Checked:** type check, lint, 517 tests (1 skipped), dashboard build, documentation check, contrast script (0 pairs too faint). Headless Chrome: published pages from 320 to 2560 px and 58 dashboard screenshots with no console errors, axe violations or sideways scrolling; editor, change review, search, menus, dialogs, focus outlines and five theme settings looked at.
+* Bugs found by these checks and fixed: the `editorial` font choice asked for Geist files that were not published; the Reader access screen scrolled sideways on a narrow phone; a long panel title was cut off.
+* **Not checked:** Safari, Firefox, real phones, screen readers, any user. The speed measurements of milestone 14 were not repeated.
 
 ## Differences from the architecture
 

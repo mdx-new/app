@@ -13,11 +13,12 @@ Build the best open-source alternative to Mintlify and GitBook: extremely fast, 
 * MVP = Alpha + Beta = 80 features ≈ 198 engineer-weeks, reached through a thin **Preview** slice (21 features ≈ 57 engineer-weeks) first.
 * The visual editor (highest-value feature) is deliberately **1.0**, not MVP: it needs a frozen content format first.
 
-## Design: Marginalia (applied, 2026-12-06)
-* Blueprint: the owner's research in [`research/design/`](research/design/README.md). It replaces the earlier "proofreader's desk" direction.
-* Applied to the product: published docs, dashboard, a new Markdown editor with live preview, and a screen to review proposed changes. Tokens stay in `design/tokens/tokens.json`.
-* Requirements that are now checked: 50 KB JavaScript and 35 KB CSS per page (a test), LCP 1.5 s and WCAG 2.2 AA (throwaway browser scripts; not in `pnpm check`).
-* Not done: Safari, Firefox, real phones, screen readers, user testing; the prototypes in `design/screens/` still show the old style.
+## Design: the brand kit (applied, 2026-12-06)
+* The owner's brand kit decides the look: Geist Serif and Geist, navy and one blue on a light canvas, a two-ring mark. It is written up in [`brand/README.md`](brand/README.md) and replaces Marginalia; the research behind that stays in [`research/design/`](research/design/README.md).
+* Applied to the published docs, the dashboard, the editor, diagrams, the project's own docs and the repository pictures. Tokens stay in `design/tokens/tokens.json`.
+* Requirements that are checked: 50 KB JavaScript, 35 KB CSS and two preloaded fonts under 120 KB per page (a test), LCP 1.5 s and WCAG 2.2 AA (throwaway browser scripts; not in `pnpm check`).
+* The mark was redrawn from the owner's screenshot. If the design tool can export the original vector file, use that instead.
+* Not done: Safari, Firefox, real phones, screen readers, user testing; the prototypes in `design/screens/` still show an earlier style.
 
 ## Architecture (designed, 2026-12-06)
 * Lives in [`architecture/`](architecture/README.md). Modular monolith in TypeScript; static-first publishing; SQLite or Postgres; own build engine and search index; MCP and bring-your-own-model agents.
