@@ -6,7 +6,7 @@ An **open-source documentation platform** (working name MDX.new) meant to be the
 Stage: **MVP built, open-source readiness done, new brand applied, not yet published or used in production** (December 2026). See `PROJECT-STATUS.md`.
 
 ## Current phase
-Milestones 1 to 14 are built. The owner sent design research (`research/design/`, 2026-12-06), then a brand kit the same day; the brand kit is applied to the published docs, the dashboard, the editor and `brand/`. Next: the owner's reaction to the design, then testing in Safari, Firefox, real phones and screen readers. Run `pnpm check` after each change and keep `PROJECT-STATUS.md` current. **Git:** on 2026-12-06 the owner asked to publish the project on GitHub with the whole folder public (research and strategy included), which replaced the earlier "no Git" choice. Work on a branch and open a pull request; see the global rules. Commits are signed off.
+Milestones 1 to 16 are built. The owner sent design research (`research/design/`, 2026-12-06), then a brand kit the same day; the brand kit is applied to the published docs, the dashboard, the editor and `brand/`. The owner approved the new look on 2026-12-07. Next: push to GitHub, then testing in Safari, Firefox, real phones and screen readers. Run `pnpm check` after each change and keep `PROJECT-STATUS.md` current. **Git:** on 2026-12-06 the owner asked to publish the project on GitHub with the whole folder public (research and strategy included), which replaced the earlier "no Git" choice. Work on a branch and open a pull request; see the global rules. Commits are signed off.
 
 ## Where things are
 | Folder / file | Contents |
