@@ -61,6 +61,11 @@ describe('admonitions', () => {
     const source = ['```', '!!! note', '    not an admonition', '```'].join('\n');
     expect(convert(source).text).toBe(source);
   });
+
+  it('keeps an admonition inside a list item, at the item indentation', () => {
+    const { text } = convert(['1. one', '2. two', '   !!! note', '       body', '3. three'].join('\n'));
+    expect(text).toBe(['1. one', '2. two', '   > [!NOTE]', '   > body', '3. three'].join('\n'));
+  });
 });
 
 describe('content tabs', () => {
@@ -93,6 +98,14 @@ describe('content tabs', () => {
     expect(text).toContain('**Node**');
     expect(text).toContain('**Python**');
   });
+
+  it('keeps a tab group inside a list item, at the item indentation', () => {
+    const { text } = convert(['- item', '  === "One"', '      body'].join('\n'));
+    expect(text).toContain('  <Tabs>');
+    expect(text).toContain('  <Tab title="One">');
+    expect(text).toContain('  body');
+    expect(text).not.toMatch(/^<Tabs>/m);
+  });
 });
 
 describe('other syntax', () => {
@@ -114,10 +127,31 @@ describe('other syntax', () => {
     );
   });
 
+  it('does not touch inline formatting inside a code span', () => {
+    expect(convert('`H~2~O` and `==x==` and `++ctrl++` and H~2~O').text).toBe(
+      '`H~2~O` and `==x==` and `++ctrl++` and H<sub>2</sub>O',
+    );
+  });
+
   it('shows critic changes in view mode', () => {
     expect(convert('{--old--} {++new++} {~~a~>b~~}').text).toBe(
       '<del>old</del> <ins>new</ins> <del>a</del><ins>b</ins>',
     );
+  });
+
+  it('leaves admonitions and tabs inside an indented code block alone', () => {
+    const source = ['Text.', '', '    !!! note', '        code', '', '    === "Tab"', '        code'];
+    const { text } = convert(source.join('\n'));
+    expect(text).toBe(source.join('\n'));
+    // The code block ends at the first line that is not indented.
+    expect(convert([...source, '', '!!! tip', '    real'].join('\n')).text).toContain('> [!TIP]');
+  });
+
+  it('does not close a fence on a line that has an info string', () => {
+    const source = ['```js', '!!! note', '```python', '<br>', '```', '!!! tip', '    real'].join('\n');
+    const { text } = convert(source);
+    expect(text).not.toContain('> [!NOTE]');
+    expect(text).toContain('> [!TIP]');
   });
 
   it('inlines a snippet, and reports one it cannot find', () => {
@@ -157,8 +191,59 @@ describe('making a page safe for MDX', () => {
     expect(toMdx('Text <img src="x.png"> and <br> here')).toBe('Text <img src="x.png" /> and <br /> here');
   });
 
+  it('does not rewrite void tags or comments inside a code span', () => {
+    expect(toMdx('`<br>` and `<img src="x">` and `<!-- c -->`')).toBe(
+      '`<br>` and `<img src="x">` and `<!-- c -->`',
+    );
+    expect(toMdx('`<br>` and <br>')).toBe('`<br>` and <br />');
+  });
+
+  it('does not escape braces inside a quoted JSX attribute', () => {
+    expect(toMdx('<Tab title="Python {3.12}">')).toBe('<Tab title="Python {3.12}">');
+    expect(toMdx('<img alt="{x}">')).toBe('<img alt="{x}" />');
+    expect(toMdx('Use {name}')).toBe('Use \\{name\\}');
+  });
+
+  it('leaves front matter alone, even when the page becomes MDX', () => {
+    const source = ['---', 'title: Config {env}', 'description: "a {b}"', '---', 'Body {x}'].join('\n');
+    expect(toMdx(source)).toBe(
+      ['---', 'title: Config {env}', 'description: "a {b}"', '---', 'Body \\{x\\}'].join('\n'),
+    );
+  });
+
   it('leaves a code fence exactly as it was', () => {
     const source = ['```html', '<!-- comment --> <img src="x"> {brace}', '```'].join('\n');
     expect(toMdx(source)).toBe(source);
+  });
+
+  it('does not close a fence on a line that has an info string', () => {
+    const source = ['```js', '<br>', '```python', '<br>', '```'].join('\n');
+    expect(toMdx(source)).toBe(source);
+  });
+});
+
+describe('shapes from real projects', () => {
+  it('reads a table rule quickly, and still warns about a real shortcode', () => {
+    const rule = '| :---------------- | :---------------------------------------------- |';
+    const started = performance.now();
+    const { text, report: one } = convert(rule);
+    expect(performance.now() - started).toBeLessThan(2000);
+    expect(text).toBe(rule);
+    expect(one.warnings).toHaveLength(0);
+    expect(
+      convert(':material-alert:')
+        .report.warnings.map((entry) => entry.message)
+        .join(),
+    ).toContain('shortcode');
+  });
+
+  it('reads an admonition type whatever its case', () => {
+    const { text } = convert('!!! Warning\n    Body.');
+    expect(text.split('\n')[0]).toBe('> [!WARNING]');
+  });
+
+  it('converts an admonition inside a blockquote, keeping the quote', () => {
+    const { text } = convert(['> !!! note "Title"', '>     Body.'].join('\n'));
+    expect(text).toBe(['> > [!NOTE]', '> > **Title**', '> >', '> > Body.'].join('\n'));
   });
 });

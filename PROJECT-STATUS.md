@@ -233,10 +233,36 @@ Built from the owner's brand kit; it replaces the Marginalia look of milestone 1
   hides the `_assets` and `_docs` folders and serves an unstyled site. A new guide,
   `apps/docs/docs/hosting.md`, has recipes for GitHub Pages (with a workflow), Cloudflare Pages,
   Netlify, Vercel, S3/CloudFront and nginx, each at the root or under a path.
-  `pnpm cli check --root apps/docs --strict`: 13 pages, no problems.
+  `pnpm cli check --root apps/docs --strict`: 14 pages, no problems.
+* **Real browsers in the test run (2026-12-07).** `tooling/browser.test.ts` opens the built
+  sample site in Chromium, Firefox and WebKit (the engine inside Safari) at a phone and a
+  desktop width, light and dark: console errors, sideways scrolling, tabs, search, a theme
+  choice that has to survive the next page, and reading with JavaScript off. It runs in
+  `pnpm test`; without the browsers installed it is skipped, never passed. Real phones and a
+  screen reader still need a person.
+* **`--base` (2026-12-07).** `docs build --base /docs` overrides `basePath` for one build, for a
+  CI job that knows the path. It is part of the cache fingerprint, so pages are not reused
+  from a build with different addresses. A `docs-pages` workflow publishes this documentation
+  with MDX.new itself; it cannot run until the repository exists.
 * **Waiting for the owner:** the GitHub repository, accounts for publishing the command and the
   image, real service accounts (GitHub App, email, sign-in, S3, an AI model), a demo address and
   screen-reader testing. The list is in `launch/NEEDS-ME.md`, which is not in Git.
+
+## Stage 2 of PLAN.md: move in and make it yours (in progress)
+
+* **MkDocs importer (2026-12-07).** `docs import mkdocs <folder> --into <folder>` reads
+  `mkdocs.yml` and converts a whole MkDocs or Material project: admonitions to callouts,
+  content tabs to Tabs (saved as `.mdx`, with a fallback when a page cannot be MDX), collapsible
+  blocks, snippets, navigation to `_meta.json`, logo, favicon, extra CSS/JS, redirects, keyboard
+  shortcuts and critic marks, plus `IMPORT-REPORT.md` naming everything left out. Links are
+  rewritten from MkDocs's mixed file/address meanings, with anchors remapped. Tested against six
+  real public projects (MkDocs, Material for MkDocs, FastAPI, HTTPX, Pydantic, Typer): four import
+  with no check errors, and the other two only have links that were already broken in their own
+  repositories (MkDocs links a favicon its repository does not contain; FastAPI's banner needs a
+  Jinja macro). Material's own site first took over ten minutes on a single table rule, because a
+  shortcode pattern could backtrack forever on a run of dashes; it now imports in under a second.
+  The stage's test (20 sites, outside teams) needs people, so it is not passed.
+* **Waiting for the owner:** five teams willing to move a site over.
 
 ## Differences from the architecture
 
@@ -338,10 +364,10 @@ Status values: **Done** (works and is tested), **Partial** (works with the gaps 
 | STU-10 | Page-type templates (tutorial, how-to, reference, explanation) and starters | Done | |
 | IMP-01 | `docs init` | Done | |
 | IMP-02 | Mintlify importer (docs.json/mint.json, components, snippets, OpenAPI) | Not started | |
-| IMP-04 | MkDocs / Material for MkDocs importer, ready before the 2027-05-05 end of life | Not started | |
+| IMP-04 | MkDocs / Material for MkDocs importer, ready before the 2027-05-05 end of life | Done | `docs import mkdocs`. Tried on six real public projects; no outside team has used it yet |
 | IMP-05 | GitBook importer (Git Sync repos and exports) | Not started | |
-| IMP-06 | Import report | Not started | |
-| IMP-08 | Redirect generation from old URLs during import | Not started | |
+| IMP-06 | Import report | Done | `IMPORT-REPORT.md`: what was translated, what was left out, what needs a look |
+| IMP-08 | Redirect generation from old URLs during import | Done | From the redirects plugin and from `use_directory_urls: false` |
 | QLT-01 | Reliable broken link/anchor/image checker in dev, build and CI | Done | |
 | QLT-02 | Front-matter and schema validation with file/line errors and fix hints | Done | |
 | ANL-02 | Integrations | Partial | GA4, Plausible, PostHog and Segment built; not tried with real accounts |

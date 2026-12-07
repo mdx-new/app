@@ -15,6 +15,8 @@ import { closesFence, fenceOf } from './markdown.ts';
 const PAGE = /\.(md|markdown)$/i;
 /** Links that leave the site, or that have nothing to resolve. */
 const EXTERNAL = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i;
+/** A link that runs code in the reader's browser. The engine refuses these, so they go. */
+const UNSAFE = /^javascript:/i;
 
 export interface LinkFixer {
   /** Every source page, as a path from the docs folder ("guide/start.md"). */
@@ -27,8 +29,14 @@ export interface LinkFixer {
   missing: (from: string, target: string) => void;
   /** Called when an anchor had to be renamed. */
   renamed: (from: string, target: string, before: string, after: string) => void;
-  /** Called when a line was commented out because its link needs a template. */
-  templated?: (from: string, line: string) => void;
+  /** Called when an element was commented out because its link needs a template. */
+  templated?: (from: string, element: string) => void;
+  /** Called when a link ran JavaScript and was removed: this project never allows it. */
+  unsafe?: (from: string, target: string) => void;
+  /** Called when a link points at an anchor the target page does not have. */
+  unknownAnchor?: (from: string, target: string, fragment: string) => void;
+  /** Called when two pages are served at the same address. */
+  routeCollision?: (route: string, first: string, second: string) => void;
 }
 
 /**
@@ -93,7 +101,15 @@ export function rewriteLinks(
   anchors: Map<string, Map<string, string>>,
 ): string {
   const byRoute = new Map<string, string>();
-  for (const page of fixer.pages) byRoute.set(normalizeRoute(fixer.route(page)), page);
+  for (const page of fixer.pages) {
+    const route = normalizeRoute(fixer.route(page));
+    const other = byRoute.get(route);
+    // Two pages can be served at the same address (`foo.md` and `foo/index.md`), and then a
+    // link to that address has no single right answer. Keep the last page, as before, but
+    // say so instead of quietly pointing links at the wrong one.
+    if (other !== undefined && other !== page) fixer.routeCollision?.(route, other, page);
+    byRoute.set(route, page);
+  }
 
   const locate = (from: string, pathname: string): { page?: string; asset?: string } => {
     if (pathname.startsWith('/')) {
@@ -140,28 +156,38 @@ export function rewriteLinks(
     const pathname = clean.slice(0, cut);
     const suffix = clean.slice(cut);
     const fragment = hashAt === -1 ? '' : clean.slice(hashAt + 1).split('?')[0]!;
+    // A query belongs before the fragment. It is kept when a page link is rewritten, as
+    // it already is for assets; a query after the `#` is part of the fragment instead.
+    const query =
+      queryAt !== -1 && (hashAt === -1 || queryAt < hashAt)
+        ? clean.slice(queryAt, hashAt === -1 ? clean.length : hashAt)
+        : '';
 
     if (pathname === '') {
       // A link inside the same page.
-      const renamed = anchors.get(page)?.get(fragment);
+      const ids = anchors.get(page);
+      const renamed = ids?.get(fragment);
       if (fragment && renamed && renamed !== fragment) {
         fixer.renamed(page, page, fragment, renamed);
         return `#${renamed}`;
       }
+      if (fragment && !hasAnchor(ids, fragment)) fixer.unknownAnchor?.(page, page, fragment);
       return target;
     }
 
     const found = locate(page, pathname);
     if (found.page) {
-      let next = fixer.route(found.page);
+      let next = fixer.route(found.page) + query;
       if (fragment) {
-        const renamed = anchors.get(found.page)?.get(fragment);
+        const ids = anchors.get(found.page);
+        const renamed = ids?.get(fragment);
         if (renamed && renamed !== fragment) {
           fixer.renamed(page, found.page, fragment, renamed);
           next += `#${renamed}`;
         } else {
           next += `#${fragment}`;
         }
+        if (!hasAnchor(ids, fragment)) fixer.unknownAnchor?.(page, found.page, fragment);
       }
       return next;
     }
@@ -188,29 +214,44 @@ export function rewriteLinks(
       const { masked, restore } = maskCode(out);
       out = masked
         .replace(
-          /(!?)\[([^\]]*)\]\(([^)\s]+)((?:\s+["'(][^)]*)?)\)/g,
+          // A target may hold one level of parentheses: `…/Foo_(bar)` or `javascript:x(0)`.
+          /(!?)\[([^\]]*)\]\(((?:[^()\s]|\([^()\s]*\))+)((?:\s+["'(][^)]*)?)\)/g,
           (whole, bang: string, label: string, target: string, title: string) => {
+            if (UNSAFE.test(target)) {
+              fixer.unsafe?.(file, target);
+              return bang ? '' : label;
+            }
             if (EXTERNAL.test(target)) return whole;
             return `${bang}[${label}](${fix(target, file)}${title})`;
           },
         )
         // Raw HTML links and images get the same treatment: a browser resolves them
         // against the page address too.
-        .replace(/(\s(?:href|src)=)(["'])(.*?)\2/g, (whole, start: string, quote: string, target: string) =>
-          EXTERNAL.test(target) ? whole : `${start}${quote}${fix(target, file)}${quote}`,
-        );
+        .replace(/(\s(?:href|src)=)(["'])(.*?)\2/g, (whole, start: string, quote: string, target: string) => {
+          if (UNSAFE.test(target)) {
+            fixer.unsafe?.(file, target);
+            return '';
+          }
+          return EXTERNAL.test(target) ? whole : `${start}${quote}${fix(target, file)}${quote}`;
+        });
       out = restore(out);
-      // Reference-style definitions: [label]: target
-      out = out.replace(/^(\s*\[[^\]]+\]:\s*)(\S+)/, (whole, start: string, target: string) =>
-        EXTERNAL.test(target) ? whole : `${start}${fix(target, file)}`,
+      // Reference-style definitions: [label]: target. A definition can sit in a
+      // blockquote ("> [label]: …"), which is how Material's prose sometimes writes one.
+      out = out.replace(
+        /^((?:[ \t]*>[ \t]?)*[ \t]*\[[^\]]+\]:[ \t]*)(\S+)/,
+        (whole, start: string, target: string) => {
+          if (UNSAFE.test(target)) {
+            fixer.unsafe?.(file, target);
+            return '';
+          }
+          return EXTERNAL.test(target) ? whole : `${start}${fix(target, file)}`;
+        },
       );
-      // A link whose address comes from a template cannot be checked or followed. The line
-      // is kept as a comment so nothing is lost, but the page stays valid.
-      if (/(?:href|src)=["'][^"']*\{\{/.test(out) && !/^\s*<!--/.test(out)) {
-        fixer.templated?.(file, out.trim());
-        out = `<!-- template: ${out.trim()} -->`;
-      }
-      return out;
+      // A link whose address comes from a template cannot be checked or followed. Only the
+      // element that needs the template is commented out, so text around it survives.
+      const commented = commentTemplated(out);
+      for (const element of commented.elements) fixer.templated?.(file, element);
+      return commented.text;
     })
     .join('\n');
 }
@@ -218,6 +259,81 @@ export function rewriteLinks(
 function normalizeRoute(route: string): string {
   const clean = `/${route.replace(/^\/+|\/+$/g, '')}`;
   return clean === '/' ? '/' : `${clean}/`;
+}
+
+/** Whether an anchor map knows a fragment, as a Python id or as one of our ids. */
+function hasAnchor(ids: Map<string, string> | undefined, fragment: string): boolean {
+  if (!ids) return false;
+  if (ids.has(fragment)) return true;
+  for (const ours of ids.values()) if (ours === fragment) return true;
+  return false;
+}
+
+/** Elements that never have a closing tag. */
+const VOID_ELEMENTS = new Set([
+  'area',
+  'base',
+  'br',
+  'col',
+  'embed',
+  'hr',
+  'img',
+  'input',
+  'link',
+  'meta',
+  'param',
+  'source',
+  'track',
+  'wbr',
+]);
+
+/**
+ * Comments out each raw HTML element whose `href` or `src` comes from a template, leaving
+ * the rest of the line alone. A void or self-closing tag is commented by itself; a paired
+ * tag is commented with its closing tag when that is on the same line, and by itself
+ * otherwise, so no visible text is lost either way.
+ */
+function commentTemplated(line: string): { text: string; elements: string[] } {
+  if (/^\s*<!--/.test(line)) return { text: line, elements: [] };
+  // Tags are matched with their quoted attributes, so a `>` inside one does not end them.
+  const tag = /<!--[\s\S]*?-->|<([a-zA-Z][a-zA-Z0-9:-]*)\b(?:[^>"']|"[^"]*"|'[^']*')*>/g;
+  const elements: string[] = [];
+  let out = '';
+  let last = 0;
+  for (const match of line.matchAll(tag)) {
+    if (match.index! < last) continue; // inside an element that was already commented out
+    const whole = match[0]!;
+    const name = match[1]?.toLowerCase();
+    if (!name) continue; // an HTML comment: what is inside it is not an element of its own
+    if (!/\b(?:href|src)\s*=\s*["'][^"']*\{\{/.test(whole)) continue;
+    const start = match.index!;
+    let stop = start + whole.length;
+    if (!VOID_ELEMENTS.has(name) && !/\/>$/.test(whole)) {
+      const close = closingTagEnd(line, name, stop);
+      if (close !== -1) stop = close;
+    }
+    const element = line.slice(start, stop);
+    out += `${line.slice(last, start)}<!-- template: ${element} -->`;
+    last = stop;
+    elements.push(element);
+  }
+  out += line.slice(last);
+  return { text: out, elements };
+}
+
+/** The end of the closing tag matching `<name>` opened before `from`, or -1. */
+function closingTagEnd(line: string, name: string, from: number): number {
+  const tag = new RegExp(`<(/?)${name}\\b(?:[^>"']|"[^"]*"|'[^']*')*>`, 'gi');
+  let depth = 1;
+  for (const match of line.slice(from).matchAll(tag)) {
+    if (match[1] === '/') {
+      depth -= 1;
+      if (depth === 0) return from + match.index! + match[0]!.length;
+    } else if (!/\/>$/.test(match[0]!)) {
+      depth += 1;
+    }
+  }
+  return -1;
 }
 
 /**

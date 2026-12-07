@@ -6,7 +6,15 @@
  * Nothing in the source folder is changed or deleted. The result is a new MDX.new project
  * in another folder, which a person can read, edit and publish.
  */
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import path from 'node:path';
 import { parsePage } from '@mdxnew/compiler';
 import { frontMatterSchema } from '@mdxnew/content-model';
@@ -31,16 +39,36 @@ export interface ImportResult {
 }
 
 const PAGE = /\.(md|markdown)$/i;
+/** An address that is already complete: a scheme (https:) or protocol-relative (//). */
+const EXTERNAL = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i;
 
-/** Every file under `folder`, as paths relative to it with forward slashes. */
-function walk(folder: string): string[] {
+/**
+ * Every file under `folder`, as paths relative to it with forward slashes. Hidden files are
+ * included, as MkDocs copies them too, and a symlink is followed to what it points at. A
+ * broken link, or one that loops back to a folder already read, is reported or skipped.
+ */
+function walk(folder: string, report: ImportReport): string[] {
   const found: string[] = [];
+  const seen = new Set<string>();
   const visit = (current: string) => {
+    const real = realpathSync(current);
+    if (seen.has(real)) return; // a symlink that points back at a folder already read
+    seen.add(real);
     for (const entry of readdirSync(current, { withFileTypes: true })) {
-      if (entry.name.startsWith('.')) continue;
       const full = path.join(current, entry.name);
-      if (entry.isDirectory()) visit(full);
-      else if (entry.isFile()) found.push(path.relative(folder, full).split(path.sep).join('/'));
+      const relative = path.relative(folder, full).split(path.sep).join('/');
+      try {
+        const info = statSync(full); // follows a symlink to its target
+        if (info.isDirectory()) visit(full);
+        else if (info.isFile()) found.push(relative);
+        else note(report.warnings, relative, 'The entry is neither a file nor a folder, so it was skipped.');
+      } catch {
+        note(
+          report.warnings,
+          relative,
+          'The entry could not be read (a broken symlink?), so it was skipped.',
+        );
+      }
     }
   };
   visit(folder);
@@ -70,10 +98,11 @@ function navPages(item: unknown): string[] {
 
 // ---- pages -----------------------------------------------------------------------------
 
-/** The first level-1 heading outside a code block, with its line number. */
-function firstHeading(lines: string[]): { text: string; at: number } | null {
+/** The first level-1 heading outside a code block, from `start` on, with its line number. */
+function firstHeading(lines: string[], start = 0): { text: string; at: number } | null {
   let fence: string | null = null;
-  for (const [at, line] of lines.entries()) {
+  for (let at = start; at < lines.length; at += 1) {
+    const line = lines[at]!;
     const marker = fenceOf(line);
     if (fence) {
       if (closesFence(marker, fence)) fence = null;
@@ -89,43 +118,107 @@ function firstHeading(lines: string[]): { text: string; at: number } | null {
   return null;
 }
 
+interface FrontMatterBlock {
+  /** The line of the closing delimiter. */
+  end: number;
+  /** What the YAML between the delimiters means. */
+  value: unknown;
+  /** Why the YAML could not be read, when it could not. */
+  error?: string;
+}
+
+/**
+ * The front matter at the top of a page, if there is one. It opens with `---` at column 0
+ * and closes with `---` or `...` at column 0; the same two endings the rest of the
+ * importer understands. A delimiter inside a code fence, or an indented one inside a
+ * YAML block scalar, does not close it.
+ */
+function readFrontMatter(text: string): FrontMatterBlock | null {
+  const lines = text.split(/\r?\n/);
+  if (!/^---\s*$/.test(lines[0] ?? '')) return null;
+  let fence: string | null = null;
+  for (let at = 1; at < lines.length; at += 1) {
+    const line = lines[at]!;
+    const marker = fenceOf(line);
+    if (fence) {
+      if (closesFence(marker, fence)) fence = null;
+      continue;
+    }
+    if (marker) {
+      fence = marker;
+      continue;
+    }
+    if (!/^(?:---|\.\.\.)\s*$/.test(line)) continue;
+    const raw = lines.slice(1, at).join('\n');
+    try {
+      // An empty block is an empty mapping, not a missing one.
+      return { end: at, value: raw.trim() === '' ? {} : parseYaml(raw) };
+    } catch (error) {
+      return {
+        end: at,
+        value: undefined,
+        error: error instanceof Error ? error.message : String(error),
+      };
+    }
+  }
+  return null;
+}
+
+/** A plain YAML mapping, as opposed to a list, a string, a number or nothing. */
+function isMapping(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 /** Adds or replaces fields in a page's front matter, keeping the rest that has a meaning here. */
 function setFrontMatter(
   text: string,
   fields: Record<string, string>,
-  dropped?: (key: string) => void,
+  handlers: { dropped?: (key: string) => void; warn?: (message: string) => void } = {},
 ): string {
   const lines = text.split('\n');
-  if (lines[0]?.trim() === '---') {
-    const end = lines.findIndex((line, at) => at > 0 && line.trim() === '---');
-    if (end !== -1) {
-      const existing = (parseYaml(lines.slice(1, end).join('\n')) ?? {}) as Record<string, unknown>;
-      const kept: Record<string, unknown> = {};
-      let changed = false;
-      for (const [key, value] of Object.entries(existing)) {
-        // A key this project does not know would stop the build, so it is dropped and named.
-        if (key in frontMatterSchema.shape) kept[key] = value;
-        else {
-          dropped?.(key);
-          changed = true;
-        }
-      }
-      const merged = { ...kept, ...fields };
-      if (!changed && JSON.stringify(merged) === JSON.stringify(existing)) return text;
-      return ['---', stringifyYaml(merged).trimEnd(), '---', ...lines.slice(end + 1)].join('\n');
+  const block = readFrontMatter(text);
+  if (block) {
+    if (block.error !== undefined) {
+      handlers.warn?.(`The front matter could not be read (${block.error}) and was kept as it is.`);
+      return text;
     }
+    if (!isMapping(block.value)) {
+      handlers.warn?.('The front matter is not a key/value mapping and was kept as it is.');
+      return text;
+    }
+    const existing = block.value;
+    const kept: Record<string, unknown> = {};
+    let changed = false;
+    for (const [key, value] of Object.entries(existing)) {
+      // A key this project does not know would stop the build, so it is dropped and named.
+      // A known key with a value this project does not understand (Material's
+      // `search: { exclude: … }` object beside our `search: true`) would stop it too.
+      const field = frontMatterSchema.shape[key as keyof typeof frontMatterSchema.shape];
+      if (field?.safeParse(value).success) kept[key] = value;
+      else if (field) {
+        handlers.warn?.(
+          `The front matter key "${key}" has a value this project does not understand, so it was dropped.`,
+        );
+        changed = true;
+      } else {
+        handlers.dropped?.(key);
+        changed = true;
+      }
+    }
+    const merged = { ...kept, ...fields };
+    // Nothing to add and nothing to drop: the page keeps its front matter byte for byte,
+    // comments and all.
+    if (!changed && JSON.stringify(merged) === JSON.stringify(existing)) return text;
+    return ['---', stringifyYaml(merged).trimEnd(), '---', ...lines.slice(block.end + 1)].join('\n');
   }
   if (!Object.keys(fields).length) return text;
   return ['---', stringifyYaml(fields).trimEnd(), '---', '', ...lines].join('\n');
 }
 
 function frontMatterTitle(text: string): string | undefined {
-  const lines = text.split('\n');
-  if (lines[0]?.trim() !== '---') return undefined;
-  const end = lines.findIndex((line, at) => at > 0 && line.trim() === '---');
-  if (end === -1) return undefined;
-  const parsed = parseYaml(lines.slice(1, end).join('\n')) as { title?: unknown } | null;
-  return typeof parsed?.title === 'string' ? parsed.title : undefined;
+  const block = readFrontMatter(text);
+  if (!block || !isMapping(block.value)) return undefined;
+  return typeof block.value.title === 'string' ? block.value.title : undefined;
 }
 
 // ---- the import -------------------------------------------------------------------------
@@ -155,7 +248,7 @@ export function importMkdocs(options: MkdocsOptions): ImportResult {
     skipped: [],
     warnings: [],
   };
-  const files = walk(docsDir);
+  const files = walk(docsDir, report);
   const pages = files.filter((file) => PAGE.test(file));
   const pageSet = new Set(pages);
   const filesWritten: string[] = [];
@@ -179,7 +272,16 @@ export function importMkdocs(options: MkdocsOptions): ImportResult {
       note(report.warnings, 'mkdocs.yml', `The navigation lists "${file}", but there is no such page.`);
       return;
     }
-    if (title) navTitles.set(clean, title);
+    if (title) {
+      const before = navTitles.get(clean);
+      if (before !== undefined && before !== title)
+        note(
+          report.warnings,
+          'mkdocs.yml',
+          `The navigation lists "${clean}" more than once, as "${before}" and "${title}"; "${title}" was used.`,
+        );
+      navTitles.set(clean, title);
+    }
     const segments = clean.split('/');
     if (/^index\.(md|markdown)$/i.test(segments.at(-1)!)) segments.pop();
     else segments[segments.length - 1] = segments.at(-1)!.replace(PAGE, '');
@@ -225,10 +327,21 @@ export function importMkdocs(options: MkdocsOptions): ImportResult {
             walkNav(value);
           }
         }
-      }
+      } else
+        note(
+          report.warnings,
+          'mkdocs.yml',
+          `The navigation entry ${JSON.stringify(item)} is not a page, a section or a link, so it was ignored.`,
+        );
     }
   };
   if (Array.isArray(settings.nav)) walkNav(settings.nav);
+  else if (settings.nav !== undefined && settings.nav !== null)
+    note(
+      report.warnings,
+      'mkdocs.yml',
+      'The navigation is not a list of pages, so it was not used. A list is what MkDocs expects.',
+    );
 
   // ---- pages and other files
   const outDocs = path.join(out, 'docs');
@@ -239,32 +352,32 @@ export function importMkdocs(options: MkdocsOptions): ImportResult {
   const assets = new Set(files.filter((file) => !PAGE.test(file)));
 
   for (const file of files) {
-    const source = path.join(docsDir, file);
-    if (!PAGE.test(file)) {
-      write(path.join(outDocs, file), readFileSync(source));
-      report.assets += 1;
-      filesWritten.push(`docs/${file}`);
-      continue;
-    }
+    if (!PAGE.test(file)) continue; // other files are written after the pages
 
+    const source = path.join(docsDir, file);
     const text = readFileSync(source, 'utf8');
     anchors.set(file, anchorMap(text));
     const lines = text.split(/\r?\n/);
-    const heading = firstHeading(lines);
+    // The front matter is not page content: its `#` lines are YAML comments, not headings.
+    const front = readFrontMatter(text);
+    const keepsFrontMatter = Boolean(front && (front.error !== undefined || !isMapping(front.value)));
+    const heading = firstHeading(lines, front ? front.end + 1 : 0);
     const navTitle = navTitles.get(file);
     const existing = frontMatterTitle(text);
-    const title = navTitle ?? heading?.text ?? existing;
+    // MkDocs uses the front-matter title before the navigation and the heading.
+    const title = existing ?? navTitle ?? heading?.text;
     if (navTitle && existing && navTitle !== existing)
       note(
         report.warnings,
         file,
-        `The navigation calls this page "${navTitle}", but its front matter says "${existing}". The navigation title was used.`,
+        `The navigation calls this page "${navTitle}", but its front matter says "${existing}". The front matter title was used.`,
       );
 
     let body = text;
     // A leading H1 is the page's title in MkDocs, and this project draws the title from the
-    // front matter, so keeping it would show the title twice.
-    if (heading && title) {
+    // front matter, so keeping it would show the title twice. A front matter that cannot be
+    // rewritten is kept as it is, heading and all, so the page does not lose its title.
+    if (heading && title && !keepsFrontMatter) {
       const copy = [...lines];
       copy.splice(heading.at, 1);
       body = copy.join('\n');
@@ -283,6 +396,9 @@ export function importMkdocs(options: MkdocsOptions): ImportResult {
       }
       return null;
     };
+    // The first pass may be thrown away when the page falls back to Markdown, so its
+    // counts are kept aside: one tab group must not be reported as two.
+    const counts = { ...report.converted };
     let converted = convertMarkdown(body, { file, read, report });
     let name = file;
     if (needsMdx(converted)) {
@@ -291,6 +407,7 @@ export function importMkdocs(options: MkdocsOptions): ImportResult {
       if (parsed.diagnostics.some((entry) => entry.severity === 'error')) {
         // The page is not valid MDX even after cleaning (unusual HTML, a stray <…>), so
         // keep it as Markdown and turn its tabs into labelled sections.
+        report.converted = counts;
         converted = convertMarkdown(body, { file, read, report, tabs: false });
         note(report.warnings, file, 'Tabs became labelled sections: the page would not parse as MDX.');
       } else {
@@ -298,9 +415,11 @@ export function importMkdocs(options: MkdocsOptions): ImportResult {
         name = file.replace(PAGE, '.mdx');
       }
     }
-    converted = setFrontMatter(converted, title ? { title } : {}, (key) =>
-      note(report.warnings, file, `The front matter key "${key}" has no meaning here and was dropped.`),
-    );
+    converted = setFrontMatter(converted, title ? { title } : {}, {
+      dropped: (key) =>
+        note(report.warnings, file, `The front matter key "${key}" has no meaning here and was dropped.`),
+      warn: (message) => note(report.warnings, file, message),
+    });
 
     convertedPages.push({ file, name, text: converted });
   }
@@ -319,12 +438,38 @@ export function importMkdocs(options: MkdocsOptions): ImportResult {
       ),
     templated: (from, line) =>
       note(report.warnings, from, `A line was commented out because its link needs a template: ${line}`),
+    unsafe: (from, target) =>
+      note(
+        report.warnings,
+        from,
+        `The link "${target}" runs JavaScript, which this project never allows, so it was removed.`,
+      ),
   };
+  // Two sources can want the same output name (a page that gained Tabs beside a copied
+  // .mdx file, or two page extensions that both become .mdx). The first keeps the name;
+  // the second is reported, never silently overwritten.
+  const claimed = new Map<string, string>();
+  const claim = (output: string, from: string): boolean => {
+    const before = claimed.get(output);
+    if (before !== undefined) {
+      note(
+        report.warnings,
+        from,
+        `The file "${output}" was already written from "${before}", so this one was not written.`,
+      );
+      return false;
+    }
+    claimed.set(output, from);
+    return true;
+  };
+
   for (const page of convertedPages) {
     const text = rewriteLinks(page.text, page.file, fixer, anchors);
+    const output = path.posix.join('docs', page.name);
+    if (!claim(output, page.file)) continue;
     write(path.join(outDocs, page.name), text);
     report.pages += 1;
-    filesWritten.push(`docs/${page.name}`);
+    filesWritten.push(output);
   }
 
   for (const [key, meta] of folders) {
@@ -332,8 +477,18 @@ export function importMkdocs(options: MkdocsOptions): ImportResult {
     const data: Record<string, unknown> = {};
     if (key && meta.title) data.title = meta.title;
     if (meta.order.length) data.order = meta.order;
+    const output = path.posix.join('docs', key, '_meta.json');
+    if (!claim(output, 'mkdocs.yml (navigation)')) continue;
     write(path.join(outDocs, key, '_meta.json'), `${JSON.stringify(data, null, 2)}\n`);
-    filesWritten.push(path.posix.join('docs', key, '_meta.json').replace(/^\//, ''));
+    filesWritten.push(output);
+  }
+
+  for (const file of assets) {
+    const output = path.posix.join('docs', file);
+    if (!claim(output, file)) continue;
+    write(path.join(outDocs, file), readFileSync(path.join(docsDir, file)));
+    report.assets += 1;
+    filesWritten.push(output);
   }
 
   // ---- settings
@@ -343,17 +498,25 @@ export function importMkdocs(options: MkdocsOptions): ImportResult {
   if (typeof settings.site_description === 'string' && settings.site_description)
     config.description = settings.site_description;
   if (typeof settings.site_url === 'string' && settings.site_url) {
-    const url = new URL(settings.site_url);
-    config.url = url.origin;
-    if (url.pathname && url.pathname !== '/') config.basePath = url.pathname.replace(/\/$/, '');
+    try {
+      const url = new URL(settings.site_url);
+      config.url = url.origin;
+      if (url.pathname && url.pathname !== '/') config.basePath = url.pathname.replace(/\/$/, '');
+    } catch {
+      note(
+        report.warnings,
+        'mkdocs.yml',
+        `The site_url "${settings.site_url}" is not a full URL (it needs https:// or similar), so it was not carried over.`,
+      );
+    }
   }
   if (typeof settings.copyright === 'string') config.footer = { text: settings.copyright };
   if (navbarLinks.length) config.navbar = { links: navbarLinks };
 
-  const theme =
-    typeof settings.theme === 'object' && settings.theme !== null
-      ? (settings.theme as Record<string, unknown>)
-      : {};
+  // `theme: readthedocs` is written as a plain string, and is just as much a theme as
+  // the `theme: { name: … }` mapping.
+  const theme = isMapping(settings.theme) ? settings.theme : {};
+  const themeName = typeof settings.theme === 'string' ? settings.theme : theme.name;
   const copyAsset = (name: unknown, target: string): void => {
     if (typeof name !== 'string') return;
     const from = path.join(docsDir, name);
@@ -376,7 +539,19 @@ export function importMkdocs(options: MkdocsOptions): ImportResult {
     const list = value
       .map((entry) => (typeof entry === 'string' ? entry : (entry as { path?: string })?.path))
       .filter((entry): entry is string => typeof entry === 'string');
-    if (list.length) config[key] = list.map((entry) => `docs/${entry.replace(/^\.?\//, '')}`);
+    if (!list.length) return;
+    config[key] = list.map((entry) => {
+      // A CDN address is already an address; only a file in docs/ gets the prefix.
+      if (EXTERNAL.test(entry)) return entry;
+      const local = entry.replace(/^\.?\//, '');
+      if (!existsSync(path.join(docsDir, local)))
+        note(
+          report.warnings,
+          'mkdocs.yml',
+          `The extra ${key === 'css' ? 'CSS' : 'JavaScript'} file "${entry}" was not found in ${path.basename(docsDir)}/.`,
+        );
+      return `docs/${local}`;
+    });
   };
   extraFiles(settings.extra_css, 'css');
   extraFiles(settings.extra_javascript, 'js');
@@ -392,11 +567,14 @@ export function importMkdocs(options: MkdocsOptions): ImportResult {
   // ---- redirects
   const redirects: string[] = [];
   const pushRedirect = (from: string, to: string) => redirects.push(`${from} ${to}`);
+  // A page address as the engine writes routes: no trailing slash ("/guide", "/").
+  const addressOf = (file: string): string => routeOf(file).replace(/\/$/, '') || '/';
   if (settings.use_directory_urls === false) {
     for (const page of pages) {
-      const route = `/${page.replace(PAGE, '')}`;
-      if (/\/index$/i.test(page.replace(PAGE, ''))) pushRedirect(`/${page.replace(PAGE, '')}.html`, '/');
-      else pushRedirect(`${route}.html`, `${route}/`);
+      const without = page.replace(PAGE, '');
+      // An index page is served at its folder's address: guide/index.html → /guide,
+      // and the root index.html → /. Anything else → /guide/start.
+      pushRedirect(`/${without}.html`, addressOf(page));
     }
     note(
       report.warnings,
@@ -406,17 +584,34 @@ export function importMkdocs(options: MkdocsOptions): ImportResult {
   }
   const plugins = Array.isArray(settings.plugins) ? settings.plugins : [];
   for (const plugin of plugins) {
-    if (!plugin || typeof plugin !== 'object') continue;
+    if (!plugin || typeof plugin !== 'object' || Array.isArray(plugin)) continue;
     const redirectsSetting = (plugin as Record<string, unknown>).redirects as
-      | { redirect_maps?: Record<string, string> }
+      | { redirect_maps?: unknown }
       | undefined;
-    for (const [from, to] of Object.entries(redirectsSetting?.redirect_maps ?? {})) {
-      const fromUrl = from.replace(PAGE, '').replace(/\/$/, '');
-      const toUrl = to.replace(PAGE, '').replace(/\/$/, '');
-      pushRedirect(
-        from.startsWith('http') ? from : `${fromUrl.startsWith('/') ? '' : '/'}${fromUrl}`,
-        to.startsWith('http') ? to : `${toUrl.startsWith('/') ? '' : '/'}${toUrl}`,
-      );
+    const maps = redirectsSetting?.redirect_maps;
+    if (!maps || typeof maps !== 'object' || Array.isArray(maps)) continue;
+    for (const [from, to] of Object.entries(maps)) {
+      if (typeof to !== 'string') {
+        note(
+          report.warnings,
+          'mkdocs.yml',
+          `The redirect from "${from}" has no target page, so it was not written.`,
+        );
+        continue;
+      }
+      // The old side stays as it was written (an old address is not a page here), but the
+      // new side is a page address: index.md is its folder's address, and the `.md` before
+      // an anchor has to go too, or the redirect points at a file that is never served.
+      const target = (value: string): string => {
+        if (EXTERNAL.test(value)) return value;
+        const hash = value.indexOf('#');
+        const file = (hash === -1 ? value : value.slice(0, hash)).replace(/^\.?\//, '').replace(/\/$/, '');
+        const anchor = hash === -1 ? '' : value.slice(hash);
+        if (PAGE.test(file)) return `${addressOf(file)}${anchor}`;
+        return `${value.startsWith('/') ? '' : '/'}${value}`;
+      };
+      const fromUrl = from.replace(PAGE, '').replace(/^\/|\/$/g, '');
+      pushRedirect(EXTERNAL.test(from) ? from : `/${fromUrl}`, target(to));
     }
   }
   if (redirects.length) {
@@ -426,9 +621,16 @@ export function importMkdocs(options: MkdocsOptions): ImportResult {
   }
 
   // ---- what was not translated
+  // One entry can be a name ("search") or a name with settings ({ redirects: … }), and an
+  // empty entry (`-`) is null; none of them may stop the import.
+  const entryName = (entry: unknown): string | undefined => {
+    if (typeof entry === 'string') return entry;
+    if (entry && typeof entry === 'object' && !Array.isArray(entry)) return Object.keys(entry)[0];
+    return undefined;
+  };
   const extensions = Array.isArray(settings.markdown_extensions) ? settings.markdown_extensions : [];
   for (const extension of extensions) {
-    const name = typeof extension === 'string' ? extension : Object.keys(extension as object)[0];
+    const name = entryName(extension);
     if (name && /mkdocstrings|macros|mike|git-authors|git-committers|minify|social|tags/.test(name))
       note(
         report.skipped,
@@ -437,7 +639,7 @@ export function importMkdocs(options: MkdocsOptions): ImportResult {
       );
   }
   for (const plugin of plugins) {
-    const name = typeof plugin === 'string' ? plugin : Object.keys(plugin as object)[0];
+    const name = entryName(plugin);
     if (name && /mkdocstrings|macros|mike|git-authors|git-committers|minify|social|tags/.test(name))
       note(
         report.skipped,
@@ -445,11 +647,11 @@ export function importMkdocs(options: MkdocsOptions): ImportResult {
         `The "${name}" plugin has no equivalent; its output is not in the imported pages.`,
       );
   }
-  if (theme.name && theme.name !== 'material')
+  if (themeName && themeName !== 'material')
     note(
       report.warnings,
       'mkdocs.yml',
-      `The theme "${String(theme.name)}" was not Material; only the content is imported, not the look.`,
+      `The theme "${String(themeName)}" was not Material; only the content is imported, not the look.`,
     );
   if (Array.isArray(theme.palette) && theme.palette.length)
     note(

@@ -110,6 +110,11 @@ describe('rewriteLinks', () => {
     expect(text).toBe('[icon](/images/x.png?v=2)');
   });
 
+  it('keeps a query string on a page link', () => {
+    const { text } = rewrite('[transports](../advanced/transports/?q=1#asgitransport)', 'async.md');
+    expect(text).toBe('[transports](/advanced/transports/?q=1#asgitransport)');
+  });
+
   it('renames an anchor and reports the rename', () => {
     const { text, renames } = rewrite('[cafe](../advanced/transports.md#cafe-au-lait)', 'async.md', {
       anchors: { 'advanced/transports.md': { 'cafe-au-lait': 'café-au-lait' } },
@@ -131,6 +136,50 @@ describe('rewriteLinks', () => {
     });
     expect(text).toBe('[setup](#setup-1)');
     expect(renames).toEqual([{ from: 'async.md', target: 'async.md', before: 'setup_1', after: 'setup-1' }]);
+  });
+
+  it('reports an anchor that does not exist on the target page', () => {
+    const { fixer } = setup();
+    const unknown: { from: string; target: string; fragment: string }[] = [];
+    fixer.unknownAnchor = (from, target, fragment) => unknown.push({ from, target, fragment });
+    const anchors = new Map([
+      [
+        'advanced/transports.md',
+        new Map([
+          ['install', 'install'],
+          ['cafe-au-lait', 'café-au-lait'],
+        ]),
+      ],
+    ]);
+    const text = rewriteLinks(
+      [
+        '[key](../advanced/transports.md#install)',
+        '[value](../advanced/transports.md#café-au-lait)',
+        '[missing](../advanced/transports.md#installing-for-development)',
+      ].join(' '),
+      'async.md',
+      fixer,
+      anchors,
+    );
+    expect(text).toBe(
+      [
+        '[key](/advanced/transports/#install)',
+        '[value](/advanced/transports/#café-au-lait)',
+        '[missing](/advanced/transports/#installing-for-development)',
+      ].join(' '),
+    );
+    expect(unknown).toEqual([
+      { from: 'async.md', target: 'advanced/transports.md', fragment: 'installing-for-development' },
+    ]);
+  });
+
+  it('reports two pages that share a route', () => {
+    const { fixer } = setup({ pages: ['foo.md', 'foo/index.md'] });
+    const collisions: { route: string; first: string; second: string }[] = [];
+    fixer.routeCollision = (route, first, second) => collisions.push({ route, first, second });
+    const text = rewriteLinks('[x](foo/)', 'bar.md', fixer, new Map());
+    expect(text).toBe('[x](/foo/)');
+    expect(collisions).toEqual([{ route: '/foo/', first: 'foo.md', second: 'foo/index.md' }]);
   });
 
   it('reports a page that was not imported and leaves the link alone', () => {
@@ -162,6 +211,29 @@ describe('rewriteLinks', () => {
   it('rewrites a reference-style link definition', () => {
     const { text } = rewrite('[transports]: ../advanced/transports.md', 'async.md');
     expect(text).toBe('[transports]: /advanced/transports/');
+  });
+
+  it('rewrites a reference-style definition inside a blockquote', () => {
+    const { text } = rewrite('> [instant]: ../advanced/transports.md#x', 'async.md');
+    expect(text).toBe('> [instant]: /advanced/transports/#x');
+  });
+
+  it('removes a javascript: link and says so', () => {
+    const unsafe: string[] = [];
+    const { fixer } = setup();
+    fixer.unsafe = (from, target) => unsafe.push(`${from} ${target}`);
+    const anchors = new Map();
+    const text = rewriteLinks(
+      ['[go](javascript:void(0))', '[demo]: javascript:void(1)', '<a href="javascript:void(2)">x</a>'].join(
+        '\n',
+      ),
+      'async.md',
+      fixer,
+      anchors,
+    );
+    expect(text).toBe(['go', '', '<a>x</a>'].join('\n'));
+    expect(unsafe).toHaveLength(3);
+    expect(unsafe[0]).toBe('async.md javascript:void(0)');
   });
 
   it('keeps a link title', () => {
@@ -209,5 +281,24 @@ describe('shapes from real projects', () => {
     const out = rewriteLinks('<img src="{{ sponsor.img }}">', 'index.md', fixer, new Map());
     expect(out).toBe('<!-- template: <img src="{{ sponsor.img }}"> -->');
     expect(seen).toHaveLength(1);
+  });
+
+  it('comments out only the element that needs a template, keeping the text around it', () => {
+    const { fixer } = setup();
+    const seen: string[] = [];
+    fixer.templated = (_from, element) => seen.push(element);
+    const out = rewriteLinks('See <a href="{{ x }}">here</a> for details', 'index.md', fixer, new Map());
+    expect(out).toBe('See <!-- template: <a href="{{ x }}">here</a> --> for details');
+    expect(seen).toEqual(['<a href="{{ x }}">here</a>']);
+  });
+
+  it('comments out a void tag that needs a template by itself', () => {
+    const out = rewrite('Before <img src="{{ y }}"> after', 'index.md').text;
+    expect(out).toBe('Before <!-- template: <img src="{{ y }}"> --> after');
+  });
+
+  it('keeps the text after a templated tag whose closing tag is on another line', () => {
+    const out = rewrite('<a href="{{ x }}">here', 'index.md').text;
+    expect(out).toBe('<!-- template: <a href="{{ x }}"> -->here');
   });
 });

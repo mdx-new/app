@@ -66,6 +66,35 @@ export function closesFence(marker: string | null, open: string): boolean {
   return marker.startsWith(open[0]!) && marker.length >= open.length;
 }
 
+interface FenceLine {
+  /** The run of fence characters. */
+  run: string;
+  /** What follows the run: empty when closing, the info string when opening. */
+  rest: string;
+}
+
+/** The fence run and the text after it on a line, ignoring a blockquote prefix. */
+function fenceLine(line: string): FenceLine | null {
+  const withoutQuotes = line.replace(/^(?:[ ]{0,3}>[ ]?)+/, '');
+  const match = /^[ \t]*(`{3,}|~{3,})(.*)$/.exec(withoutQuotes);
+  if (!match) return null;
+  const run = match[1]!;
+  const rest = match[2]!.trim();
+  // A backtick fence's info string may not contain a backtick (CommonMark).
+  if (run[0] === '`' && rest.includes('`')) return null;
+  return { run, rest };
+}
+
+/**
+ * True when a line really ends the fence opened with `open`: the same character,
+ * at least as long, and nothing but fence characters and whitespace. A line like
+ * ```js inside a fence is an example, not the end of the block.
+ */
+function isClosingFence(line: FenceLine | null, open: string): boolean {
+  if (line === null || line.rest !== '') return false;
+  return line.run[0] === open[0] && line.run.length >= open.length;
+}
+
 /** How many columns of whitespace a line starts with. A tab counts as four. */
 function indentOf(line: string): number {
   let columns = 0;
@@ -179,7 +208,9 @@ function convertLine(line: string, context: ConvertContext): string {
     );
   }
 
-  if (/:[a-z0-9_+-]+(?:-[a-z0-9_+-]+)+:/i.test(out)) {
+  // One flat character class, then a check for the hyphen: nesting `-…` inside `[…-]+`
+  // backtracks for minutes on a table rule like `| :------- | :------- |`.
+  if (/:[a-z0-9_+-]+:/i.test(out) && out.match(/:[a-z0-9_+-]+:/gi)?.some((one) => one.includes('-'))) {
     note(
       context.report.warnings,
       context.file,
@@ -188,18 +219,33 @@ function convertLine(line: string, context: ConvertContext): string {
   }
 
   const before = out;
-  out = out
-    // pymdownx.critic, in its default "view" mode: changes are shown, not applied.
-    .replace(/\{--(.+?)--\}/g, '<del>$1</del>')
-    .replace(/\{\+\+(.+?)\+\+\}/g, '<ins>$1</ins>')
-    .replace(/\{~~(.+?)~>(.+?)~~\}/g, '<del>$1</del><ins>$2</ins>')
-    .replace(/\{==(.+?)==\}/g, '<mark>$1</mark>')
-    // pymdownx.mark, caret, tilde. Pairs before the single-character forms.
-    .replace(/==([^=\n]+)==/g, '<mark>$1</mark>')
-    .replace(/\^\^([^^\n]+)\^\^/g, '<ins>$1</ins>')
-    .replace(/\^([^\s^\n]+)\^/g, '<sup>$1</sup>')
-    .replace(/(?<!~)~([^\s~\n]+)~(?!~)/g, '<sub>$1</sub>');
+  let shortcuts = false;
+  // A code span keeps its text: `H~2~O` must not become `H<sub>2</sub>O`.
+  out = outsideCode(out, (part) => {
+    const formatted = part
+      // pymdownx.critic, in its default "view" mode: changes are shown, not applied.
+      .replace(/\{--(.+?)--\}/g, '<del>$1</del>')
+      .replace(/\{\+\+(.+?)\+\+\}/g, '<ins>$1</ins>')
+      .replace(/\{~~(.+?)~>(.+?)~~\}/g, '<del>$1</del><ins>$2</ins>')
+      .replace(/\{==(.+?)==\}/g, '<mark>$1</mark>')
+      // pymdownx.mark, caret, tilde. Pairs before the single-character forms.
+      .replace(/==([^=\n]+)==/g, '<mark>$1</mark>')
+      .replace(/\^\^([^^\n]+)\^\^/g, '<ins>$1</ins>')
+      .replace(/\^([^\s^\n]+)\^/g, '<sup>$1</sup>')
+      .replace(/(?<!~)~([^\s~\n]+)~(?!~)/g, '<sub>$1</sub>');
+    // pymdownx.keys: ++ctrl+alt+del++ becomes Ctrl+Alt+Del in keycaps.
+    return formatted.replace(/\+\+([a-z0-9+ _-]+)\+\+/gi, (_, combo: string) => {
+      shortcuts = true;
+      return combo
+        .split('+')
+        .map((key) => key.trim())
+        .filter(Boolean)
+        .map((key) => `<kbd>${key.charAt(0).toUpperCase()}${key.slice(1)}</kbd>`)
+        .join('+');
+    });
+  });
   if (out !== before) count(context.report, 'inline formatting');
+  if (shortcuts) count(context.report, 'keyboard shortcuts');
 
   if (/\{>>.+?<<\}/.test(out)) {
     note(context.report.warnings, context.file, 'A critic comment ({>> … <<}) was kept as text.');
@@ -212,19 +258,6 @@ function convertLine(line: string, context: ConvertContext): string {
     );
   }
 
-  // pymdownx.keys: ++ctrl+alt+del++ becomes Ctrl+Alt+Del in keycaps.
-  const keys = /\+\+([a-z0-9+ _-]+)\+\+/gi;
-  if (keys.test(out)) {
-    count(context.report, 'keyboard shortcuts');
-    out = out.replace(keys, (_, combo: string) =>
-      combo
-        .split('+')
-        .map((key) => key.trim())
-        .filter(Boolean)
-        .map((key) => `<kbd>${key.charAt(0).toUpperCase()}${key.slice(1)}</kbd>`)
-        .join('+'),
-    );
-  }
   return out;
 }
 
@@ -247,28 +280,77 @@ function escapeAttribute(value: string): string {
 function convertBody(lines: string[], context: ConvertContext): string[] {
   const out: string[] = [];
   let fence: string | null = null;
+  // CommonMark: four columns of indent after a blank line mean a code block, not text.
+  // Without this, an example like `    !!! note` would be converted as an admonition.
+  let indented = false;
+  let afterBlank = true;
   let at = 0;
 
   while (at < lines.length) {
     const line = lines[at]!;
-    const marker = fenceOf(line);
 
     if (fence) {
       out.push(line);
-      if (closesFence(marker, fence)) fence = null;
+      if (isClosingFence(fenceLine(line), fence)) fence = null;
       at += 1;
       continue;
     }
-    if (marker) {
-      fence = marker;
+
+    if (indented) {
+      if (line.trim() === '' || indentOf(line) >= 4) {
+        out.push(line);
+        at += 1;
+        continue;
+      }
+      indented = false;
+    }
+
+    if (line.trim() === '') {
+      out.push(line);
+      afterBlank = true;
+      at += 1;
+      continue;
+    }
+
+    if (afterBlank && indentOf(line) >= 4) {
+      indented = true;
       out.push(line);
       at += 1;
+      continue;
+    }
+    afterBlank = false;
+
+    const marker = fenceLine(line);
+    if (marker) {
+      fence = marker.run;
+      out.push(line);
+      at += 1;
+      continue;
+    }
+
+    // A quote is converted one level in, so an admonition or tab group inside it works.
+    // The lines are put back under the same ">" afterwards.
+    const quoted = /^([ \t]*>[ \t]?)(.*)$/.exec(line);
+    if (quoted) {
+      const inner: string[] = [];
+      let next = at;
+      while (next < lines.length) {
+        const match = /^[ \t]*>[ \t]?(.*)$/.exec(lines[next]!);
+        if (!match) break;
+        inner.push(match[1]!);
+        next += 1;
+      }
+      for (const innerLine of convertBody(inner, context))
+        out.push(innerLine === '' ? '>' : `> ${innerLine}`);
+      at = next;
       continue;
     }
 
     const admonition = ADMONITION.exec(line);
     if (admonition) {
-      const [, indent = '', marker = '', type = 'note', rest = ''] = admonition;
+      const [, indent = '', marker = '', rawType = 'note', rest = ''] = admonition;
+      // Material writes `!!! Warning` as often as `!!! warning`.
+      const type = rawType.toLowerCase();
       const { body, next } = collectIndented(lines, at + 1, indentOf(indent));
       const title = titleOf(rest);
       if (/\binline\b/.test(rest))
@@ -285,16 +367,19 @@ function convertBody(lines: string[], context: ConvertContext): string[] {
       } else {
         count(context.report, 'admonitions');
       }
-      out.push(`> [!${CALLOUTS[type] ?? 'NOTE'}]`);
-      if (title) out.push(`> **${title}**`, '>');
-      for (const bodyLine of convertBody(body, context)) out.push(bodyLine ? `> ${bodyLine}` : '>');
+      const callout: string[] = [`> [!${CALLOUTS[type] ?? 'NOTE'}]`];
+      if (title) callout.push(`> **${title}**`, '>');
+      for (const bodyLine of convertBody(body, context)) callout.push(bodyLine ? `> ${bodyLine}` : '>');
+      // The marker may sit inside a list item: its lines belong at the same indentation.
+      for (const calloutLine of callout) out.push(indent + calloutLine);
       at = next;
       continue;
     }
 
     const tab = TAB.exec(line);
     if (tab) {
-      const indent = indentOf(tab[1] ?? '');
+      const indentText = tab[1] ?? '';
+      const indent = indentOf(indentText);
       const tabs: { title: string; body: string[] }[] = [];
       let next = at;
       while (next < lines.length) {
@@ -307,19 +392,22 @@ function convertBody(lines: string[], context: ConvertContext): string[] {
         while (next < lines.length && lines[next]!.trim() === '') next += 1;
       }
       count(context.report, 'tab groups');
+      const group: string[] = [];
       if (context.tabs === false) {
         for (const one of tabs) {
-          out.push(`**${one.title}**`, '', ...convertBody(one.body, context), '');
+          group.push(`**${one.title}**`, '', ...convertBody(one.body, context), '');
         }
       } else {
-        out.push('<Tabs>');
+        group.push('<Tabs>');
         for (const one of tabs) {
-          out.push(`<Tab title="${escapeAttribute(one.title)}">`, '');
-          out.push(...convertBody(one.body, context));
-          out.push('', '</Tab>');
+          group.push(`<Tab title="${escapeAttribute(one.title)}">`, '');
+          group.push(...convertBody(one.body, context));
+          group.push('', '</Tab>');
         }
-        out.push('</Tabs>');
+        group.push('</Tabs>');
       }
+      // Like an admonition, a tab group inside a list keeps the list's indentation.
+      for (const groupLine of group) out.push(groupLine === '' ? '' : indentText + groupLine);
       at = next;
       continue;
     }
@@ -370,41 +458,74 @@ const VOID_TAG =
   /<(area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)((?:\s[^<>]*?)?)\s*\/?>/gi;
 
 /**
+ * Escapes literal braces for MDX, except inside a quoted JSX attribute: MDX reads
+ * `title="Python {3.12}"` as text, so a backslash there would stay in the output.
+ */
+function escapeBraces(text: string): string {
+  const escapePart = (part: string) => part.replace(/\{/g, '\\{').replace(/\}/g, '\\}');
+  let out = '';
+  let last = 0;
+  for (const match of text.matchAll(/<[A-Za-z][^<>]*>/g)) {
+    const tag = match[0];
+    const start = match.index!;
+    out += escapePart(text.slice(last, start));
+    let at = 0;
+    for (const quoted of tag.matchAll(/"[^"]*"|'[^']*'/g)) {
+      const quotedAt = quoted.index!;
+      out += escapePart(tag.slice(at, quotedAt));
+      out += quoted[0];
+      at = quotedAt + quoted[0].length;
+    }
+    out += escapePart(tag.slice(at));
+    last = start + tag.length;
+  }
+  return out + escapePart(text.slice(last));
+}
+
+/**
  * Makes a page safe for the stricter MDX parser: HTML comments become JSX comments, void
  * tags are closed, and a literal brace is escaped (outside code), because MDX reads `{…}`
  * as an expression. Lines inside a code fence are left exactly as they are.
  */
 export function toMdx(text: string): string {
+  // Front matter is YAML, not MDX: escaping its braces would break the page.
+  const { front, rest } = splitFrontMatter(text.split('\n'));
   let fence: string | null = null;
   let comment = false;
-  return text
-    .split('\n')
-    .map((line) => {
-      const marker = fenceOf(line);
-      if (fence) {
-        if (closesFence(marker, fence)) fence = null;
-        return line;
-      }
-      if (marker) {
-        fence = marker;
-        return line;
-      }
+  const body = rest.map((line) => {
+    const marker = fenceLine(line);
+    if (fence) {
+      if (isClosingFence(marker, fence)) fence = null;
+      return line;
+    }
+    if (marker) {
+      fence = marker.run;
+      return line;
+    }
+    // Every rule below works per segment, so a code span keeps exactly its text.
+    return outsideCode(line, (part) => {
+      let out = '';
+      let rest = part;
+      // The rest of a comment opened on an earlier line (or earlier in this one).
       if (comment) {
-        const end = line.indexOf('-->');
-        if (end === -1) return line;
+        const end = rest.indexOf('-->');
+        if (end === -1) return rest;
+        out = `${rest.slice(0, end)}*/}`;
+        rest = rest.slice(end + 3);
         comment = false;
-        return `${line.slice(0, end)}*/}${line.slice(end + 3)}`;
       }
-      let out = outsideCode(line, (part) => part.replace(/\{/g, '\\{').replace(/\}/g, '\\}'));
-      out = out.replace(/<!--([\s\S]*?)-->/g, (_, body: string) => `{/*${body}*/}`);
-      const open = out.lastIndexOf('<!--');
+      rest = escapeBraces(rest);
+      rest = rest.replace(/<!--([\s\S]*?)-->/g, (_, body: string) => `{/*${body}*/}`);
+      const open = rest.lastIndexOf('<!--');
       if (open !== -1) {
         comment = true;
-        out = `${out.slice(0, open)}{/*${out.slice(open + 4)}`;
+        rest = `${rest.slice(0, open)}{/*${rest.slice(open + 4)}`;
       }
-      return out.replace(VOID_TAG, (whole, tag: string, rest: string) =>
-        rest.trimEnd().endsWith('/') ? whole : `<${tag}${rest} />`,
+      rest = rest.replace(VOID_TAG, (whole, tag: string, attributes: string) =>
+        attributes.trimEnd().endsWith('/') ? whole : `<${tag}${attributes} />`,
       );
-    })
-    .join('\n');
+      return out + rest;
+    });
+  });
+  return [...front, ...body].join('\n');
 }
