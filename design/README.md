@@ -18,7 +18,7 @@ This folder holds the complete design system for MDX.new: the colours, type, spa
 | [`tokens/`](tokens/) | The design tokens (the named values behind every colour, size and timing). `tokens.json` is the one you edit; `tokens.css` and `tailwind.preset.cjs` are generated from it. |
 | [`css/`](css/) | The stylesheets: `base.css` (reset and text), `components.css` (the building blocks), `layouts.css` (the screen layouts), `ds.css` (loads all of them). |
 | [`js/`](js/), [`icons/`](icons/) | A small script for behaviour (themes, dialogs, menus, command palette) and a set of about 70 line icons. |
-| [`fonts/`](fonts/) | Geist and Geist Mono, both under the SIL Open Font License, stored here so nothing loads from the internet. |
+| [`fonts/`](fonts/) | Geist, Geist Serif and Geist Mono, all under the SIL Open Font License, stored here so nothing loads from the internet. |
 | [`tools/`](tools/) | `build-tokens.py` regenerates the token files. `check-contrast.py` tests every text and background colour pair. |
 | [`screenshots/`](screenshots/) | Pictures used by the hub. |
 
@@ -56,17 +56,20 @@ Every screen works: buttons respond, dialogs open, the command palette opens wit
 
 ## The idea in plain words
 
-Documentation is a document that people argue with. Someone writes it, someone checks it, and now an AI agent drafts parts of it too. So the design borrows from a **proofreader's desk**:
+The look follows the [brand kit](../brand/README.md): calm, cool and simple.
 
-* **Paper and ink.** Warm off-white pages and near-black text, not cold grey. The main button is filled with ink (black in light mode, off-white in dark).
-* **One red pen.** A single vermilion colour appears only where a person needs to act, or at the one forward step on a screen. If you see red-orange, it matters.
-* **The proof margin.** Beside every block of text there is a small mark that says who wrote it:
+* **A quiet canvas.** A very light grey page, white cards with large rounded corners, near-black text.
+* **Serif headings, plain text.** Geist Serif for headings, Geist for everything else.
+* **Navy for the action, blue for attention.** The main button is a navy pill (periwinkle in dark mode). Blue marks links, focus outlines and the current place.
+* **The proof margin.** Beside a piece of writing there can be a small mark that says who wrote it:
   * dashed circle: an agent drafted it and nobody has read it yet
   * half-filled circle: a person edited it
   * solid circle with a check: a person verified it
   * warning ring: it may be out of date
 
   The shape carries the meaning, so the marks work for people who cannot tell colours apart.
+
+> **The nine screens are earlier prototypes.** They were drawn before this look. They pick up the new colours and fonts from the tokens, but their layouts and wording show the earlier directions. The product itself (the published docs and the dashboard) is the reference.
 
 ## How to use it in a real project
 
@@ -85,7 +88,7 @@ Documentation is a document that people argue with. Someone writes it, someone c
    python3 tools/build-tokens.py
    python3 tools/check-contrast.py
    ```
-   The second command prints every text and background pair and fails if any is below 4.5:1.
+   The second command prints every text and background pair, and every control outline, and fails if any is too faint.
 
 There is no framework to adopt. The classes and script work in plain HTML, and also inside React, Vue, Svelte or Astro.
 

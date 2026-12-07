@@ -16,38 +16,27 @@ Colour has three layers:
 
 Because screens use only job names, switching theme changes everything at once and nothing needs per-theme code.
 
-### The neutral ramp (warm)
+### The main colours
 
-Neutrals lean slightly warm, like paper. There are 15 steps from `#FFFFFF` to `#090908`.
-
-| Step | Value | Step | Value |
+| Name | Token | Light | Dark |
 |---|---|---|---|
-| 0 | `#FFFFFF` | 700 | `#4F4D46` |
-| 50 | `#FAF9F6` | 800 | `#34332E` |
-| 100 | `#F4F3EF` | 850 | `#262522` |
-| 150 | `#ECEBE6` | 900 | `#1B1B19` |
-| 200 | `#E4E2DC` | 925 | `#151514` |
-| 300 | `#D0CEC6` | 950 | `#0E0E0D` |
-| 400 | `#A9A69C` | 1000 | `#090908` |
-| 500 | `#8A877D` | | |
-| 600 | `#6B6860` | | |
+| Page | `--bg` | `#F6F7F8` | `#0D0D0F` |
+| Card | `--surface` | `#FFFFFF` | `#17181A` |
+| Text | `--text` | `#181C25` | `#F2F3F5` |
+| Main button | `--ink` | `#0F172A` (navy) | `#6389DB` (periwinkle) |
+| Links and blue text | `--accent` | `#06688F` | `#8CABEE` |
+| Focus outlines and markers | `--highlight` | `#0896D4` | `#8CABEE` |
 
-### The accent (vermilion)
+The greys lean slightly blue. The light and dark ramps are listed in `tokens.json` under `slate` and `night`.
 
-| Use | Light | Dark |
-|---|---|---|
-| `--accent` (text, links, marks) | `#BF3F17` | `#FF7B4A` |
-| `--accent-hover` | `#A33414` | `#FF946A` |
-| `--accent-subtle` (tinted background) | `#FEF1EC` | 13% accent on dark |
-| `--on-accent` (text on an accent fill) | `#FFFFFF` | `#190A04` |
-
-The dark accent is lighter on purpose, so it stays readable on a dark page.
+`--accent` and `--highlight` are two shades of one blue. The brand blue `#0896D4` has a contrast of 3.1 to 1 on the page: enough for an outline or a marker, not enough for words. So words use the darker `--accent`.
 
 ### Where each colour is allowed
 
 | Token | Use it for | Never use it for |
 |---|---|---|
 | `--ink`, `--on-ink` | Primary buttons and the selected chip. | Body text (use `--text`). |
+| `--highlight` | Focus outlines, markers, the line beside highlighted code. | Words. |
 | `--accent` | The current page, links, the one forward action, items that need a person. | Decoration, large fills, "making it pop". |
 | `--success`, `--warning`, `--danger`, `--info` (+ `-subtle`, `-border`) | Status: verified, caution, error or destructive, neutral information. | Brand colour. A danger red is never used for a non-destructive action. |
 | `--text`, `--text-2`, `--text-3` | Primary, secondary, tertiary text. | `--text-3` is for metadata only. |
@@ -57,16 +46,15 @@ The dark accent is lighter on purpose, so it stays readable on a dark page.
 
 ### Contrast, measured
 
-`python3 tools/check-contrast.py` tests 33 foreground and background pairs per theme. Last run: **0 pairs below 4.5:1**. Selected readings:
+`python3 tools/check-contrast.py` tests every text and background pair, and every control outline, in both themes. Last run: **0 pairs too faint**. Selected readings:
 
-| Pair | Light | Dark |
-|---|---|---|
-| Text on page | 17.4 : 1 | 17.1 : 1 |
-| Secondary text on page | 8.0 : 1 | 8.9 : 1 |
-| Tertiary text on page | 5.3 : 1 | 5.8 : 1 |
-| Accent on page | 5.1 : 1 | 7.5 : 1 |
-| Text on accent button | 5.3 : 1 | 7.5 : 1 |
-| Text on ink button | 17.4 : 1 | 17.1 : 1 |
+| Pair | Light |
+|---|---|
+| Text on page | 15.9 : 1 |
+| Secondary text on page | 8.7 : 1 |
+| Tertiary text on page | 6.1 : 1 |
+| Links on page | 5.8 : 1 |
+| Text on main button | 17.9 : 1 |
 
 Syntax-highlight colours are checked against the code background too.
 
@@ -76,7 +64,7 @@ The theme customizer lets a docs author pick any accent. For each theme it adjus
 
 ## Typography
 
-**Typefaces:** Geist (interface and reading) and Geist Mono (code, file names, numbers in tables). Both are variable fonts under the SIL Open Font License, stored in `fonts/`. A system-font fallback is listed in case the files fail to load.
+**Typefaces:** Geist Serif (headings), Geist (interface and reading) and Geist Mono (code, file names, numbers in tables). All are under the SIL Open Font License and stored in `fonts/`. Each has a stand-in system font sized to match, so text does not jump when the file arrives.
 
 ### Scale
 
@@ -89,15 +77,15 @@ The theme customizer lets a docs author pick any accent. For each theme it adjus
 | `--fs-base` | 16px | **Reading text** on the docs site |
 | `--fs-lg` | 18px | Lede paragraph, small headings |
 | `--fs-xl` | 22px | Section headings |
-| `--fs-2xl` | 28px | Page headings |
-| `--fs-3xl` | 36px | Large page title |
-| `--fs-4xl` | 36–56px (fluid) | Display, hub heading |
+| `--fs-2xl` | 26px | Page headings |
+| `--fs-3xl` | 32px | Large page title |
+| `--fs-4xl` | 40–56px (fluid) | Display |
 
-Weights: 400, 500, 600. No bold 700+. Hierarchy comes from size and colour first.
+Weights: 400, 500, 600. Serif headings use 400: the typeface and the size make them headings.
 
-Line height: tight 1.12 (display), snug 1.3 (headings), ui 1.45 (interface), prose 1.7 (reading).
+Line height: tight 1.12 (display), snug 1.3 (headings), ui 1.45 (interface), prose 1.6 (reading).
 
-Letter spacing: only headings are tightened (`-0.032em` display, `-0.02em` heading). **Small text is never tightened.**
+Letter spacing: only headings are tightened (`-0.02em` display, `-0.01em` heading). **Small text is never tightened.**
 
 ### Text styles
 
@@ -107,7 +95,7 @@ Use the utility classes `t-display`, `t-h1` to `t-h4`, `t-title`, `t-body`, `t-u
 
 * Sentence case everywhere ("Run checks", not "Run Checks"). No all-caps labels.
 * Tabular numerals for any column of figures.
-* Reading width is capped at 704px (`--reading-max`), about 70 characters.
+* Reading width is capped at `35.5rem` (`--reading-max`), about 70 characters.
 * `text-wrap: pretty` on paragraphs to avoid one-word last lines.
 
 ## Spacing
@@ -136,21 +124,22 @@ Rules of thumb: space *inside* a group is smaller than space *between* groups. P
 | `--rail-w` | 52px | Icon-only sidebar on tablets |
 | `--tree-w` | 248px | Editor page tree |
 | `--inspector-w` | 300px | Editor and agent side panel |
-| `--docs-sidebar-w` | 264px | Docs site navigation |
-| `--toc-w` | 208px | "On this page" column |
-| `--reading-max` | 704px | Longest reading line |
+| `--docs-sidebar-w` | 272px | Docs site navigation |
+| `--toc-w` | 240px | "On this page" column |
+| `--reading-max` | 35.5rem | Longest reading line |
 | `--page-max` | 1360px | Widest content area |
 
 ## Shape and depth
 
 | Token | Value | Used on |
 |---|---|---|
-| `--r-xs` | 4px | Keycaps, inline code |
-| `--r-sm` | 6px | Buttons, inputs, menu items |
-| `--r-md` | 8px | Callouts, small panels |
-| `--r-lg` | 12px | Panels, dialogs |
-| `--r-xl` | 16px | Large hub cards |
-| `--r-full` | 999px | Badges, chips, avatars |
+| `--r-xs` | 6px | Keycaps, inline code |
+| `--r-sm` | 8px | Menu items, small controls |
+| `--r-md` | 10px | Inputs |
+| `--r-lg` | 16px | Code blocks, callouts |
+| `--r-xl` | 20px | Cards, panels, dialogs |
+| `--r-control` | 999px | Buttons, chips, the current menu item |
+| `--r-full` | 999px | Badges, avatars |
 
 When one rounded shape sits inside another, the inner radius is the outer radius minus the padding between them.
 
