@@ -50,7 +50,12 @@ function realLocation(target: string): string {
   return parent === absolute ? absolute : path.join(realLocation(parent), path.basename(absolute));
 }
 
-export function loadProject(directory: string): Project {
+export interface LoadProjectOptions {
+  /** Overrides `basePath` from the settings, for a build that knows where it will be served. */
+  basePath?: string;
+}
+
+export function loadProject(directory: string, options: LoadProjectOptions = {}): Project {
   const root = path.resolve(directory);
   const diagnostics: Diagnostic[] = [];
 
@@ -64,7 +69,13 @@ export function loadProject(directory: string): Project {
       hint: 'Run `docs init` to create one.',
     });
   const parsed = validate(configSchema, configText ?? '{"name":"Documentation"}', CONFIG_FILE, diagnostics);
-  const config = parsed ?? configSchema.parse({ name: 'Documentation' });
+  const base = parsed ?? configSchema.parse({ name: 'Documentation' });
+  // The same rule as the settings file, so a bad path is refused with the same words.
+  const override =
+    options.basePath === undefined
+      ? undefined
+      : configSchema.shape.basePath.parse(options.basePath.replace(/\/+$/, '') || '/');
+  const config = override === undefined ? base : { ...base, basePath: override };
 
   const themeText = readOptional(path.join(root, 'theme.json'));
   const theme = validate(themeSchema, themeText ?? '{}', 'theme.json', diagnostics) ?? themeSchema.parse({});
@@ -88,7 +99,7 @@ export function loadProject(directory: string): Project {
     components: findComponents(root),
     diagnostics,
     settingsUnreadable: configText !== null && parsed === null,
-    fingerprint: sha256(`${configText}\n${themeText}`),
+    fingerprint: sha256(`${configText}\n${themeText}\n${override ?? ''}`),
   };
 }
 

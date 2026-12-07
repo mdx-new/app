@@ -42,7 +42,7 @@ const HELP = `docs: build and publish documentation from Markdown files
   docs init [folder]              start a new project            --ci github|gitlab
   docs dev                        preview with live reload       --port
   docs check                      find broken links and mistakes --strict --json
-  docs build                      write the site to dist/        --server --strict
+  docs build                      write the site to dist/        --server --strict --base /path
   docs preview                    serve the built site           --port
   docs deploy                     publish to your server         --environment
   docs pr <change id>             open a pull request for a change an agent proposed
@@ -70,6 +70,7 @@ export async function run(argv: string[]): Promise<number> {
     options: {
       root: { type: 'string' },
       out: { type: 'string' },
+      base: { type: 'string' },
       port: { type: 'string' },
       host: { type: 'string' },
       strict: { type: 'boolean', default: false },
@@ -174,6 +175,7 @@ export async function run(argv: string[]): Promise<number> {
       return buildCommand({
         root,
         outDir,
+        basePath: values.base,
         server: values.server,
         strict: values.strict,
         untrusted: values.untrusted,

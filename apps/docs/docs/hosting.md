@@ -47,14 +47,19 @@ address that does not exist (you should get your 404 page).
 ## The same site under a path
 
 If the site lives at `example.com/docs` rather than `example.com`, set the path in
-`docs.config.json` before building:
+`docs.config.json` before building, or pass it to the build:
 
 ```json title="docs.config.json"
 { "basePath": "/docs" }
 ```
 
-Every link, style, script and search address gets the prefix. Without it the pages load with
-no styles on the real host, even though they look right on your machine.
+```bash
+docs build --base /docs
+```
+
+The flag is useful in CI, where the deployment knows the path. Every link, style, script and
+search address gets the prefix. Without it the pages load with no styles on the real host,
+even though they look right on your machine.
 
 ## GitHub Pages
 

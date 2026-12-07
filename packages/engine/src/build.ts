@@ -49,6 +49,8 @@ export interface BuildOptions {
   outDir?: string;
   cacheDir?: string;
   output?: Output;
+  /** Overrides the site's `basePath`, for a build that knows where it will be served. */
+  basePath?: string;
   /** Whether components, layout replacements and plugins from the repository may run. */
   trusted?: boolean;
   /** "server" turns on the features only a running server can provide. */
@@ -69,7 +71,7 @@ export interface BuildResult {
 
 export async function build(options: BuildOptions): Promise<BuildResult> {
   const started = Date.now();
-  const project = loadProject(options.root);
+  const project = loadProject(options.root, { basePath: options.basePath });
   const { config } = project;
   const cacheDir = options.cacheDir ?? path.join(project.root, '.docs-cache');
   mkdirSync(cacheDir, { recursive: true });

@@ -149,3 +149,19 @@ describe('previewing', () => {
     }
   }, 30_000);
 });
+
+describe('building for a path', () => {
+  it('puts every address under the path, and does not reuse pages built without it', async () => {
+    expect(await cli('build', '--strict')).toBe(0);
+    expect(read('dist/site/index.html')).not.toContain('href="/docs/');
+    // The same project built for a path: pages cached by the build above must be redone,
+    // or they would keep the old addresses.
+    expect(await cli('build', '--strict', '--base', '/docs')).toBe(0);
+    expect(read('dist/site/index.html')).toContain('href="/docs/quickstart"');
+    expect(read('dist/site/quickstart/index.html')).toContain('href="/docs/guides/explanation"');
+    expect(read('dist/site/quickstart/index.html')).not.toContain('href="/guides/explanation"');
+    await expect(cli('build', '--base', 'docs')).rejects.toThrow('Use a path such as /docs');
+    // Back to the plain build for anything that runs after this.
+    expect(await cli('build', '--strict')).toBe(0);
+  }, 30_000);
+});

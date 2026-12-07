@@ -30,7 +30,7 @@ Step-by-step recipes are in [Put a static site online](./hosting.md).
 - **Moved pages.** The build writes a `_redirects` file, which Netlify and Cloudflare Pages
   read, and also a small "this page moved" page for hosts that do not.
 - **Under a path**, such as `example.com/docs`: set `"basePath": "/docs"` in
-  `docs.config.json`.
+  `docs.config.json`, or pass `--base /docs` to `docs build`.
 - **Private pages are left out.** A static host cannot check who is reading, so pages with an
   audience are not written at all.
 

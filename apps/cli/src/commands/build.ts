@@ -6,6 +6,7 @@ import { rememberRoutes } from './check.ts';
 export interface BuildCommandOptions {
   root: string;
   outDir: string;
+  basePath?: string;
   server: boolean;
   strict: boolean;
   untrusted: boolean;
@@ -15,6 +16,7 @@ export async function buildCommand(options: BuildCommandOptions): Promise<number
   const result = await build({
     root: options.root,
     outDir: options.outDir,
+    basePath: options.basePath,
     target: options.server ? 'server' : 'static',
     trusted: !options.untrusted,
   });
