@@ -1,6 +1,6 @@
 # Project status
 
-**Last updated:** 2026-12-06. This file is the record of what is built, what was checked and what is not done.
+**Last updated:** 2026-12-07. This file is the record of what is built, what was checked and what is not done.
 The project became a Git repository on 2026-12-06; work before that day is recorded only here.
 
 ## Milestones
@@ -226,6 +226,17 @@ Built from the owner's brand kit; it replaces the Marginalia look of milestone 1
 * **Checked:** type check, lint, 517 tests (1 skipped), dashboard build, documentation check, contrast script (0 pairs too faint). Headless Chrome: published pages from 320 to 2560 px and 58 dashboard screenshots with no console errors, axe violations or sideways scrolling; editor, change review, search, menus, dialogs, focus outlines and five theme settings looked at.
 * Bugs found by these checks and fixed: the `editorial` font choice asked for Geist files that were not published; the Reader access screen scrolled sideways on a narrow phone; a long panel title was cut off.
 * **Not checked:** Safari, Firefox, real phones, screen readers, any user. The speed measurements of milestone 14 were not repeated.
+
+## Stage 1 of PLAN.md: make it real (in progress)
+
+* **Static hosting (2026-12-07).** The build now writes `.nojekyll`, without which GitHub Pages
+  hides the `_assets` and `_docs` folders and serves an unstyled site. A new guide,
+  `apps/docs/docs/hosting.md`, has recipes for GitHub Pages (with a workflow), Cloudflare Pages,
+  Netlify, Vercel, S3/CloudFront and nginx, each at the root or under a path.
+  `pnpm cli check --root apps/docs --strict`: 13 pages, no problems.
+* **Waiting for the owner:** the GitHub repository, accounts for publishing the command and the
+  image, real service accounts (GitHub App, email, sign-in, S3, an AI model), a demo address and
+  screen-reader testing. The list is in `launch/NEEDS-ME.md`, which is not in Git.
 
 ## Differences from the architecture
 
