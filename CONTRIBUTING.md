@@ -75,7 +75,15 @@ pnpm cli check --root apps/docs   # the documentation's own links and front matt
 ```
 
 `pnpm check` is the one that matters. It runs `tsc`, Biome and Vitest, and takes under a
-minute on a recent laptop.
+minute on a recent laptop, plus the browser tests.
+
+Some tests open the built sample site in real browsers. Install them once:
+
+```bash
+pnpm exec playwright install chromium firefox webkit
+```
+
+Without them those tests are reported as skipped, not passed.
 
 Useful while working:
 

@@ -41,6 +41,8 @@ pnpm cli check --root apps/docs   # broken links in these pages
 ```
 
 The tests start a temporary PostgreSQL of their own, so the first `pnpm install` downloads one.
+Some tests open the site in real browsers; install them once with
+`pnpm exec playwright install chromium firefox webkit`. Without them those tests are skipped.
 
 ## Where things are
 
