@@ -1,0 +1,44 @@
+name: Something is broken
+description: A command, page or screen does not do what it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Security problem?** Do not report it here. Follow SECURITY.md instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to see it
+      description: Commands, a page's Markdown, or clicks. Say if it also happens with `examples/kestrel`.
+    validations:
+      required: true
+  - type: dropdown
+    id: how
+    attributes:
+      label: How are you running it?
+      options:
+        - Static site (docs build)
+        - Server with Docker
+        - Server from source (pnpm dev or docs serve)
+        - Local preview (docs dev)
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Versions
+      description: Operating system, Node version (`node -v`), and the date or commit of the code.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Messages or logs
+      description: Remove passwords, tokens, setup tokens and sign-in links before pasting.
+      render: text
