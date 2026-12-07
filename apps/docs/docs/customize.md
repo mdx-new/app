@@ -33,7 +33,7 @@ Two more choices shape the rest:
 
 | Preset | Looks like |
 | --- | --- |
-| `proof` (default) | Warm paper and ink, one orange-red accent, rules instead of boxes |
+| `proof` (default) | Cool off-white and navy with one blue accent, serif headings, round buttons |
 | `graphite` | Cool white and blue, square corners, callouts marked with a side bar |
 | `meadow` | Soft green, round corners, serif headings |
 
@@ -47,7 +47,7 @@ Every setting is optional and applies on top of the preset.
 | --- | --- | --- |
 | `accent` | Colour of links and highlights | `{ "light": "#7a1fa2", "dark": "#d7a6ff" }` |
 | `appearance` | What readers see first | `system`, `light`, `dark` |
-| `font` | A built-in font | `clear` (default, very legible), `editorial` (serif for reading), `geist`, `system`, `serif` |
+| `font` | A built-in font | `geist` (default), `clear` (very legible), `editorial` (serif for reading), `system`, `serif` |
 | `fonts` | Your own font files | see below |
 | `fontSize` | Text size of pages, in pixels | 14 to 19 |
 | `headingWeight` | How bold headings are | 400 to 700 |
