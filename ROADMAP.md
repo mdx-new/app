@@ -15,35 +15,42 @@ and a feedback board with a roadmap and changelog.
 
 It has **not** been used in production and has no numbered release.
 
-## Next: a first release others can rely on
+The full plan, with the test that ends each stage, is in [`PLAN.md`](PLAN.md). Good places to
+help are marked ✋.
 
-Good places to help are marked ✋.
+## Next: make it work for a stranger
 
 | Item | Why it matters |
 | --- | --- |
-| Publish the `docs` command to npm | Today you need the source code to use it |
-| Publish a container image | Today Docker builds it from source |
+| Publish the `docs` command and a container image | Today you need the source code to use it |
 | ✋ Try it against real GitHub, a real sign-in provider, a real mail server and a real S3 bucket | Each is built and tested against a stand-in only |
 | ✋ Test with screen readers, Safari, Firefox and real phones | Only Chrome has been checked |
 | ✋ Hosting recipes for common static hosts | Static output works; the instructions are thin |
-| ✋ Importers from Mintlify, GitBook and MkDocs, with redirects | Moving in should not mean rewriting |
-| Written threat model and an outside security review | Before anyone trusts it with private pages |
-| A versioning and upgrade promise | So upgrading is not a gamble |
-| ✋ Draw diagrams when the site is built | A page with a diagram loads a large script today |
+| A public demo site | So people can try it before installing anything |
+| A written threat model and a versioning promise | So people can trust it and upgrade safely |
 
-## After that (1.0)
+## Then: move in and make it yours
 
-- A visual editor that saves to your Git repository.
-- Dashboard screens for agent tokens and the audit log.
-- Reader analytics that stay on your server.
-- Sign-in with SAML, and user provisioning.
-- More than one language per site.
-- PDF export.
+- ✋ Importers with redirects: MkDocs first, then Mintlify, GitBook and Docusaurus.
+- Much wider customization: every design value, landing page building blocks, replaceable parts
+  and shareable themes.
+- A browser editor you can try without an account.
+- ✋ Draw diagrams and social share pictures when the site is built.
 
-## Later, if people ask
+## Then: anyone can write
 
-Multiple products in one site, an interactive "try this request" panel, generated code
-samples, and runtimes other than Node.
+- A visual editor that saves to your Git repository, and a visual theme editor.
+- Suggest a change from any page, with comments and review.
+
+## Then: docs that stay true
+
+- Run code examples during the build and flag pages that code changes made out of date.
+- Reader analytics that stay on your server, and a list of unanswered questions.
+
+## Later
+
+An interactive "try this request" panel, more than one language per site, several products in one
+site, PDF export, sign-in with SAML, and an outside security review.
 
 ## Not planned
 
