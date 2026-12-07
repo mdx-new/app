@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Theme customization</title>
+<meta name="description" content="Change colour, type, shape and layout and watch the published site update. Contrast is corrected for you in both themes.">
+<script src="../js/theme-init.js"></script>
+<link rel="stylesheet" href="../css/ds.css">
+<style>
+  .tc { display: grid; grid-template-columns: 340px minmax(0, 1fr); min-height: calc(100dvh - var(--topbar-h)); }
+  .tc-controls { border-right: 1px solid var(--border); background: var(--bg-inset); padding: var(--sp-4); display: grid; gap: var(--sp-3); align-content: start; overflow-y: auto; max-height: calc(100dvh - var(--topbar-h)); position: sticky; top: var(--topbar-h); }
+  .tc-stage { padding: var(--sp-5); min-width: 0; display: grid; gap: var(--sp-3); align-content: start; }
+  .tc-bar { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
+  .group h2 { font-size: var(--fs-sm); font-weight: var(--fw-semibold); margin-bottom: var(--sp-3); }
+  .group .ds-field + .ds-field, .group .row-field + .row-field { margin-top: var(--sp-3); }
+  .row-field { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); font-size: var(--fs-sm); }
+  .row-field output { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-3); min-width: 36px; text-align: right; }
+  .presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-2); }
+  .preset { display: grid; gap: var(--sp-2); padding: var(--sp-2); border: 1px solid var(--border-strong); border-radius: var(--r-md); background: var(--surface); font-size: var(--fs-xs); font-weight: var(--fw-medium); text-align: left; transition: border-color var(--dur-fast); }
+  .preset:hover { border-color: var(--text-3); }
+  .preset[aria-pressed="true"] { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+  .preset i { display: block; height: 22px; border-radius: var(--r-xs); }
+  .contrast { display: grid; gap: var(--sp-2); font-size: var(--fs-xs); }
+  .contrast > div { display: grid; grid-template-columns: 20px 1fr auto; gap: var(--sp-2); align-items: center; }
+  .contrast i { width: 18px; height: 18px; border-radius: var(--r-xs); border: 1px solid var(--border-strong); }
+  .frame-wrap { background: var(--bg-inset); border: 1px solid var(--border); border-radius: var(--r-lg); padding: var(--sp-4); overflow: auto; }
+  .preview { margin-inline: auto; width: 100%; max-width: 980px; background: var(--bg); color: var(--text); border: 1px solid var(--border-strong); border-radius: var(--r-lg); overflow: hidden; font-family: var(--font-sans); transition: max-width var(--dur-slow) var(--ease-out); }
+  .preview[data-width="phone"] { max-width: 375px; }
+  .pv-top { display: flex; align-items: center; gap: var(--sp-4); height: 52px; padding: 0 var(--sp-5); border-bottom: 1px solid var(--border); background: var(--bg); }
+  .pv-brand { display: flex; align-items: center; gap: var(--sp-2); font-weight: var(--fw-semibold); }
+  .pv-search { margin-left: auto; display: flex; align-items: center; gap: var(--sp-2); height: 28px; padding: 0 var(--sp-3); border: 1px solid var(--border-strong); border-radius: var(--r-sm); color: var(--text-3); font-size: var(--fs-xs); background: var(--surface); min-width: 170px; }
+  .pv-body { display: grid; grid-template-columns: 180px minmax(0, 1fr) 150px; gap: var(--sp-8); padding: var(--sp-6) var(--sp-5) var(--sp-8); }
+  .preview[data-width="phone"] .pv-body { grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); }
+  .preview[data-width="phone"] .pv-side, .preview[data-width="phone"] .pv-toc, .preview[data-width="phone"] .pv-search span { display: none; }
+  .preview[data-width="phone"] .pv-search { min-width: 0; }
+  .pv-side { display: grid; gap: 2px; align-content: start; font-size: var(--fs-sm); }
+  .pv-side b { font-size: var(--fs-xs); padding: 0 var(--sp-2) 4px; }
+  .pv-side a { padding: 5px var(--sp-2); border-radius: var(--r-sm); color: var(--text-2); }
+  .pv-side a[aria-current] { background: var(--accent-subtle); color: var(--accent); font-weight: var(--fw-medium); }
+  .pv-toc { font-size: var(--fs-xs); display: grid; gap: 2px; align-content: start; }
+  .pv-toc a { padding: 3px 0 3px var(--sp-3); border-left: 1px solid var(--border); color: var(--text-3); }
+  .pv-toc a[aria-current] { color: var(--text); border-color: var(--accent); }
+  .pv-art { min-width: 0; max-width: var(--reading-max); font-size: var(--pv-body, 16px); line-height: 1.7; }
+  .pv-art > * + * { margin-top: var(--sp-4); }
+  .pv-art h1 { font-size: 32px; line-height: 1.12; letter-spacing: -0.03em; font-weight: var(--pv-hw, 600); }
+  .pv-art h2 { font-size: 21px; font-weight: var(--pv-hw, 600); letter-spacing: -0.02em; margin-top: var(--sp-6); }
+  .pv-art p.lede { color: var(--text-2); font-size: 1.12em; }
+  .pv-art a.l { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+  .preview[data-callout="outline"] .ds-callout { background: transparent; }
+  .preview .ds-code { margin: 0; }
+  .preview .ds-callout { font-size: var(--fs-md); }
+  .tc-ctl-mobile { display: none; }
+  @media (max-width: 1023px) { .tc { grid-template-columns: minmax(0, 1fr); } .tc-controls { position: static; max-height: none; border-right: 0; border-top: 1px solid var(--border); order: 2; } .pv-body { grid-template-columns: 150px minmax(0, 1fr); } .pv-toc { display: none; } }
+  @media (max-width: 719px) { .tc-stage { padding: var(--sp-3); } .pv-body { grid-template-columns: minmax(0, 1fr); } .pv-side { display: none; } .frame-wrap { padding: var(--sp-2); } .pv-top { padding: 0 var(--sp-3); } }
+</style>
+</head>
+<body data-page="theme">
+<div class="app">
+  <aside class="app-side" id="side"></aside>
+  <div class="app-body">
+    <header class="app-top">
+      <button class="ds-btn ds-btn--ghost ds-btn--icon app-menu-btn" data-drawer-toggle aria-label="Open navigation"><svg data-icon="menu"></svg></button>
+      <nav class="ds-crumbs" aria-label="Breadcrumb"><span class="hide-mobile">Kestrel API</span><svg data-icon="chevron-right" class="hide-mobile"></svg><span aria-current="page">Theme</span></nav>
+      <span class="ds-badge ds-badge--accent" id="dirty" hidden>Unsaved</span>
+      <span class="ds-spacer"></span>
+      <button class="ds-btn ds-btn--ghost ds-btn--sm" id="reset">Reset</button>
+      <button class="ds-btn ds-btn--secondary ds-btn--sm hide-mobile" data-dialog-open="export">Export theme</button>
+      <button class="ds-btn ds-btn--primary ds-btn--sm" id="save">Save theme</button>
+      <div id="top-tools"></div>
+    </header>
+
+    <main class="app-main" id="main">
+      <div class="tc">
+        <form class="tc-controls" aria-label="Theme settings" onsubmit="return false">
+          <section class="ds-panel group"><div class="ds-panel-body">
+            <h2>Start from</h2>
+            <div class="presets" id="presets">
+              <button type="button" class="preset" data-accent="#E5602F" aria-pressed="true"><i style="background:#E5602F"></i>Vermilion</button>
+              <button type="button" class="preset" data-accent="#2F7D4F" aria-pressed="false"><i style="background:#2F7D4F"></i>Moss</button>
+              <button type="button" class="preset" data-accent="#4A5BD6" aria-pressed="false"><i style="background:#4A5BD6"></i>Indigo</button>
+              <button type="button" class="preset" data-accent="#9B3C8F" aria-pressed="false"><i style="background:#9B3C8F"></i>Plum</button>
+              <button type="button" class="preset" data-accent="#0F7C8A" aria-pressed="false"><i style="background:#0F7C8A"></i>Teal</button>
+              <button type="button" class="preset" data-accent="#55534D" aria-pressed="false"><i style="background:#55534D"></i>Graphite</button>
+            </div>
+          </div></section>
+
+          <section class="ds-panel group"><div class="ds-panel-body">
+            <h2>Colour</h2>
+            <div class="ds-field"><label for="accent-hex">Accent</label>
+              <div class="ds-input-group"><input type="color" class="ds-swatch-input" id="accent-pick" value="#e5602f" aria-label="Pick accent colour" style="border-radius:var(--r-sm) 0 0 var(--r-sm)"><input class="ds-input ds-input--mono" id="accent-hex" value="#E5602F" maxlength="7" aria-describedby="accent-hint"></div>
+              <span class="ds-hint" id="accent-hint">Used for links, the current page and the focus ring.</span>
+              <span class="ds-error" id="accent-err" hidden>Enter a colour as six hex digits, such as #E5602F.</span></div>
+            <div class="contrast" id="contrast" aria-live="polite" style="margin-top:var(--sp-3)"></div>
+          </div></section>
+
+          <section class="ds-panel group"><div class="ds-panel-body">
+            <h2>Type</h2>
+            <div class="ds-field"><label for="font">Typeface</label>
+              <select class="ds-select" id="font"><option value="geist">Geist (default)</option><option value="system">System font</option><option value="serif">Serif</option></select></div>
+            <div class="row-field" style="margin-top:var(--sp-3)"><label for="size">Body size</label><output id="size-o">16px</output></div>
+            <input type="range" class="ds-range" id="size" min="15" max="18" step="1" value="16">
+            <div class="ds-field" style="margin-top:var(--sp-3)"><span class="t-label">Heading weight</span>
+              <div class="ds-segmented" role="radiogroup" aria-label="Heading weight"><label><input type="radio" name="hw" value="500"><span>Medium</span></label><label><input type="radio" name="hw" value="600" checked><span>Semibold</span></label><label><input type="radio" name="hw" value="700"><span>Bold</span></label></div></div>
+          </div></section>
+
+          <section class="ds-panel group"><div class="ds-panel-body">
+            <h2>Shape and layout</h2>
+            <div class="row-field"><label for="radius">Corner radius</label><output id="radius-o">12px</output></div>
+            <input type="range" class="ds-range" id="radius" min="0" max="16" step="1" value="12">
+            <div class="row-field" style="margin-top:var(--sp-3)"><label for="measure">Reading width</label><output id="measure-o">704px</output></div>
+            <input type="range" class="ds-range" id="measure" min="600" max="780" step="4" value="704">
+            <div class="ds-field" style="margin-top:var(--sp-3)"><span class="t-label">Callouts</span>
+              <div class="ds-segmented" role="radiogroup" aria-label="Callout style"><label><input type="radio" name="co" value="tinted" checked><span>Tinted</span></label><label><input type="radio" name="co" value="outline"><span>Outline</span></label></div></div>
+            <div class="ds-stack" style="gap:var(--sp-2);margin-top:var(--sp-3)">
+              <label class="ds-switch"><input type="checkbox" role="switch" id="toc" checked>Show table of contents</label>
+              <label class="ds-switch"><input type="checkbox" role="switch" id="side-nav" checked>Show sidebar</label>
+            </div>
+          </div></section>
+        </form>
+
+        <section class="tc-stage" aria-label="Live preview">
+          <div class="tc-bar">
+            <div class="ds-segmented" role="radiogroup" aria-label="Preview theme"><label><input type="radio" name="pv-theme" value="light" checked><span><svg data-icon="sun" class="ds-icon--sm"></svg>Light</span></label><label><input type="radio" name="pv-theme" value="dark"><span><svg data-icon="moon" class="ds-icon--sm"></svg>Dark</span></label></div>
+            <div class="ds-segmented" role="radiogroup" aria-label="Preview width"><label><input type="radio" name="pv-w" value="desktop" checked><span><svg data-icon="monitor" class="ds-icon--sm"></svg>Desktop</span></label><label><input type="radio" name="pv-w" value="phone"><span><svg data-icon="smartphone" class="ds-icon--sm"></svg>Phone</span></label></div>
+            <span class="t-small ds-muted">Changes show here first. Readers see them after you publish.</span>
+          </div>
+          <div class="frame-wrap">
+            <div class="preview" id="preview" data-theme="light" data-width="desktop" data-callout="tinted">
+              <div class="pv-top"><span class="pv-brand"><span class="kestrel-mark" style="width:22px;height:22px;border-radius:6px;background:var(--ink);color:var(--on-ink);display:grid;place-items:center;font-size:12px;font-weight:700">K</span>Kestrel</span><span class="pv-search"><svg data-icon="search" class="ds-icon--sm"></svg><span>Search docs</span></span></div>
+              <div class="pv-body">
+                <nav class="pv-side" aria-label="Preview sidebar"><b>Webhooks</b><a href="#" tabindex="-1">Overview</a><a href="#" tabindex="-1" aria-current="page">Verify signatures</a><a href="#" tabindex="-1">Retry failed deliveries</a><a href="#" tabindex="-1">Event types</a></nav>
+                <article class="pv-art">
+                  <h1>Verify webhook signatures</h1>
+                  <p class="lede">Kestrel signs every delivery so you can confirm it came from us. Check the signature before you trust the payload.</p>
+                  <div class="ds-callout ds-callout--tip"><svg data-icon="check-circle"></svg><div><div>Test it first</div>Send a test event from the dashboard. It is signed with your real secret.</div></div>
+                  <h2>Compute the signature</h2>
+                  <p>Hash the timestamp, a period and the raw body with your secret, then <a class="l" href="#" tabindex="-1">compare in constant time</a>.</p>
+                  <div class="ds-code"><pre><span class="ln"><span class="k">const</span> sig = <span class="f">createHmac</span>(<span class="s">"sha256"</span>, secret)</span><span class="ln">  .<span class="f">update</span>(<span class="s">`${t}.${body}`</span>).<span class="f">digest</span>(<span class="s">"hex"</span>);</span></pre></div>
+                  <div class="ds-row"><button class="ds-btn ds-btn--primary" tabindex="-1">Copy snippet</button><button class="ds-btn ds-btn--accent" tabindex="-1">Open dashboard</button><button class="ds-btn ds-btn--secondary" tabindex="-1">Read more</button></div>
+                </article>
+                <nav class="pv-toc" id="pv-toc" aria-label="Preview contents"><b style="font-size:var(--fs-xs)">On this page</b><a href="#" tabindex="-1" aria-current="true">Compute the signature</a><a href="#" tabindex="-1">Compare safely</a></nav>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+
+<dialog class="ds-dialog ds-dialog--wide" id="export" aria-labelledby="ex-t">
+  <div class="ds-dialog-head"><h2 class="t-h4" id="ex-t">Export theme</h2></div>
+  <div class="ds-dialog-body">Commit this file as <span class="ds-inline-code">theme.json</span> in your repository. It is plain data, so any build can read it.
+    <div class="ds-code" style="margin-top:var(--sp-3)"><pre id="ex-json" style="padding:var(--sp-3) var(--sp-4);font-size:12px;line-height:1.6;max-height:300px"></pre></div></div>
+  <div class="ds-dialog-foot"><button class="ds-btn ds-btn--ghost" data-dialog-close>Close</button><button class="ds-btn ds-btn--primary" data-copy-target="#ex-json" data-copy-label="theme.json copied">Copy theme.json</button></div>
+</dialog>
+
+<script src="../icons/icons.js"></script>
+<script src="../js/app-shell.js"></script>
+<script src="../js/ds.js"></script>
+<script>
+  (function () {
+    var $ = function (s) { return document.querySelector(s); };
+    var pv = $("#preview");
+    var DEFAULT = { accent: "#E5602F", font: "geist", size: 16, hw: "600", radius: 12, measure: 704, callout: "tinted", toc: true, side: true };
+    var state = Object.assign({}, DEFAULT), saved = JSON.stringify(DEFAULT);
+
+    /* ---------- Colour maths (WCAG relative luminance) ---------- */
+    function hexToRgb(h) { var n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+    function rgbToHex(c) { return "#" + c.map(function (v) { return Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, "0"); }).join("").toUpperCase(); }
+    function lum(c) { var a = c.map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2]; }
+    function ratio(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+    function mix(a, b, t) { return a.map(function (v, i) { return v * (1 - t) + b[i] * t; }); }
+    var PAGE = { light: hexToRgb("#FAF9F6"), dark: hexToRgb("#0E0E0D") };
+
+    /* Move the colour toward black (light theme) or white (dark theme) until text in it can be read on the page. */
+    function fit(hex, theme) {
+      var c = hexToRgb(hex), target = theme === "light" ? [0, 0, 0] : [255, 255, 255], t = 0;
+      while (ratio(c, PAGE[theme]) < 5.4 && t < 1) { t += 0.02; c = mix(hexToRgb(hex), target, t); }
+      return { rgb: c, hex: rgbToHex(c), adjusted: t > 0 };
+    }
+    function derive(hex, theme) {
+      var f = fit(hex, theme), c = f.rgb, page = PAGE[theme];
+      var hover = mix(c, theme === "light" ? [0, 0, 0] : [255, 255, 255], 0.14);
+      var subtle = theme === "light" ? rgbToHex(mix(c, [255, 255, 255], 0.9)) : "rgba(" + c.map(Math.round).join(",") + ",0.14)";
+      var border = theme === "light" ? rgbToHex(mix(c, [255, 255, 255], 0.65)) : "rgba(" + c.map(Math.round).join(",") + ",0.4)";
+      var onAccent = ratio(c, [255, 255, 255]) >= ratio(c, [20, 10, 4]) ? "#FFFFFF" : "#190A04";
+      return { accent: f.hex, hover: rgbToHex(hover), subtle: subtle, border: border, on: onAccent, ratio: ratio(c, page), adjusted: f.adjusted };
+    }
+
+    /* ---------- Apply ---------- */
+    var FONTS = { geist: '"Geist", ui-sans-serif, system-ui, sans-serif', system: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif', serif: 'Georgia, "Iowan Old Style", "Times New Roman", serif' };
+    function render() {
+      var theme = pv.getAttribute("data-theme"), d = derive(state.accent, theme), v = pv.style;
+      v.setProperty("--accent", d.accent); v.setProperty("--accent-hover", d.hover); v.setProperty("--accent-subtle", d.subtle);
+      v.setProperty("--accent-border", d.border); v.setProperty("--on-accent", d.on);
+      v.setProperty("--font-sans", FONTS[state.font]);
+      v.setProperty("--pv-body", state.size + "px"); v.setProperty("--pv-hw", state.hw);
+      var r = state.radius;
+      v.setProperty("--r-xs", Math.round(r * 0.33) + "px"); v.setProperty("--r-sm", Math.round(r * 0.5) + "px"); v.setProperty("--r-md", Math.round(r * 0.67) + "px");
+      v.setProperty("--r-lg", r + "px"); v.setProperty("--r-xl", Math.round(r * 1.33) + "px");
+      v.setProperty("--reading-max", state.measure + "px");
+      pv.setAttribute("data-callout", state.callout);
+      pv.querySelector(".pv-toc").style.display = state.toc && pv.getAttribute("data-width") !== "phone" ? "" : "none";
+      pv.querySelector(".pv-side").style.display = state.side && pv.getAttribute("data-width") !== "phone" ? "" : "none";
+      pv.querySelector(".pv-body").style.gridTemplateColumns = pv.getAttribute("data-width") === "phone" ? "" : (state.side ? "180px " : "") + "minmax(0,1fr)" + (state.toc ? " 150px" : "");
+      $("#size-o").textContent = state.size + "px"; $("#radius-o").textContent = state.radius + "px"; $("#measure-o").textContent = state.measure + "px";
+      contrastReadout();
+      var dirty = JSON.stringify(state) !== saved; $("#dirty").hidden = !dirty;
+      document.querySelectorAll(".preset").forEach(function (p) { p.setAttribute("aria-pressed", String(p.getAttribute("data-accent").toUpperCase() === state.accent.toUpperCase())); });
+    }
+    function contrastReadout() {
+      var html = "";
+      ["light", "dark"].forEach(function (t) {
+        var d = derive(state.accent, t), ok = d.ratio >= 4.5;
+        html += '<div><i style="background:' + d.accent + '"></i><span>' + (t === "light" ? "Light" : "Dark") + ' theme <span class="ds-mono">' + d.accent + "</span> · <span class=\"ds-num\">" + d.ratio.toFixed(1) + ":1</span> on the page" +
+          (d.adjusted ? ' <span class="ds-muted">(adjusted so text stays readable)</span>' : "") + '</span><span class="ds-badge ' + (ok ? "ds-badge--success" : "ds-badge--danger") + '">' + (ok ? "Passes" : "Too low") + "</span></div>";
+      });
+      $("#contrast").innerHTML = html;
+    }
+    function setAccent(hex) {
+      if (!/^#[0-9a-f]{6}$/i.test(hex)) { $("#accent-err").hidden = false; $("#accent-hex").setAttribute("aria-invalid", "true"); return; }
+      $("#accent-err").hidden = true; $("#accent-hex").removeAttribute("aria-invalid");
+      state.accent = hex.toUpperCase(); $("#accent-pick").value = hex.toLowerCase(); render();
+    }
+
+    /* ---------- Wire up ---------- */
+    $("#accent-hex").addEventListener("input", function (e) { var v = e.target.value.trim(); if (v[0] !== "#") v = "#" + v; setAccent(v); });
+    $("#accent-pick").addEventListener("input", function (e) { $("#accent-hex").value = e.target.value.toUpperCase(); setAccent(e.target.value); });
+    document.querySelectorAll(".preset").forEach(function (p) { p.addEventListener("click", function () { var a = p.getAttribute("data-accent"); $("#accent-hex").value = a; setAccent(a); }); });
+    $("#font").addEventListener("change", function (e) { state.font = e.target.value; render(); });
+    $("#size").addEventListener("input", function (e) { state.size = +e.target.value; render(); });
+    $("#radius").addEventListener("input", function (e) { state.radius = +e.target.value; render(); });
+    $("#measure").addEventListener("input", function (e) { state.measure = +e.target.value; render(); });
+    $("#toc").addEventListener("change", function (e) { state.toc = e.target.checked; render(); });
+    $("#side-nav").addEventListener("change", function (e) { state.side = e.target.checked; render(); });
+    document.querySelectorAll('input[name="hw"]').forEach(function (r) { r.addEventListener("change", function () { state.hw = r.value; render(); }); });
+    document.querySelectorAll('input[name="co"]').forEach(function (r) { r.addEventListener("change", function () { state.callout = r.value; render(); }); });
+    document.querySelectorAll('input[name="pv-theme"]').forEach(function (r) { r.addEventListener("change", function () { pv.setAttribute("data-theme", r.value); render(); }); });
+    document.querySelectorAll('input[name="pv-w"]').forEach(function (r) { r.addEventListener("change", function () { pv.setAttribute("data-width", r.value); render(); }); });
+
+    function syncControls() {
+      $("#accent-hex").value = state.accent; $("#accent-pick").value = state.accent.toLowerCase(); $("#font").value = state.font;
+      $("#size").value = state.size; $("#radius").value = state.radius; $("#measure").value = state.measure; $("#toc").checked = state.toc; $("#side-nav").checked = state.side;
+      document.querySelector('input[name="hw"][value="' + state.hw + '"]').checked = true; document.querySelector('input[name="co"][value="' + state.callout + '"]').checked = true;
+    }
+    $("#reset").addEventListener("click", function () { var before = JSON.stringify(state); state = Object.assign({}, DEFAULT); syncControls(); render();
+      dsToast({ title: "Theme reset", action: { label: "Undo", onClick: function () { state = JSON.parse(before); syncControls(); render(); } } }); });
+    $("#save").addEventListener("click", function () { saved = JSON.stringify(state); render(); dsToast({ title: "Theme saved to theme.json", body: "On branch theme/refresh. Publish to show it to readers.", tone: "success" }); });
+    document.querySelector('[data-dialog-open="export"]').addEventListener("click", function () {
+      var l = derive(state.accent, "light"), d = derive(state.accent, "dark");
+      $("#ex-json").textContent = JSON.stringify({ accent: { light: l.accent, dark: d.accent }, font: state.font, bodySize: state.size, headingWeight: +state.hw, radius: state.radius, readingWidth: state.measure, callouts: state.callout, toc: state.toc, sidebar: state.side }, null, 2);
+    });
+    render();
+  })();
+</script>
+</body>
+</html>

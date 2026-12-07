@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent workspace</title>
+<meta name="description" content="Ask the docs agent to draft or fix pages. It shows its sources, proposes changes on a branch and never publishes.">
+<script src="../js/theme-init.js"></script>
+<link rel="stylesheet" href="../css/ds.css">
+<style>
+  body { overflow: hidden; }
+  .ed { --inspector-w: 380px; --tree-w: 264px; }
+  .insp-btn { display: none; } @media (max-width: 1279px) { .insp-btn { display: inline-flex; } }
+  .task { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: var(--sp-2); padding: var(--sp-2); border-radius: var(--r-md); width: 100%; text-align: left; align-items: start; }
+  .task:hover { background: var(--surface-hover); }
+  .task[aria-selected="true"] { background: var(--surface-active); }
+  .task .ds-pip { margin-top: 3px; }
+  .task b { font-weight: var(--fw-medium); font-size: var(--fs-sm); display: block; line-height: 1.35; }
+  .task span.sub { font-size: var(--fs-xs); color: var(--text-3); }
+  .list-label { padding: var(--sp-3) var(--sp-2) var(--sp-1); font-size: var(--fs-xs); font-weight: var(--fw-medium); color: var(--text-3); }
+  .thread-head { display: flex; align-items: center; gap: var(--sp-3); padding: 0 var(--sp-4); min-height: 48px; border-bottom: 1px solid var(--border); flex: none; flex-wrap: wrap; }
+  .thread { flex: 1; overflow-y: auto; padding: var(--sp-5) var(--sp-4) var(--sp-4); }
+  .thread-in { max-width: 720px; margin-inline: auto; display: grid; gap: var(--sp-5); }
+  .msg { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: var(--sp-3); }
+  .msg .who { font-size: var(--fs-sm); font-weight: var(--fw-medium); display: flex; gap: var(--sp-2); align-items: baseline; }
+  .msg .who span { font-weight: var(--fw-regular); color: var(--text-3); font-size: var(--fs-xs); }
+  .msg .body { font-size: var(--fs-md); line-height: 1.6; display: grid; gap: var(--sp-3); }
+  .msg .ds-avatar { width: 28px; height: 28px; font-size: 11px; }
+  details.work { border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface); }
+  details.work > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); font-size: var(--fs-sm); color: var(--text-2); }
+  details.work > summary::-webkit-details-marker { display: none; }
+  details.work > summary .chev { margin-left: auto; transition: transform var(--dur-fast) var(--ease-out); } details.work[open] > summary .chev { transform: rotate(180deg); }
+  details.work ul { list-style: none; margin: 0; padding: 0 var(--sp-3) var(--sp-3); display: grid; gap: var(--sp-2); border-top: 1px solid var(--border-subtle); padding-top: var(--sp-3); }
+  details.work li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: var(--sp-2); align-items: center; font-size: var(--fs-sm); }
+  details.work li .ds-icon { color: var(--text-3); } details.work li .ds-mono { font-size: 11px; color: var(--text-3); }
+  .proposal { border: 1px solid var(--border-strong); border-radius: var(--r-lg); background: var(--surface); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-3); align-items: center; padding: var(--sp-3) var(--sp-4); }
+  .abstain { border: 1px solid var(--warning-border); background: var(--warning-subtle); border-radius: var(--r-lg); padding: var(--sp-3) var(--sp-4); display: grid; grid-template-columns: 16px 1fr; gap: var(--sp-3); font-size: var(--fs-sm); line-height: 1.5; }
+  .abstain .ds-icon { color: var(--warning); margin-top: 2px; }
+  .composer { flex: none; padding: var(--sp-3) var(--sp-4) var(--sp-4); border-top: 1px solid var(--border); background: var(--surface); }
+  .composer-in { max-width: 720px; margin-inline: auto; display: grid; gap: var(--sp-2); }
+  .composer textarea { min-height: 60px; }
+  .composer-row { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
+  .hunk { border-bottom: 1px solid var(--border); }
+  .hunk-head { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); background: var(--bg-inset); font-size: var(--fs-xs); flex-wrap: wrap; }
+  .hunk[data-state="accepted"] { box-shadow: inset 0 0 0 0 transparent; }
+  .hunk[data-state="rejected"] .ds-diff-line { opacity: 0.4; } .hunk[data-state="rejected"] .hunk-title { text-decoration: line-through; }
+  .hunk .ds-diff { border: 0; border-radius: 0; }
+  .hunk[data-state="accepted"] [data-decide="accepted"] { background: var(--success-subtle); color: var(--success); border-color: var(--success-border); }
+  .hunk[data-state="rejected"] [data-decide="rejected"] { background: var(--danger-subtle); color: var(--danger); border-color: var(--danger-border); }
+  .hunk[data-state="accepted"] [data-decide="accepted"]:hover { background: var(--success-subtle); }
+  .perm { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: var(--sp-2); align-items: center; font-size: var(--fs-sm); padding: 6px 0; }
+  .typing .ds-stage-mark { margin: 0; }
+  @media (max-width: 719px) { .thread { padding-inline: var(--sp-3); } .msg { grid-template-columns: 24px minmax(0, 1fr); gap: var(--sp-2); } .proposal { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body data-page="agent" data-inspector="closed">
+<div class="app">
+  <aside class="app-side" id="side"></aside>
+  <div class="app-body">
+    <header class="app-top">
+      <button class="ds-btn ds-btn--ghost ds-btn--icon app-menu-btn" data-drawer-toggle aria-label="Open navigation"><svg data-icon="menu"></svg></button>
+      <nav class="ds-crumbs" aria-label="Breadcrumb"><span class="hide-mobile">Kestrel API</span><svg data-icon="chevron-right" class="hide-mobile"></svg><span aria-current="page">Agent workspace</span></nav>
+      <span class="ds-spacer"></span>
+      <button class="ds-btn ds-btn--ghost ds-btn--sm insp-btn" data-inspector-toggle aria-expanded="false" aria-controls="changes"><svg data-icon="git-pull-request" class="ds-icon--sm"></svg>Changes <span class="ds-badge ds-badge--accent ds-num" data-change-count>3</span></button>
+      <div id="top-tools"></div>
+    </header>
+
+    <main class="app-main app-main--flush" id="main">
+      <div class="ed" data-pane="doc">
+
+        <!-- Tasks -->
+        <aside class="ed-pane ed-pane--tree" aria-label="Tasks">
+          <button class="ds-btn ds-btn--secondary ds-btn--sm" style="width:100%;justify-content:flex-start" id="new-task"><svg data-icon="plus" class="ds-icon--sm"></svg>New task</button>
+          <div class="list-label">Needs you</div>
+          <button class="task" data-task="retry" aria-selected="true"><span class="ds-pip ds-pip--ai"></span><span><b>Document retry behaviour</b><span class="sub">3 changes · 12 min ago</span></span></button>
+          <button class="task" data-task="limits" aria-selected="false"><span class="ds-pip ds-pip--ai"></span><span><b>Draft rate limits page</b><span class="sub">1 change · yesterday</span></span></button>
+          <div class="list-label">Done</div>
+          <button class="task" data-task="auth" aria-selected="false"><span class="ds-pip ds-pip--verified"></span><span><b>Fix the authentication example</b><span class="sub">Verified by Maya · 3 days ago</span></span></button>
+          <button class="task" data-task="faq" aria-selected="false"><span class="ds-pip ds-pip--verified"></span><span><b>Answer searches with no result</b><span class="sub">2 pages drafted · last week</span></span></button>
+        </aside>
+
+        <!-- Thread -->
+        <section class="ed-pane ed-pane--doc" aria-label="Conversation">
+          <div class="thread-head">
+            <h1 class="t-title" id="task-title">Document retry behaviour</h1>
+            <span class="ds-badge ds-badge--accent" id="task-status">Waiting for you</span>
+            <span class="ds-spacer"></span>
+            <span class="t-small ds-muted ds-row" style="gap:6px"><svg data-icon="key" class="ds-icon--sm"></svg>Your model key</span>
+          </div>
+          <div class="thread" id="thread" tabindex="0" aria-label="Messages">
+            <div class="thread-in" id="thread-in">
+              <div class="msg"><span class="ds-avatar">MR</span><div><div class="who">Maya<span>12 min ago</span></div><div class="body"><p>PR #471 changed how retries work. Update the retry page, and tell me anything you can’t confirm from the code.</p></div></div></div>
+
+              <div class="msg"><span class="ds-avatar ds-avatar--agent"><svg data-icon="agent" class="ds-icon--sm"></svg></span><div>
+                <div class="who">Docs agent<span>12 min ago</span></div>
+                <div class="body">
+                  <details class="work"><summary><svg data-icon="check-circle" class="ds-icon--sm" style="color:var(--success)"></svg>Worked for 14 seconds, 5 steps<svg data-icon="chevron-down" class="ds-icon--sm chev"></svg></summary>
+                    <ul>
+                      <li><svg data-icon="git-pull-request"></svg><span>Read the pull request</span><span class="ds-mono">#471</span></li>
+                      <li><svg data-icon="code"></svg><span>Read the retry code</span><span class="ds-mono">src/webhooks/retry.ts</span></li>
+                      <li><svg data-icon="code"></svg><span>Read the defaults</span><span class="ds-mono">config/limits.ts</span></li>
+                      <li><svg data-icon="search"></svg><span>Searched the docs for “retry”</span><span class="ds-mono">4 pages</span></li>
+                      <li><svg data-icon="pencil"></svg><span>Drafted 3 changes on a branch</span><span class="ds-mono">docs/retries</span></li>
+                    </ul></details>
+                  <p>Kestrel now makes up to eight attempts over 24 hours, and you can change the limit with <span class="ds-inline-code">retry_limit</span>. I drafted three changes to the retry page and fixed the old field name in the API example.</p>
+                  <div class="abstain"><svg data-icon="alert"></svg><div><b>I could not confirm the maximum value.</b> The code allows 12 in <span class="ds-mono">retry.ts</span>, but <span class="ds-mono">limits.ts</span> says 10. I left the number out of the draft. Check which is right, then tell me.</div></div>
+                  <div class="proposal"><div><div class="ds-item-title">3 proposed changes in 2 files</div><div class="ds-item-sub">Nothing is applied yet. Review each change on the right.</div></div><button class="ds-btn ds-btn--primary ds-btn--sm" data-inspector-toggle-open>Review changes</button></div>
+                  <div class="t-small ds-faint">Every change I make is marked as drafted by an agent until a person verifies it.</div>
+                </div></div></div>
+            </div>
+          </div>
+          <form class="composer" id="composer">
+            <div class="composer-in">
+              <label class="ds-sr-only" for="prompt">Message the docs agent</label>
+              <textarea id="prompt" class="ds-textarea" placeholder="Reply, or ask for another change. Press Command and Return to send."></textarea>
+              <div class="composer-row">
+                <div class="ds-row" role="group" aria-label="Quick prompts">
+                  <button type="button" class="ds-chip" data-prompt="The maximum is 12. Update the draft.">Maximum is 12</button>
+                  <button type="button" class="ds-chip" data-prompt="Is the maximum 10 or 12?">Is the maximum 10 or 12?</button>
+                </div>
+                <span class="ds-spacer"></span>
+                <button class="ds-btn ds-btn--primary ds-btn--sm" type="submit"><svg data-icon="send" class="ds-icon--sm"></svg>Send</button>
+              </div>
+            </div>
+          </form>
+        </section>
+
+        <!-- Proposed changes -->
+        <aside class="ed-pane ed-pane--inspector" id="changes" aria-label="Proposed changes">
+          <div class="insp-section" style="padding-bottom:var(--sp-3)">
+            <h2>Proposed changes</h2>
+            <div class="ds-split" id="meter" role="img" aria-label="0 accepted, 0 rejected, 3 undecided" style="height:6px"><span style="--w:0;background:var(--success)"></span><span style="--w:0;background:var(--danger)"></span><span style="--w:3;background:var(--border-strong)"></span></div>
+            <div class="t-small ds-muted" id="meter-text"><span class="ds-num">3</span> to decide</div>
+          </div>
+
+          <div class="hunk" data-hunk data-state="pending">
+            <div class="hunk-head"><svg data-icon="file-text" class="ds-icon--sm"></svg><b class="ds-mono hunk-title">webhooks/retries.mdx</b><span class="ds-spacer"></span><button class="ds-btn ds-btn--secondary ds-btn--sm" data-decide="rejected">Reject</button><button class="ds-btn ds-btn--primary ds-btn--sm" data-decide="accepted">Accept</button></div>
+            <div class="ds-diff">
+              <div class="ds-diff-line"><span>12</span><span></span><span>Kestrel retries a failed delivery</span></div>
+              <div class="ds-diff-line ds-diff-line--del"><span>13</span><span>-</span><span>up to five times over one hour.</span></div>
+              <div class="ds-diff-line ds-diff-line--add"><span>13</span><span>+</span><span>up to eight times over 24 hours, waiting longer after each attempt.</span></div></div>
+          </div>
+          <div class="hunk" data-hunk data-state="pending">
+            <div class="hunk-head"><svg data-icon="file-text" class="ds-icon--sm"></svg><b class="ds-mono hunk-title">webhooks/retries.mdx</b><span class="ds-spacer"></span><button class="ds-btn ds-btn--secondary ds-btn--sm" data-decide="rejected">Reject</button><button class="ds-btn ds-btn--primary ds-btn--sm" data-decide="accepted">Accept</button></div>
+            <div class="ds-diff">
+              <div class="ds-diff-line ds-diff-line--gap"><span></span><span></span><span>Choose a retry policy</span></div>
+              <div class="ds-diff-line ds-diff-line--add"><span>21</span><span>+</span><span>Set `retry_limit` on an endpoint to change how many attempts Kestrel makes. The default is 8.</span></div></div>
+          </div>
+          <div class="hunk" data-hunk data-state="pending">
+            <div class="hunk-head"><svg data-icon="file-text" class="ds-icon--sm"></svg><b class="ds-mono hunk-title">reference/endpoints.mdx</b><span class="ds-spacer"></span><button class="ds-btn ds-btn--secondary ds-btn--sm" data-decide="rejected">Reject</button><button class="ds-btn ds-btn--primary ds-btn--sm" data-decide="accepted">Accept</button></div>
+            <div class="ds-diff">
+              <div class="ds-diff-line ds-diff-line--del"><span>44</span><span>-</span><span>"max_attempts": 8</span></div>
+              <div class="ds-diff-line ds-diff-line--add"><span>44</span><span>+</span><span>"retry_limit": 8</span></div></div>
+          </div>
+
+          <div class="insp-section">
+            <button class="ds-btn ds-btn--primary" id="apply" disabled style="justify-self:stretch">Apply accepted changes</button>
+            <span class="ds-hint" id="apply-hint">Accept at least one change to continue. Changes go to the branch <span class="ds-mono">docs/retries</span>, not to the live site.</span>
+          </div>
+          <div class="insp-section" style="border-bottom:0">
+            <h2>What this agent can do</h2>
+            <div>
+              <div class="perm"><svg data-icon="eye" class="ds-icon--sm"></svg><span>Read the repository and pull requests</span><span class="ds-badge ds-badge--success">Allowed</span></div>
+              <div class="perm"><svg data-icon="pencil" class="ds-icon--sm"></svg><span>Propose edits on a branch</span><span class="ds-badge ds-badge--success">Allowed</span></div>
+              <div class="perm"><svg data-icon="globe" class="ds-icon--sm"></svg><span>Publish to the live site</span><span class="ds-badge"><svg data-icon="lock" class="ds-icon--sm"></svg>People only</span></div>
+            </div>
+            <a class="ds-link t-small" href="settings.html">Change agent permissions</a>
+          </div>
+        </aside>
+      </div>
+      <nav class="pane-tabs" aria-label="Panes">
+        <button data-pane="tree" aria-selected="false"><svg data-icon="list"></svg>Tasks</button>
+        <button data-pane="doc" aria-selected="true"><svg data-icon="message"></svg>Conversation</button>
+      </nav>
+    </main>
+  </div>
+</div>
+
+<script src="../icons/icons.js"></script>
+<script src="../js/app-shell.js"></script>
+<script src="../js/ds.js"></script>
+<script>
+  (function () {
+    var $ = function (s) { return document.querySelector(s); }, $$ = function (s, root) { return [].slice.call((root || document).querySelectorAll(s)); };
+    var thread = $("#thread"), inner = $("#thread-in");
+    function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+    function scroll() { thread.scrollTop = thread.scrollHeight; }
+
+    /* ---------- Deciding on changes ---------- */
+    function tally() {
+      var h = $$("[data-hunk]"), a = h.filter(function (x) { return x.dataset.state === "accepted"; }).length, r = h.filter(function (x) { return x.dataset.state === "rejected"; }).length, p = h.length - a - r;
+      var s = $$("#meter span"); s[0].style.setProperty("--w", a); s[1].style.setProperty("--w", r); s[2].style.setProperty("--w", p);
+      $("#meter").setAttribute("aria-label", a + " accepted, " + r + " rejected, " + p + " undecided");
+      $("#meter-text").innerHTML = '<span class="ds-num">' + a + "</span> accepted · <span class=\"ds-num\">" + r + "</span> rejected · <span class=\"ds-num\">" + p + "</span> to decide";
+      $("#apply").disabled = a === 0; $("#apply-hint").style.display = a === 0 ? "" : "none";
+      $("[data-change-count]").textContent = p;
+    }
+    $$("[data-decide]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var hunk = b.closest("[data-hunk]"), to = b.getAttribute("data-decide");
+        hunk.dataset.state = hunk.dataset.state === to ? "pending" : to;
+        $$("[data-decide]", hunk).forEach(function (x) { x.setAttribute("aria-pressed", String(hunk.dataset.state === x.getAttribute("data-decide"))); });
+        tally();
+      });
+    });
+
+    $("#apply").addEventListener("click", function () {
+      var accepted = $$("[data-hunk]").filter(function (x) { return x.dataset.state === "accepted"; }).length;
+      $$("[data-decide]").forEach(function (b) { b.disabled = true; });
+      this.disabled = true; this.textContent = "Applied";
+      add('<div class="msg"><span class="ds-avatar ds-avatar--agent"><svg data-icon="agent" class="ds-icon--sm"></svg></span><div><div class="who">Docs agent<span>now</span></div><div class="body"><p>Applied ' + accepted + " change" + (accepted === 1 ? "" : "s") + ' to the branch <span class="ds-inline-code">docs/retries</span>. They are marked as drafted by an agent. Verify them in the editor before you publish.</p><div class="ds-row"><a class="ds-btn ds-btn--secondary ds-btn--sm" href="editor.html">Open in editor</a></div></div></div></div>');
+      $("#task-status").className = "ds-badge ds-badge--success"; $("#task-status").textContent = "Applied to branch";
+      dsToast({ title: accepted + " change" + (accepted === 1 ? "" : "s") + " applied", body: "On branch docs/retries. Nothing is live.", tone: "success" });
+    });
+
+    /* ---------- Conversation ---------- */
+    function add(html) { var d = document.createElement("div"); d.innerHTML = html; var n = d.firstElementChild; inner.appendChild(n); DS.icons(n); scroll(); return n; }
+    function ask(text) {
+      add('<div class="msg"><span class="ds-avatar">MR</span><div><div class="who">Maya<span>now</span></div><div class="body"><p>' + esc(text) + "</p></div></div></div>");
+      var working = add('<div class="msg typing"><span class="ds-avatar ds-avatar--agent"><svg data-icon="agent" class="ds-icon--sm"></svg></span><div><div class="who">Docs agent<span>working</span></div><div class="body"><div class="ds-row" style="gap:10px"><span class="ds-stage"  data-state="running" style="padding:0;border:0;display:block"><span class="ds-stage-mark"></span></span><span class="ds-muted">Checking retry.ts and limits.ts</span></div><div class="ds-progress" data-indeterminate style="max-width:220px"><span></span></div></div></div></div>');
+      setTimeout(function () {
+        working.remove();
+        var sure = /\b12\b/.test(text) && !/\?/.test(text);
+        add('<div class="msg"><span class="ds-avatar ds-avatar--agent"><svg data-icon="agent" class="ds-icon--sm"></svg></span><div><div class="who">Docs agent<span>now</span></div><div class="body">' +
+          (sure ? "<p>Understood. I added the maximum of 12 to the retry policy section as a fourth change. I did not touch <span class=\"ds-mono\">limits.ts</span>, so that file still says 10. Someone should fix it in code.</p>" :
+            '<div class="abstain"><svg data-icon="alert"></svg><div><b>I can’t settle that from the code.</b> <span class="ds-mono">retry.ts</span> allows 12 and <span class="ds-mono">limits.ts</span> says 10. Ask whoever owns the retry code, or tell me which to document.</div></div>') + "</div></div></div>");
+      }, 1100);
+    }
+    $("#composer").addEventListener("submit", function (e) { e.preventDefault(); var t = $("#prompt").value.trim(); if (!t) return; $("#prompt").value = ""; ask(t); });
+    $("#prompt").addEventListener("keydown", function (e) { if ((e.metaKey || e.ctrlKey) && e.key === "Enter") $("#composer").requestSubmit(); });
+    $$("[data-prompt]").forEach(function (c) { c.addEventListener("click", function () { ask(c.getAttribute("data-prompt")); }); });
+
+    /* ---------- Tasks ---------- */
+    var TASKS = {
+      retry: { title: "Document retry behaviour", status: ["ds-badge ds-badge--accent", "Waiting for you"] },
+      limits: { title: "Draft rate limits page", status: ["ds-badge ds-badge--accent", "Waiting for you"] },
+      auth: { title: "Fix the authentication example", status: ["ds-badge ds-badge--success", "Verified"] },
+      faq: { title: "Answer searches with no result", status: ["ds-badge ds-badge--success", "Verified"] }
+    };
+    var home = inner.innerHTML;
+    $$(".task").forEach(function (t) {
+      t.addEventListener("click", function () {
+        var k = t.getAttribute("data-task"); $$(".task").forEach(function (x) { x.setAttribute("aria-selected", String(x === t)); });
+        $("#task-title").textContent = TASKS[k].title; $("#task-status").className = TASKS[k].status[0]; $("#task-status").textContent = TASKS[k].status[1];
+        if (k === "retry") { inner.innerHTML = home; DS.icons(inner); }
+        else { inner.innerHTML = '<div class="ds-empty" style="margin:var(--sp-8) auto"><h3>' + (k === "limits" ? "One change is waiting" : "Nothing left to review") + '</h3><p>' + (k === "limits" ? "The agent drafted the rate limits page from limits.ts. Open the editor to read it." : "This task is finished and every change was verified by a person.") + '</p><div class="ds-row"><a class="ds-btn ds-btn--secondary ds-btn--sm" href="editor.html">Open in editor</a></div></div>'; }
+        document.body.setAttribute("data-inspector", "closed");
+      });
+    });
+    $("#new-task").addEventListener("click", function () { $("#prompt").focus(); document.querySelector(".ed").setAttribute("data-pane", "doc"); dsToast({ title: "New task", body: "Describe what to write or fix. The agent will show its sources." }); });
+    document.addEventListener("click", function (e) { if (e.target.closest("[data-inspector-toggle-open]")) { document.body.setAttribute("data-inspector", "open"); $(".insp-btn").setAttribute("aria-expanded", "true"); } });
+    tally();
+    scroll();
+  })();
+</script>
+</body>
+</html>

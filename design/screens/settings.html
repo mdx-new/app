@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings</title>
+<meta name="description" content="Project, domain, access, model key, agent permissions and members. Sample data for a fictional project.">
+<script src="../js/theme-init.js"></script>
+<link rel="stylesheet" href="../css/ds.css">
+<style>
+  .st-panel[hidden] { display: none; }
+  .st-panel > h2 { font-size: var(--fs-xl); letter-spacing: var(--tracking-heading); margin-bottom: var(--sp-1); }
+  .st-panel > .lead { color: var(--text-2); margin-bottom: var(--sp-2); max-width: 62ch; }
+  .st-wrap { max-width: 900px; }
+  .savebar { position: sticky; bottom: var(--sp-4); z-index: var(--z-sticky); display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-4); margin-top: var(--sp-6); border: 1px solid var(--border-strong); border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--shadow-float); animation: ds-rise var(--dur-base) var(--ease-out); }
+  .savebar[hidden] { display: none; }
+  .key-row { display: flex; gap: var(--sp-2); }
+  .key-row .ds-input { flex: 1; min-width: 0; }
+  .test-result { display: flex; gap: var(--sp-2); align-items: flex-start; font-size: var(--fs-sm); }
+  .dns { font-family: var(--font-mono); font-size: 12px; }
+  .danger-zone { border: 1px solid var(--danger-border); border-radius: var(--r-lg); background: var(--surface); }
+  .danger-zone .set-row { padding: var(--sp-5); }
+  .member { display: grid; grid-template-columns: 28px minmax(0, 1fr) 140px auto; gap: var(--sp-3); align-items: center; padding: var(--sp-3) var(--sp-4); }
+  .member + .member { border-top: 1px solid var(--border-subtle); }
+  .member .ds-avatar { width: 28px; height: 28px; font-size: 11px; }
+  .perm-row { display: flex; justify-content: space-between; gap: var(--sp-4); align-items: flex-start; padding: var(--sp-3) 0; }
+  .perm-row + .perm-row { border-top: 1px solid var(--border-subtle); }
+  .perm-row p { font-size: var(--fs-xs); color: var(--text-3); margin-top: 2px; max-width: 46ch; }
+  @media (max-width: 719px) { .member { grid-template-columns: 28px minmax(0, 1fr); } .member > :nth-child(3), .member > :nth-child(4) { grid-column: 2; } .savebar { flex-wrap: wrap; } }
+</style>
+</head>
+<body data-page="settings">
+<div class="app">
+  <aside class="app-side" id="side"></aside>
+  <div class="app-body">
+    <header class="app-top">
+      <button class="ds-btn ds-btn--ghost ds-btn--icon app-menu-btn" data-drawer-toggle aria-label="Open navigation"><svg data-icon="menu"></svg></button>
+      <nav class="ds-crumbs" aria-label="Breadcrumb"><span class="hide-mobile">Kestrel API</span><svg data-icon="chevron-right" class="hide-mobile"></svg><span aria-current="page">Settings</span></nav>
+      <span class="ds-spacer"></span><div id="top-tools"></div>
+    </header>
+
+    <main class="app-main" id="main">
+      <div class="page">
+        <div class="page-head"><div><h1>Settings</h1><p>Everything here is saved as plain files in your repository, except secrets, which stay on the server.</p></div></div>
+
+        <div class="with-subnav">
+          <nav class="subnav" aria-label="Settings sections" id="subnav">
+            <a class="ds-nav-item" href="#general" aria-current="page"><svg data-icon="sliders"></svg><span>General</span></a>
+            <a class="ds-nav-item" href="#domain"><svg data-icon="globe"></svg><span>Domain</span></a>
+            <a class="ds-nav-item" href="#access"><svg data-icon="lock"></svg><span>Access</span></a>
+            <a class="ds-nav-item" href="#ai"><svg data-icon="agent"></svg><span>AI and agents</span></a>
+            <a class="ds-nav-item" href="#members"><svg data-icon="users"></svg><span>Members</span></a>
+            <a class="ds-nav-item" href="#danger"><svg data-icon="alert"></svg><span>Danger zone</span></a>
+          </nav>
+
+          <div class="st-wrap">
+            <!-- General -->
+            <section class="st-panel" id="general" aria-labelledby="h-general">
+              <h2 id="h-general">General</h2><p class="lead">How the project is named and where its files live.</p>
+              <div class="set-row"><div><h3>Project name</h3><p>Shown in the browser tab, the sidebar and search results.</p></div>
+                <div class="set-body"><div class="ds-field"><label for="s-name">Name</label><input id="s-name" class="ds-input" value="Kestrel API" data-track></div></div></div>
+              <div class="set-row"><div><h3>Repository</h3><p>Docs are the MDX files in this folder. Kestrel never keeps a second copy.</p></div>
+                <div class="set-body">
+                  <div class="ds-field"><label for="s-repo">Repository</label><div class="ds-input-group"><span class="ds-addon"><svg data-icon="git-branch" class="ds-icon--sm"></svg></span><input id="s-repo" class="ds-input ds-input--mono" value="kestrel-dev/kestrel" readonly></div><span class="ds-hint">Connected through the GitHub app. <a class="ds-link" href="#">Change repository</a></span></div>
+                  <div class="ds-grid grid grid--2" style="gap:var(--sp-3)"><div class="ds-field"><label for="s-branch">Production branch</label><select id="s-branch" class="ds-select" data-track><option>main</option><option>docs/v3</option></select></div>
+                  <div class="ds-field"><label for="s-dir">Docs folder</label><input id="s-dir" class="ds-input ds-input--mono" value="/docs" data-track></div></div></div></div>
+              <div class="set-row"><div><h3>Versions</h3><p>Pages are written once. A version is a Git tag or branch, not a copy of the pages.</p></div>
+                <div class="set-body"><div class="ds-panel ds-panel--flush"><div class="ds-divide">
+                  <div class="ds-item"><div class="ds-item-main"><div class="ds-item-title">v3.2 <span class="ds-badge ds-badge--info" style="margin-left:6px">Latest</span></div><div class="ds-item-sub ds-mono">main</div></div></div>
+                  <div class="ds-item"><div class="ds-item-main"><div class="ds-item-title">v3.1</div><div class="ds-item-sub ds-mono">tag v3.1.0</div></div></div>
+                  <div class="ds-item"><div class="ds-item-main"><div class="ds-item-title">v2.x</div><div class="ds-item-sub ds-mono">branch release/2</div></div><span class="ds-badge">Security fixes only</span></div></div></div></div></div>
+            </section>
+
+            <!-- Domain -->
+            <section class="st-panel" id="domain" aria-labelledby="h-domain" hidden>
+              <h2 id="h-domain">Domain</h2><p class="lead">Serve the docs from your own address. HTTPS is set up automatically.</p>
+              <div class="set-row"><div><h3>Custom domain</h3><p>Add a record at your DNS provider, then check it here.</p></div>
+                <div class="set-body">
+                  <div class="ds-field"><label for="s-domain">Domain</label><div class="ds-input-group"><input id="s-domain" class="ds-input ds-input--mono" value="docs.kestrel.example" data-track><button class="ds-btn ds-btn--secondary" id="verify-dns" style="border-radius:0 var(--r-sm) var(--r-sm) 0;margin-left:-1px">Check DNS</button></div></div>
+                  <div class="ds-table-wrap"><table class="ds-table"><thead><tr><th>Type</th><th>Name</th><th>Value</th></tr></thead><tbody><tr><td class="dns">CNAME</td><td class="dns">docs</td><td class="dns">edge.mdx.example</td></tr></tbody></table></div>
+                  <div class="test-result" id="dns-state" aria-live="polite"><span class="ds-dot ds-dot--success" style="margin-top:6px"></span><span>Connected. The certificate renews on its own.</span></div></div></div>
+              <div class="set-row"><div><h3>Redirects</h3><p>Keep old links working after you move a page.</p></div>
+                <div class="set-body"><div class="ds-field"><label for="s-redir">Redirect rules</label><textarea id="s-redir" class="ds-textarea ds-input--mono" style="font-family:var(--font-mono);font-size:12px">/webhooks/security  /webhooks/verify-signatures
+/api/limits  /reference/rate-limits</textarea><span class="ds-hint">One rule per line: old address, then new address.</span></div></div></div>
+            </section>
+
+            <!-- Access -->
+            <section class="st-panel" id="access" aria-labelledby="h-access" hidden>
+              <h2 id="h-access">Access</h2><p class="lead">Decide who can read the published site.</p>
+              <div class="set-row"><div><h3>Who can read</h3><p>Private pages are checked on the server for every request, including search, the assistant, the docs MCP server and llms.txt.</p></div>
+                <div class="set-body">
+                  <fieldset style="border:0;padding:0;margin:0;display:grid;gap:var(--sp-3)"><legend class="ds-sr-only">Who can read the docs</legend>
+                    <label class="ds-radio"><input type="radio" name="vis" value="public" checked data-track><span><b>Anyone with the link</b><br><span class="ds-muted t-small">Search engines and AI tools can read it.</span></span></label>
+                    <label class="ds-radio"><input type="radio" name="vis" value="team" data-track><span><b>Signed-in team members</b><br><span class="ds-muted t-small">Everyone who can open this project.</span></span></label>
+                    <label class="ds-radio"><input type="radio" name="vis" value="sso" data-track><span><b>People on your single sign-on</b><br><span class="ds-muted t-small">Requires a connected identity provider.</span></span></label>
+                  </fieldset>
+                  <div class="ds-callout ds-callout--info" id="vis-note" hidden><svg data-icon="shield"></svg><div><div>Private means private everywhere</div>Search results, assistant answers and the MCP server only return pages the reader may open.</div></div></div></div>
+              <div class="set-row"><div><h3>Reader tools</h3><p>What visitors can use on the published site.</p></div>
+                <div class="set-body"><label class="ds-switch"><input type="checkbox" role="switch" checked data-track>Show the Ask button</label><label class="ds-switch"><input type="checkbox" role="switch" checked data-track>Publish llms.txt</label><label class="ds-switch"><input type="checkbox" role="switch" data-track>Show page feedback buttons</label></div></div>
+            </section>
+
+            <!-- AI -->
+            <section class="st-panel" id="ai" aria-labelledby="h-ai" hidden>
+              <h2 id="h-ai">AI and agents</h2><p class="lead">You bring the model. Kestrel never sees your key or your readers’ questions unless you host it with us.</p>
+              <div class="set-row"><div><h3>Model key</h3><p>Used by the reader assistant and the docs agent. Stored encrypted on your server.</p></div>
+                <div class="set-body">
+                  <div class="ds-field"><label for="s-prov">Provider</label><select id="s-prov" class="ds-select" data-track><option>Anthropic</option><option>OpenAI</option><option>Self-hosted, OpenAI-compatible</option></select></div>
+                  <div class="ds-field"><label for="s-key">API key</label>
+                    <div class="key-row"><input id="s-key" class="ds-input ds-input--mono" type="password" value="sk-ant-demo-1234567890" autocomplete="off" aria-describedby="key-hint" data-track><button class="ds-btn ds-btn--secondary" id="show-key" type="button" aria-pressed="false">Show</button></div>
+                    <span class="ds-hint" id="key-hint">Starts with <span class="ds-mono">sk-</span>. We only read it to make requests you start.</span></div>
+                  <div class="ds-row"><button class="ds-btn ds-btn--secondary" id="test-key" type="button">Test connection</button></div>
+                  <div class="test-result" id="key-state" aria-live="polite" hidden></div></div></div>
+              <div class="set-row"><div><h3>Docs agent permissions</h3><p>The agent can read and propose. It can never publish. That is not a setting.</p></div>
+                <div class="set-body" style="max-width:none">
+                  <div class="perm-row"><div><b>Read the repository</b><p>Code and pull requests it needs to write accurate docs.</p></div><label class="ds-switch"><input type="checkbox" role="switch" checked data-track aria-label="Read the repository"></label></div>
+                  <div class="perm-row"><div><b>Propose edits on a branch</b><p>Changes appear as proposals you accept or reject.</p></div><label class="ds-switch"><input type="checkbox" role="switch" checked data-track aria-label="Propose edits on a branch"></label></div>
+                  <div class="perm-row"><div><b>Open pull requests</b><p>Opens a pull request after you apply accepted changes.</p></div><label class="ds-switch"><input type="checkbox" role="switch" data-track aria-label="Open pull requests"></label></div>
+                  <div class="perm-row"><div><b>Publish to the live site</b><p>Only people can publish.</p></div><span class="ds-badge"><svg data-icon="lock" class="ds-icon--sm"></svg>People only</span></div></div></div>
+              <div class="set-row"><div><h3>Docs MCP server</h3><p>Lets coding assistants read your docs. Versioned, private-aware, and it works offline from a local copy.</p></div>
+                <div class="set-body">
+                  <label class="ds-switch"><input type="checkbox" role="switch" checked data-track>Serve the docs over MCP</label>
+                  <div class="ds-field"><label for="s-mcp">Server address</label><div class="ds-input-group"><input id="s-mcp" class="ds-input ds-input--mono" value="https://docs.kestrel.example/mcp" readonly><button class="ds-btn ds-btn--secondary" style="border-radius:0 var(--r-sm) var(--r-sm) 0;margin-left:-1px" data-copy="https://docs.kestrel.example/mcp" data-copy-label="Address copied">Copy</button></div></div></div></div>
+            </section>
+
+            <!-- Members -->
+            <section class="st-panel" id="members" aria-labelledby="h-members" hidden>
+              <h2 id="h-members">Members</h2><p class="lead">People who can edit and review. Agents are listed separately and cannot be given publish rights.</p>
+              <div class="ds-panel ds-panel--flush" style="margin-top:var(--sp-4)">
+                <div class="ds-panel-head"><h3>People</h3><span class="ds-badge ds-num">3</span><span class="ds-spacer"></span><button class="ds-btn ds-btn--secondary ds-btn--sm" data-dialog-open="invite"><svg data-icon="plus" class="ds-icon--sm"></svg>Invite person</button></div>
+                <div id="people">
+                  <div class="member"><span class="ds-avatar">MR</span><div class="ds-item-main"><div class="ds-item-title">Maya Reyes <span class="ds-muted" style="font-weight:400">(you)</span></div><div class="ds-item-sub">maya@kestrel.example</div></div><label class="ds-sr-only" for="r1">Role for Maya Reyes</label><select id="r1" class="ds-select" style="height:28px;font-size:var(--fs-xs)"><option>Owner</option><option>Editor</option></select><span></span></div>
+                  <div class="member"><span class="ds-avatar">JO</span><div class="ds-item-main"><div class="ds-item-title">Jon Okafor</div><div class="ds-item-sub">jon@kestrel.example</div></div><label class="ds-sr-only" for="r2">Role for Jon Okafor</label><select id="r2" class="ds-select" style="height:28px;font-size:var(--fs-xs)"><option>Editor</option><option selected>Reviewer</option><option>Owner</option></select><button class="ds-btn ds-btn--ghost ds-btn--sm" data-remove="Jon Okafor">Remove</button></div>
+                  <div class="member"><span class="ds-avatar">PL</span><div class="ds-item-main"><div class="ds-item-title">Priya Lal</div><div class="ds-item-sub">Invited 2 days ago</div></div><label class="ds-sr-only" for="r3">Role for Priya Lal</label><select id="r3" class="ds-select" style="height:28px;font-size:var(--fs-xs)"><option selected>Editor</option><option>Reviewer</option></select><button class="ds-btn ds-btn--ghost ds-btn--sm" data-remove="Priya Lal">Cancel invite</button></div>
+                </div>
+              </div>
+              <div class="ds-panel ds-panel--flush" style="margin-top:var(--sp-4)"><div class="ds-panel-head"><h3>Agents</h3></div>
+                <div class="member"><span class="ds-avatar ds-avatar--agent"><svg data-icon="agent" class="ds-icon--sm"></svg></span><div class="ds-item-main"><div class="ds-item-title">Docs agent</div><div class="ds-item-sub">Proposes edits. Cannot publish.</div></div><span class="ds-badge">Proposer</span><a class="ds-btn ds-btn--ghost ds-btn--sm" href="#ai">Permissions</a></div></div>
+            </section>
+
+            <!-- Danger -->
+            <section class="st-panel" id="danger" aria-labelledby="h-danger" hidden>
+              <h2 id="h-danger">Danger zone</h2><p class="lead">These actions affect everyone on the project.</p>
+              <div class="danger-zone" style="margin-top:var(--sp-4)">
+                <div class="set-row"><div><h3>Transfer ownership</h3><p>Hand the project to another owner. You will become an editor.</p></div><div class="set-body"><button class="ds-btn ds-btn--secondary" style="justify-self:start">Transfer project</button></div></div>
+                <div class="set-row"><div><h3>Delete this project</h3><p>Removes 48 pages from the published site, 3 versions and the custom domain. Your Git repository is not touched.</p></div><div class="set-body"><button class="ds-btn ds-btn--danger" style="justify-self:start" data-dialog-open="del">Delete project</button></div></div>
+              </div>
+            </section>
+
+            <div class="savebar" id="savebar" hidden role="region" aria-label="Unsaved changes">
+              <span class="ds-dot ds-dot--accent"></span><span class="ds-grow">You have unsaved changes.</span>
+              <button class="ds-btn ds-btn--ghost ds-btn--sm" id="discard">Discard</button><button class="ds-btn ds-btn--primary ds-btn--sm" id="save">Save changes</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<dialog class="ds-dialog" id="invite" aria-labelledby="inv-t">
+  <form method="dialog">
+    <div class="ds-dialog-head"><h2 class="t-h4" id="inv-t">Invite a person</h2></div>
+    <div class="ds-dialog-body ds-stack"><div class="ds-field"><label for="inv-mail">Email address</label><input id="inv-mail" class="ds-input" type="email" placeholder="name@example.com" required></div>
+      <div class="ds-field"><label for="inv-role">Role</label><select id="inv-role" class="ds-select"><option>Editor</option><option>Reviewer</option><option>Owner</option></select><span class="ds-hint">Reviewers can comment and verify pages but not edit them.</span></div></div>
+    <div class="ds-dialog-foot"><button class="ds-btn ds-btn--ghost" value="cancel" formnovalidate>Cancel</button><button class="ds-btn ds-btn--primary" value="send" id="inv-send">Send invite</button></div>
+  </form>
+</dialog>
+<dialog class="ds-dialog" id="del" aria-labelledby="del-t">
+  <div class="ds-dialog-head"><h2 class="t-h4" id="del-t">Delete “Kestrel API”?</h2></div>
+  <div class="ds-dialog-body">This removes 48 pages, 3 versions and the custom domain <span class="ds-mono">docs.kestrel.example</span> from the published site. It cannot be undone. Your Git repository is not touched.
+    <div class="ds-field" style="margin-top:var(--sp-3)"><label for="del-in">Type <b>Kestrel API</b> to confirm</label><input id="del-in" class="ds-input" autocomplete="off"></div></div>
+  <div class="ds-dialog-foot"><button class="ds-btn ds-btn--ghost" data-dialog-close>Cancel</button><button class="ds-btn ds-btn--danger-solid" id="del-go" disabled>Delete project</button></div>
+</dialog>
+
+<script src="../icons/icons.js"></script>
+<script src="../js/app-shell.js"></script>
+<script src="../js/ds.js"></script>
+<script>
+  (function () {
+    var $ = function (s) { return document.querySelector(s); }, $$ = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
+
+    /* Sections: the address bar holds the current section, so a link to /settings.html#ai opens it directly. */
+    function show(id) {
+      id = id && $("#" + id) ? id : "general";
+      $$(".st-panel").forEach(function (p) { p.hidden = p.id !== id; });
+      $$("#subnav a").forEach(function (a) { var on = a.getAttribute("href") === "#" + id; if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+    }
+    window.addEventListener("hashchange", function () { show(location.hash.slice(1)); window.scrollTo(0, 0); });
+    show(location.hash.slice(1));
+    window.scrollTo(0, 0); /* the browser jumps to the anchor on load; the section heading should stay in view */
+
+    /* Unsaved changes */
+    var dirty = false, bar = $("#savebar");
+    function setDirty(v) { dirty = v; bar.hidden = !v; }
+    document.addEventListener("input", function (e) { if (e.target.closest("[data-track]")) setDirty(true); });
+    document.addEventListener("change", function (e) { if (e.target.closest("[data-track]")) setDirty(true); if (e.target.name === "vis") $("#vis-note").hidden = e.target.value === "public"; });
+    $("#save").addEventListener("click", function () { setDirty(false); dsToast({ title: "Settings saved", body: "Written to docs.json on main.", tone: "success" }); });
+    $("#discard").addEventListener("click", function () { location.reload(); });
+
+    /* Model key */
+    $("#show-key").addEventListener("click", function () { var i = $("#s-key"), on = i.type === "password"; i.type = on ? "text" : "password"; this.textContent = on ? "Hide" : "Show"; this.setAttribute("aria-pressed", String(on)); });
+    $("#test-key").addEventListener("click", function () {
+      var b = this, out = $("#key-state"), v = $("#s-key").value.trim(); out.hidden = true; b.setAttribute("aria-busy", "true");
+      setTimeout(function () {
+        b.removeAttribute("aria-busy"); out.hidden = false;
+        if (/^sk-/.test(v)) out.innerHTML = '<span class="ds-dot ds-dot--success" style="margin-top:6px"></span><span>The key works. Latest model available: claude-sonnet.</span>';
+        else out.innerHTML = '<svg data-icon="x-circle" style="color:var(--danger);margin-top:2px"></svg><span><b>The provider rejected this key.</b> Check that you copied the whole key, including the <span class="ds-mono">sk-</span> prefix, and that it has not been revoked.</span>';
+        DS.icons(out);
+      }, 900);
+    });
+    /* DNS */
+    $("#verify-dns").addEventListener("click", function () { var b = this; b.setAttribute("aria-busy", "true"); setTimeout(function () { b.removeAttribute("aria-busy"); dsToast({ title: "DNS is correct", body: "docs.kestrel.example points to Kestrel.", tone: "success" }); }, 800); });
+    /* Members */
+    $$("[data-remove]").forEach(function (b) { b.addEventListener("click", function () { var row = b.closest(".member"), next = row.nextSibling, parent = row.parentNode, name = b.getAttribute("data-remove"); row.remove();
+      dsToast({ title: name + " removed", action: { label: "Undo", onClick: function () { parent.insertBefore(row, next); } } }); }); });
+    $("#invite").addEventListener("close", function (e) { if (e.target.returnValue === "send") dsToast({ title: "Invite sent", body: $("#inv-mail").value, tone: "success" }); });
+    /* Delete needs the project name typed */
+    $("#del-in").addEventListener("input", function (e) { $("#del-go").disabled = e.target.value.trim() !== "Kestrel API"; });
+    $("#del-go").addEventListener("click", function () { $("#del").close(); dsToast({ title: "Project deleted", body: "This is a design sample. Nothing was removed.", tone: "danger" }); });
+  })();
+</script>
+</body>
+</html>

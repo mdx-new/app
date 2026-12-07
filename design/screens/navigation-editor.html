@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Navigation editor</title>
+<meta name="description" content="Your sidebar is built from your folders. Reorder, rename and hide pages here, and only the differences are saved.">
+<script src="../js/theme-init.js"></script>
+<link rel="stylesheet" href="../css/ds.css">
+<style>
+  .nv { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--sp-5); align-items: start; }
+  .nv-side { display: grid; gap: var(--sp-4); position: sticky; top: calc(var(--topbar-h) + var(--sp-4)); }
+  @media (max-width: 1023px) { .nv { grid-template-columns: minmax(0, 1fr); } .nv-side { position: static; } }
+  .nv-group { border-bottom: 1px solid var(--border); }
+  .nv-group:last-child { border-bottom: 0; }
+  .nv-row { display: grid; grid-template-columns: 20px 20px minmax(0, 1fr) auto auto; gap: var(--sp-2); align-items: center; min-height: 40px; padding: 0 var(--sp-2) 0 var(--sp-3); border-radius: 0; position: relative; cursor: pointer; transition: background-color var(--dur-fast); }
+  .nv-row:hover { background: var(--surface-hover); }
+  .nv-row[aria-selected="true"] { background: var(--surface-active); }
+  .nv-row[data-kind="page"] { padding-left: var(--sp-10); }
+  .nv-row[data-kind="group"] { font-weight: var(--fw-semibold); min-height: 44px; background: var(--surface); }
+  .nv-row[data-kind="group"]:hover { background: var(--surface-hover); } .nv-row[data-kind="group"][aria-selected="true"] { background: var(--surface-active); }
+  .nv-row[data-hidden="true"] .nv-label { color: var(--text-3); text-decoration: line-through; text-decoration-color: var(--border-strong); }
+  .nv-row[data-drop="above"]::before { content: ""; position: absolute; left: var(--sp-3); right: 0; top: -1px; height: 2px; background: var(--accent); z-index: 1; }
+  .nv-row[data-dragging] { opacity: 0.45; }
+  .nv-grip { color: var(--text-3); cursor: grab; display: grid; place-items: center; }
+  .nv-row .ds-icon { color: var(--text-3); }
+  .nv-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: inherit; }
+  .nv-file { font-family: var(--font-mono); font-size: 11px; color: var(--text-3); font-weight: var(--fw-regular); margin-left: var(--sp-2); }
+  .nv-tools { display: flex; gap: 0; }
+  .nv-tools .ds-btn { --h: 26px; width: 26px; }
+  .nv-row:not(:hover):not(:focus-within):not([aria-selected="true"]) .nv-tools .mv { opacity: 0; }
+  .nv-row .mv { transition: opacity var(--dur-fast); }
+  @media (hover: none) { .nv-row .nv-tools .mv { opacity: 1 !important; } }
+  .nv-new { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: var(--sp-3); align-items: center; padding: var(--sp-3) var(--sp-4); border-top: 1px dashed var(--border-strong); }
+  .nv-preview { padding: var(--sp-4); background: var(--bg); border-radius: 0 0 var(--r-lg) var(--r-lg); max-height: 420px; overflow-y: auto; }
+  .nv-preview .dx-nav-group + .dx-nav-group { margin-top: var(--sp-4); }
+  @media (max-width: 719px) { .nv-row { grid-template-columns: 20px minmax(0, 1fr) auto; } .nv-row .nv-grip { display: none; } .nv-row[data-kind="page"] { padding-left: var(--sp-6); } .nv-file, .nv-badges { display: none; } }
+</style>
+</head>
+<body data-page="navigation">
+<div class="app">
+  <aside class="app-side" id="side"></aside>
+  <div class="app-body">
+    <header class="app-top">
+      <button class="ds-btn ds-btn--ghost ds-btn--icon app-menu-btn" data-drawer-toggle aria-label="Open navigation"><svg data-icon="menu"></svg></button>
+      <nav class="ds-crumbs" aria-label="Breadcrumb"><span class="hide-mobile">Kestrel API</span><svg data-icon="chevron-right" class="hide-mobile"></svg><span aria-current="page">Navigation</span></nav>
+      <span class="ds-spacer"></span><div id="top-tools"></div>
+    </header>
+
+    <main class="app-main" id="main">
+      <div class="page">
+        <div class="page-head">
+          <div><h1>Navigation</h1><p>Your sidebar follows your folders. Change the order, a name or visibility here, and only those differences are written to <span class="ds-mono">nav.json</span>.</p></div>
+          <div class="page-actions">
+            <button class="ds-btn ds-btn--ghost" id="reset-nav"><svg data-icon="undo"></svg>Use folder order</button>
+            <button class="ds-btn ds-btn--primary" id="save-nav">Save navigation</button>
+          </div>
+        </div>
+
+        <div class="nv">
+          <section class="ds-panel ds-panel--flush" aria-labelledby="tree-h">
+            <div class="ds-panel-head"><h2 id="tree-h">Sidebar structure</h2><span class="ds-badge ds-num" id="over-count">0 overrides</span><span class="ds-spacer"></span><span class="t-small ds-muted hide-mobile">Drag to reorder, or select a row and press <span class="ds-kbd">Alt</span> <span class="ds-kbd">↑</span> <span class="ds-kbd">↓</span></span></div>
+            <div id="tree" role="list" aria-label="Sidebar structure"></div>
+            <div id="unplaced"></div>
+            <p class="ds-sr-only" id="live" aria-live="polite"></p>
+          </section>
+
+          <aside class="nv-side" aria-label="Details and preview">
+            <section class="ds-panel" id="inspector" aria-labelledby="insp-h">
+              <div class="ds-panel-head"><h2 id="insp-h">Selected item</h2></div>
+              <div class="ds-panel-body ds-stack" id="insp-body"></div>
+            </section>
+            <section class="ds-panel ds-panel--flush" aria-labelledby="pv-h">
+              <div class="ds-panel-head"><h2 id="pv-h">What readers see</h2></div>
+              <div class="nv-preview" id="preview"></div>
+            </section>
+          </aside>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="../icons/icons.js"></script>
+<script src="../js/app-shell.js"></script>
+<script src="../js/ds.js"></script>
+<script>
+  (function () {
+    "use strict";
+    var $ = function (s) { return document.querySelector(s); };
+    function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); }
+
+    /* What the folders say. "From folder" means the name and order come straight from the file system. */
+    function folderState() {
+      return [
+        { id: "g-start", label: "Get started", path: "getting-started/", pages: [
+          { id: "p-intro", label: "Introduction", file: "index.mdx" }, { id: "p-quick", label: "Quickstart", file: "quickstart.mdx" }, { id: "p-auth", label: "Authentication", file: "authentication.mdx" }] },
+        { id: "g-hooks", label: "Webhooks", path: "webhooks/", pages: [
+          { id: "p-over", label: "Overview", file: "overview.mdx" }, { id: "p-sig", label: "Verify signatures", file: "signatures.mdx" }, { id: "p-retry", label: "Retry failed deliveries", file: "retries.mdx" }, { id: "p-events", label: "Event types", file: "events.mdx" }, { id: "p-draft", label: "Replay events", file: "replay.mdx", hidden: true, draft: true }] },
+        { id: "g-ref", label: "Reference", path: "reference/", pages: [
+          { id: "p-end", label: "Endpoints", file: "endpoints.mdx" }, { id: "p-err", label: "Errors", file: "errors.mdx" }] }
+      ];
+    }
+    var base = folderState(), groups = folderState();
+    var newFiles = [{ id: "p-rate", label: "Rate limits", file: "rate-limits.mdx", group: "g-ref" }, { id: "p-idem", label: "Idempotency", file: "idempotency.mdx", group: "g-hooks" }];
+    var selected = { kind: "page", id: "p-sig" };
+
+    function find(id) {
+      for (var g = 0; g < groups.length; g++) {
+        if (groups[g].id === id) return { type: "group", g: g, item: groups[g] };
+        for (var p = 0; p < groups[g].pages.length; p++) if (groups[g].pages[p].id === id) return { type: "page", g: g, p: p, item: groups[g].pages[p] };
+      }
+    }
+    function baseOf(id) { var f = (function () { for (var g = 0; g < base.length; g++) { if (base[g].id === id) return base[g]; for (var p = 0; p < base[g].pages.length; p++) if (base[g].pages[p].id === id) return base[g].pages[p]; } })(); return f; }
+    function overrides(id) {
+      var it = find(id).item, b = baseOf(id), out = [];
+      if (b) { if (it.label !== b.label) out.push("Renamed"); if (!!it.hidden !== !!b.hidden) out.push(it.hidden ? "Hidden" : "Shown"); }
+      else out.push("Added");
+      return out;
+    }
+    function orderChanged() {
+      var sig = function (gs) { return gs.map(function (g) { return g.id + ":" + g.pages.map(function (p) { return p.id; }).join(","); }).join("|"); };
+      return sig(groups) !== sig(base);
+    }
+    function count() {
+      var n = 0; groups.forEach(function (g) { n += overrides(g.id).length; g.pages.forEach(function (p) { n += overrides(p.id).length; }); });
+      if (orderChanged()) n += 1;
+      return n;
+    }
+    function say(msg) { $("#live").textContent = msg; }
+
+    /* ---------- Render ---------- */
+    function render() {
+      var html = "";
+      groups.forEach(function (g) {
+        html += '<div class="nv-group" role="listitem">' + row(g, "group");
+        g.pages.forEach(function (p) { html += row(p, "page", g); });
+        html += "</div>";
+      });
+      $("#tree").innerHTML = html;
+      DS.icons($("#tree"));
+
+      var un = "";
+      newFiles.forEach(function (f) {
+        var gl = groups.filter(function (g) { return g.id === f.group; })[0].label;
+        un += '<div class="nv-new"><svg data-icon="file-text" class="ds-icon ds-faint"></svg><div class="ds-item-main"><div class="ds-item-title">' + esc(f.label) + ' <span class="nv-file">' + esc(f.file) + '</span></div><div class="ds-item-sub">New in your folders. It is not in the sidebar yet.</div></div><button class="ds-btn ds-btn--secondary ds-btn--sm" data-add="' + f.id + '">Add to ' + esc(gl) + "</button></div>";
+      });
+      $("#unplaced").innerHTML = un; DS.icons($("#unplaced"));
+
+      var n = count(); $("#over-count").textContent = n + (n === 1 ? " override" : " overrides");
+      $("#over-count").className = "ds-badge ds-num" + (n ? " ds-badge--accent" : "");
+      renderInspector(); renderPreview();
+    }
+    function row(it, kind, parent) {
+      var sel = selected.id === it.id, ov = overrides(it.id), badges = "";
+      ov.forEach(function (o) { badges += '<span class="ds-badge ' + (o === "Hidden" ? "" : "ds-badge--accent") + '">' + o + "</span> "; });
+      var siblings = kind === "group" ? groups : parent.pages, idx = siblings.indexOf(it);
+      return '<div class="nv-row" role="button" tabindex="0" draggable="true" data-id="' + it.id + '" data-kind="' + kind + '" data-hidden="' + !!it.hidden + '" aria-selected="' + sel + '" aria-label="' + esc(it.label) + (it.hidden ? ", hidden" : "") + ', position ' + (idx + 1) + " of " + siblings.length + '">' +
+        '<span class="nv-grip" aria-hidden="true"><svg data-icon="grip" class="ds-icon--sm"></svg></span>' +
+        '<svg data-icon="' + (kind === "group" ? "folder" : "file-text") + '"></svg>' +
+        '<span class="nv-label">' + esc(it.label) + (kind === "group" ? '<span class="nv-file">' + esc(it.path) + "</span>" : '<span class="nv-file">' + esc(it.file) + "</span>") + "</span>" +
+        '<span class="nv-badges ds-row" style="gap:4px">' + badges + "</span>" +
+        '<span class="nv-tools">' +
+        '<button class="ds-btn ds-btn--ghost ds-btn--icon mv" data-act="up" aria-label="Move ' + esc(it.label) + ' up" ' + (idx === 0 ? "disabled" : "") + '><svg data-icon="chevron-up" class="ds-icon--sm"></svg></button>' +
+        '<button class="ds-btn ds-btn--ghost ds-btn--icon mv" data-act="down" aria-label="Move ' + esc(it.label) + ' down" ' + (idx === siblings.length - 1 ? "disabled" : "") + '><svg data-icon="chevron-down" class="ds-icon--sm"></svg></button>' +
+        '<button class="ds-btn ds-btn--ghost ds-btn--icon" data-act="hide" aria-pressed="' + !!it.hidden + '" aria-label="' + (it.hidden ? "Show " : "Hide ") + esc(it.label) + ' in the sidebar"><svg data-icon="' + (it.hidden ? "eye" : "eye") + '" class="ds-icon--sm" style="' + (it.hidden ? "opacity:.4" : "") + '"></svg></button>' +
+        "</span></div>";
+    }
+    function renderInspector() {
+      var f = find(selected.id); if (!f) { selected = { kind: "page", id: groups[0].pages[0].id }; f = find(selected.id); }
+      var it = f.item, isGroup = f.type === "group", b = baseOf(it.id);
+      var opts = groups.map(function (g) { return '<option value="' + g.id + '"' + (g.id === groups[f.g].id ? " selected" : "") + ">" + esc(g.label) + "</option>"; }).join("");
+      $("#insp-body").innerHTML =
+        '<div class="ds-field"><label for="i-label">Name in the sidebar</label><input id="i-label" class="ds-input" value="' + esc(it.label) + '">' +
+        '<span class="ds-hint">' + (b && b.label === it.label ? "Taken from the page title." : "Differs from the page title, “" + esc(b ? b.label : it.label) + "”. <button class=\"ds-link\" id=\"i-revert\" style=\"font:inherit\">Use the page title</button>") + "</span></div>" +
+        '<div class="ds-field"><span class="t-label">' + (isGroup ? "Folder" : "File") + '</span><span class="ds-mono t-small">' + esc(isGroup ? it.path : groups[f.g].path + it.file) + "</span></div>" +
+        (isGroup ? "" : '<div class="ds-field"><label for="i-group">Group</label><select id="i-group" class="ds-select">' + opts + "</select></div>") +
+        '<label class="ds-switch"><input type="checkbox" role="switch" id="i-show" ' + (it.hidden ? "" : "checked") + ">Show in the sidebar</label>" +
+        (it.draft ? '<div class="ds-callout ds-callout--warning"><svg data-icon="alert"></svg><div><div>This page is a draft</div>Drafts are hidden from readers until you publish them.</div></div>' : "");
+      DS.icons($("#insp-body"));
+      $("#i-label").addEventListener("input", function (e) { it.label = e.target.value || " "; softRender(); });
+      var rv = $("#i-revert"); if (rv) rv.addEventListener("click", function () { it.label = b.label; render(); say("Name reset to the page title."); });
+      $("#i-show").addEventListener("change", function (e) { it.hidden = !e.target.checked; render(); });
+      var gsel = $("#i-group"); if (gsel) gsel.addEventListener("change", function (e) { var from = groups[f.g]; from.pages.splice(f.p, 1); groups.filter(function (g) { return g.id === e.target.value; })[0].pages.push(it); render(); say("Moved " + it.label + " to " + e.target.value); });
+    }
+    /* Typing in the name field refreshes the tree and preview without rebuilding the field the person is typing in. */
+    function softRender() {
+      var tree = $("#tree"), scroll = tree.scrollTop; var html = "";
+      groups.forEach(function (g) { html += '<div class="nv-group" role="listitem">' + row(g, "group"); g.pages.forEach(function (p) { html += row(p, "page", g); }); html += "</div>"; });
+      tree.innerHTML = html; DS.icons(tree); tree.scrollTop = scroll;
+      var n = count(); $("#over-count").textContent = n + (n === 1 ? " override" : " overrides"); $("#over-count").className = "ds-badge ds-num" + (n ? " ds-badge--accent" : "");
+      renderPreview();
+    }
+    function renderPreview() {
+      var html = "";
+      groups.forEach(function (g) {
+        var ps = g.pages.filter(function (p) { return !p.hidden; }); if (!ps.length) return;
+        html += '<div class="dx-nav-group"><h4>' + esc(g.label) + "</h4>" + ps.map(function (p) { return '<span class="dx-nav-link"' + (p.id === selected.id ? ' aria-current="page"' : "") + ">" + esc(p.label) + "</span>"; }).join("") + "</div>";
+      });
+      $("#preview").innerHTML = html;
+    }
+
+    /* ---------- Moving ---------- */
+    function move(id, dir) {
+      var f = find(id), arr = f.type === "group" ? groups : groups[f.g].pages, i = arr.indexOf(f.item), j = i + dir;
+      if (j < 0 || j >= arr.length) return;
+      arr.splice(i, 1); arr.splice(j, 0, f.item);
+      render(); say("Moved " + f.item.label + (dir < 0 ? " up" : " down") + ". Position " + (j + 1) + " of " + arr.length + ".");
+      var again = document.querySelector('.nv-row[data-id="' + id + '"] [data-act="' + (dir < 0 ? "up" : "down") + '"]') || document.querySelector('.nv-row[data-id="' + id + '"]'); if (again && !again.disabled) again.focus(); else document.querySelector('.nv-row[data-id="' + id + '"]').focus();
+    }
+
+    var tree = $("#tree"), dragId = null;
+    tree.addEventListener("click", function (e) {
+      var rowEl = e.target.closest(".nv-row"); if (!rowEl) return;
+      var id = rowEl.getAttribute("data-id"), btn = e.target.closest("[data-act]");
+      if (btn) {
+        var act = btn.getAttribute("data-act");
+        if (act === "up") move(id, -1); else if (act === "down") move(id, 1);
+        else { var it = find(id).item; it.hidden = !it.hidden; selected = { id: id }; render(); say(it.label + (it.hidden ? " hidden from the sidebar." : " shown in the sidebar.")); }
+        return;
+      }
+      selected = { id: id, kind: rowEl.getAttribute("data-kind") }; render();
+      var again = document.querySelector('.nv-row[data-id="' + id + '"]'); if (again) again.focus();
+    });
+    tree.addEventListener("keydown", function (e) {
+      var rowEl = e.target.closest(".nv-row"); if (!rowEl || e.target !== rowEl) return;
+      var id = rowEl.getAttribute("data-id");
+      if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) { e.preventDefault(); move(id, e.key === "ArrowUp" ? -1 : 1); }
+      else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); rowEl.click(); }
+      else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); var rows = [].slice.call(tree.querySelectorAll(".nv-row")), i = rows.indexOf(rowEl) + (e.key === "ArrowDown" ? 1 : -1); if (rows[i]) rows[i].focus(); }
+    });
+    tree.addEventListener("dragstart", function (e) { var r = e.target.closest(".nv-row"); if (!r) return; dragId = r.getAttribute("data-id"); r.setAttribute("data-dragging", ""); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", dragId); });
+    tree.addEventListener("dragend", function () { dragId = null; tree.querySelectorAll("[data-dragging],[data-drop]").forEach(function (r) { r.removeAttribute("data-dragging"); r.removeAttribute("data-drop"); }); });
+    tree.addEventListener("dragover", function (e) {
+      var r = e.target.closest(".nv-row"); if (!r || !dragId) return;
+      var d = find(dragId); if (!d || d.type !== find(r.getAttribute("data-id")).type) return;
+      e.preventDefault(); tree.querySelectorAll("[data-drop]").forEach(function (x) { x.removeAttribute("data-drop"); }); r.setAttribute("data-drop", "above");
+    });
+    tree.addEventListener("drop", function (e) {
+      var r = e.target.closest(".nv-row"); if (!r || !dragId) return; e.preventDefault();
+      var d = find(dragId), t = find(r.getAttribute("data-id")); if (d.type !== t.type || d.item === t.item) return;
+      var from = d.type === "group" ? groups : groups[d.g].pages; from.splice(from.indexOf(d.item), 1);
+      var to = t.type === "group" ? groups : groups[t.g].pages; to.splice(to.indexOf(t.item), 0, d.item);
+      render(); say("Moved " + d.item.label + ".");
+    });
+    $("#unplaced").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-add]"); if (!b) return;
+      var i = newFiles.map(function (f) { return f.id; }).indexOf(b.getAttribute("data-add")), f = newFiles.splice(i, 1)[0];
+      groups.filter(function (g) { return g.id === f.group; })[0].pages.push({ id: f.id, label: f.label, file: f.file });
+      selected = { id: f.id }; render(); say(f.label + " added to the sidebar.");
+    });
+    $("#reset-nav").addEventListener("click", function () {
+      var before = JSON.stringify(groups); groups = folderState(); newFiles = newFiles.length ? newFiles : []; render();
+      dsToast({ title: "Back to folder order", body: "Every override was cleared.", action: { label: "Undo", onClick: function () { groups = JSON.parse(before); render(); } } });
+    });
+    $("#save-nav").addEventListener("click", function () {
+      var n = count(); dsToast({ title: n ? "Saved " + n + (n === 1 ? " override" : " overrides") + " to nav.json" : "Nothing to save", body: n ? "Everything else still follows your folders." : "The sidebar already matches your folders.", tone: n ? "success" : "neutral" });
+    });
+    render();
+  })();
+</script>
+</body>
+</html>

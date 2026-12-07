@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Documentation editor</title>
+<meta name="description" content="Edit docs as blocks over plain MDX files in Git, with provenance shown beside every block. Sample data for a fictional project.">
+<script src="../js/theme-init.js"></script>
+<link rel="stylesheet" href="../css/ds.css">
+<style>
+  body { overflow: hidden; }
+  @media (max-width: 420px) { .insp-btn .lbl { display: none; } }
+  .insp-btn { display: none; }
+  @media (max-width: 1279px) { .insp-btn { display: inline-flex; } }
+  .doc-content { min-width: 0; font-size: var(--fs-base); line-height: var(--lh-prose); }
+  .doc-content .block { padding-block: 3px; }
+  .doc-content .block + .block { margin-top: var(--sp-1); }
+  .doc-content h2.block { font-size: var(--fs-xl); line-height: 1.25; letter-spacing: var(--tracking-heading); font-weight: var(--fw-semibold); margin-top: var(--sp-6); }
+  .doc-content [contenteditable]:focus-visible { outline: none; }
+  .doc-content .ds-callout, .doc-content .ds-code { margin: 0; }
+  .doc-meta { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); align-items: center; color: var(--text-3); font-size: var(--fs-xs); margin-bottom: var(--sp-6); }
+  .slash-hint { color: var(--text-3); font-size: var(--fs-sm); display: flex; align-items: center; gap: var(--sp-2); }
+  @media (max-width: 719px) { .block-mark .comment-pin { display: none; } }
+  .prov-card { display: grid; grid-template-columns: 20px 1fr; gap: var(--sp-2) var(--sp-3); align-items: start; }
+  .insp-field { display: grid; gap: 4px; } .insp-field label { font-size: var(--fs-xs); color: var(--text-2); font-weight: var(--fw-medium); }
+  .thread { display: grid; gap: var(--sp-2); font-size: var(--fs-sm); }
+  .thread .who { display: flex; align-items: center; gap: var(--sp-2); font-weight: var(--fw-medium); }
+  .tree-search { margin-bottom: var(--sp-2); }
+  .ed-pane--tree .ds-tree-row { min-height: 30px; }
+  .ed-pane--doc { position: relative; }
+  .save-state { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-xs); color: var(--text-3); }
+  @media (max-width: 719px) { .doc-content { font-size: 16px; } .save-state span:not(.ds-dot) { display: none; } }
+</style>
+</head>
+<body data-page="editor" data-inspector="closed">
+<div class="app">
+  <aside class="app-side" id="side"></aside>
+  <div class="app-body">
+    <header class="app-top">
+      <button class="ds-btn ds-btn--ghost ds-btn--icon app-menu-btn" data-drawer-toggle aria-label="Open navigation"><svg data-icon="menu"></svg></button>
+      <nav class="ds-crumbs hide-mobile" aria-label="Breadcrumb"><span>webhooks</span><svg data-icon="chevron-right"></svg><span aria-current="page">retries.mdx</span></nav>
+      <span class="save-state"><span class="ds-dot ds-dot--success"></span><span id="save-label">Saved to <span class="ds-mono">docs/retries</span></span></span>
+      <span class="ds-spacer"></span>
+      <button class="ds-btn ds-btn--ghost ds-btn--sm insp-btn" data-inspector-toggle aria-expanded="false" aria-controls="inspector" aria-label="Page details"><svg data-icon="sliders" class="ds-icon--sm"></svg><span class="lbl">Details</span></button>
+      <a class="ds-btn ds-btn--secondary ds-btn--sm hide-mobile" href="docs-site.html"><svg data-icon="eye" class="ds-icon--sm"></svg>Preview</a>
+      <button class="ds-btn ds-btn--primary ds-btn--sm" id="request-review">Request review</button>
+      <div id="top-tools"></div>
+    </header>
+
+    <main class="app-main app-main--flush" id="main">
+      <div class="ed" data-pane="doc">
+
+        <!-- Files -->
+        <aside class="ed-pane ed-pane--tree" aria-label="Pages">
+          <div class="ds-search tree-search"><svg data-icon="search"></svg><input class="ds-input" placeholder="Filter pages" aria-label="Filter pages"></div>
+          <ul class="ds-tree" data-no-toggle>
+            <li aria-expanded="true"><div class="ds-tree-row"><span class="chev"><svg data-icon="chevron-down" class="ds-icon--sm"></svg></span><svg data-icon="folder"></svg><span class="ds-tree-label">getting-started</span></div>
+              <ul>
+                <li><div class="ds-tree-row"><svg data-icon="file-text"></svg><span class="ds-tree-label">quickstart.mdx</span><span class="ds-pip ds-pip--edited" title="Edited by a person"></span></div></li>
+                <li><div class="ds-tree-row"><svg data-icon="file-text"></svg><span class="ds-tree-label">authentication.mdx</span><span class="ds-pip ds-pip--stale" title="Stale"></span></div></li>
+              </ul></li>
+            <li aria-expanded="true"><div class="ds-tree-row"><span class="chev"><svg data-icon="chevron-down" class="ds-icon--sm"></svg></span><svg data-icon="folder"></svg><span class="ds-tree-label">webhooks</span></div>
+              <ul>
+                <li><div class="ds-tree-row"><svg data-icon="file-text"></svg><span class="ds-tree-label">overview.mdx</span><span class="ds-pip ds-pip--verified" title="Verified by a person"></span></div></li>
+                <li><div class="ds-tree-row"><svg data-icon="file-text"></svg><span class="ds-tree-label">signatures.mdx</span><span class="ds-pip ds-pip--stale" title="Stale"></span></div></li>
+                <li><div class="ds-tree-row" aria-selected="true"><svg data-icon="file-text"></svg><span class="ds-tree-label">retries.mdx</span><span class="ds-pip ds-pip--ai" title="Drafted by an agent"></span></div></li>
+              </ul></li>
+            <li aria-expanded="false"><div class="ds-tree-row"><span class="chev"><svg data-icon="chevron-down" class="ds-icon--sm"></svg></span><svg data-icon="folder"></svg><span class="ds-tree-label">reference</span></div>
+              <ul><li><div class="ds-tree-row"><svg data-icon="file-text"></svg><span class="ds-tree-label">rate-limits.mdx</span><span class="ds-pip ds-pip--ai"></span></div></li></ul></li>
+          </ul>
+          <button class="ds-btn ds-btn--ghost ds-btn--sm" style="margin-top:var(--sp-3);width:100%;justify-content:flex-start" data-new-page><svg data-icon="plus" class="ds-icon--sm"></svg>New page</button>
+        </aside>
+
+        <!-- Document -->
+        <section class="ed-pane ed-pane--doc" aria-label="Document">
+          <div class="ed-toolbar" role="toolbar" aria-label="Formatting">
+            <button class="ds-btn ds-btn--ghost ds-btn--sm ds-btn--icon" aria-label="Undo" data-tip="Undo" data-tip-pos="bottom"><svg data-icon="undo"></svg></button>
+            <span class="sep"></span>
+            <button class="ds-btn ds-btn--ghost ds-btn--sm ds-btn--icon" aria-label="Heading" data-tip="Heading" data-tip-pos="bottom"><svg data-icon="heading"></svg></button>
+            <button class="ds-btn ds-btn--ghost ds-btn--sm ds-btn--icon" aria-label="Bold" data-tip="Bold" data-tip-pos="bottom"><svg data-icon="bold"></svg></button>
+            <button class="ds-btn ds-btn--ghost ds-btn--sm ds-btn--icon" aria-label="Italic" data-tip="Italic" data-tip-pos="bottom"><svg data-icon="italic"></svg></button>
+            <button class="ds-btn ds-btn--ghost ds-btn--sm ds-btn--icon" aria-label="Link" data-tip="Link" data-tip-pos="bottom"><svg data-icon="link"></svg></button>
+            <button class="ds-btn ds-btn--ghost ds-btn--sm ds-btn--icon" aria-label="Inline code" data-tip="Inline code" data-tip-pos="bottom"><svg data-icon="code"></svg></button>
+            <span class="sep"></span>
+            <div class="ds-menu-wrap">
+              <button class="ds-btn ds-btn--ghost ds-btn--sm" aria-haspopup="menu" aria-expanded="false"><svg data-icon="plus" class="ds-icon--sm"></svg>Insert<svg data-icon="chevron-down" class="ds-icon--sm"></svg></button>
+              <div class="ds-menu" role="menu" data-open="false">
+                <button class="ds-menu-item" role="menuitem"><svg data-icon="component"></svg>Callout</button>
+                <button class="ds-menu-item" role="menuitem"><svg data-icon="terminal"></svg>Code block</button>
+                <button class="ds-menu-item" role="menuitem"><svg data-icon="columns"></svg>Tabs</button>
+                <button class="ds-menu-item" role="menuitem"><svg data-icon="list"></svg>Parameter table</button>
+                <button class="ds-menu-item" role="menuitem"><svg data-icon="image"></svg>Image</button>
+              </div>
+            </div>
+            <span class="ds-spacer"></span>
+            <div class="ds-segmented" role="radiogroup" aria-label="Editor mode"><label><input type="radio" name="mode" checked><span>Visual</span></label><label><input type="radio" name="mode"><span>MDX</span></label></div>
+          </div>
+
+          <div class="doc-canvas">
+            <div class="doc-sheet">
+              <div class="doc-gutter" aria-hidden="true"></div>
+              <div class="doc-content" id="doc">
+                <h1 class="ds-sr-only">Retry failed deliveries, editing</h1>
+                <input class="doc-title" value="Retry failed deliveries" aria-label="Page title">
+                <div class="doc-meta">
+                  <span class="ds-badge ds-badge--accent">Needs review</span>
+                  <span>Branch <span class="ds-mono">docs/retries</span></span><span>Version v3.2</span><span>Draft started 12 min ago</span>
+                </div>
+
+                <div class="block" data-prov="ai" data-id="b1" tabindex="0" aria-label="Paragraph, drafted by an agent">
+                  <span class="block-mark"><span class="ds-pip ds-pip--ai" title="Drafted by an agent"></span><svg data-icon="grip" class="block-handle ds-icon--sm"></svg></span>
+                  <p contenteditable="true" spellcheck="true">When your endpoint fails to answer with a 2xx status, Kestrel tries the delivery again. It makes up to eight attempts over 24 hours and waits longer after each one.</p>
+                </div>
+
+                <div class="block" data-prov="verified" data-id="b2" tabindex="0" aria-label="Callout, verified by a person">
+                  <span class="block-mark"><span class="ds-pip ds-pip--verified" title="Verified by a person"></span><svg data-icon="grip" class="block-handle ds-icon--sm"></svg></span>
+                  <div class="ds-callout ds-callout--info"><svg data-icon="info"></svg><div><div>Added in v3.1</div><span contenteditable="true">Replay a single delivery from the dashboard without waiting for the next attempt.</span></div></div>
+                </div>
+
+                <h2 class="block" data-prov="ai" data-id="b3" tabindex="0" aria-label="Heading, drafted by an agent">
+                  <span class="block-mark" style="top:7px"><span class="ds-pip ds-pip--ai" title="Drafted by an agent"></span><svg data-icon="grip" class="block-handle ds-icon--sm"></svg></span>
+                  <span contenteditable="true">Choose a retry policy</span>
+                </h2>
+
+                <div class="block" data-prov="ai" data-id="b4" tabindex="0" aria-label="Paragraph, drafted by an agent">
+                  <span class="block-mark"><span class="comment-pin" title="1 comment">1</span><span class="ds-pip ds-pip--ai" title="Drafted by an agent"></span></span>
+                  <p contenteditable="true">Set <code class="ds-inline-code">retry_limit</code> on an endpoint to change how many attempts Kestrel makes. The default is 8 and the highest value is 12.</p>
+                </div>
+
+                <div class="block" data-prov="stale" data-id="b5" tabindex="0" aria-label="Code block, stale">
+                  <span class="block-mark"><span class="ds-pip ds-pip--stale" title="Stale: the code it describes changed"></span><svg data-icon="grip" class="block-handle ds-icon--sm"></svg></span>
+                  <div class="ds-code">
+                    <div class="ds-code-head"><span class="ds-code-title">PATCH /v2/endpoints/{id}</span></div>
+                    <pre><span class="ln">{</span><span class="ln" data-diff="-">  <span class="p">"max_attempts"</span>: <span class="n">8</span></span><span class="ln" data-diff="+">  <span class="p">"retry_limit"</span>: <span class="n">8</span></span><span class="ln">}</span></pre>
+                  </div>
+                </div>
+
+                <div class="block" data-prov="ai" data-id="b6" tabindex="0" aria-label="Empty paragraph">
+                  <span class="block-mark"><svg data-icon="grip" class="block-handle ds-icon--sm"></svg></span>
+                  <p class="slash-hint">Type <span class="ds-kbd">/</span> to add a block, or ask the agent to continue.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="ed-status"><span>MDX valid</span><span class="ds-num">186 words</span><span class="ds-num">1 min read</span><span>Last commit <span class="ds-mono">9c41e7a</span></span><span class="ds-spacer"></span><span><span class="ds-pip ds-pip--ai"></span> 3 agent blocks need review</span></div>
+        </section>
+
+        <!-- Inspector -->
+        <aside class="ed-pane ed-pane--inspector" id="inspector" aria-label="Details">
+          <div class="insp-section" id="insp-block">
+            <h3>Selected block</h3>
+            <div class="prov-card">
+              <span class="ds-pip ds-pip--ai" id="ib-pip" style="margin-top:2px"></span>
+              <div><div id="ib-title" style="font-weight:var(--fw-medium)">Drafted by an agent</div><div class="t-small ds-muted" id="ib-sub">Written by the docs agent from PR #471. A person has not read it yet.</div></div>
+            </div>
+            <div class="ds-row" id="ib-actions">
+              <button class="ds-btn ds-btn--primary ds-btn--sm" id="ib-verify"><svg data-icon="check" class="ds-icon--sm"></svg>Mark as verified</button>
+              <button class="ds-btn ds-btn--ghost ds-btn--sm" id="ib-source">View source</button>
+            </div>
+          </div>
+          <div class="insp-section">
+            <h3>Page</h3>
+            <div class="insp-field"><label for="i-slug">Address</label><input id="i-slug" class="ds-input ds-input--mono" value="/webhooks/retries"></div>
+            <div class="insp-field"><label for="i-desc">Search description</label><textarea id="i-desc" class="ds-textarea" style="min-height:64px">How Kestrel retries a failed webhook delivery and how to change the policy.</textarea><span class="ds-hint">Shown under the title in search results.</span></div>
+            <label class="ds-switch"><input type="checkbox" role="switch" checked>Show in sidebar</label>
+          </div>
+          <div class="insp-section">
+            <h3>Review</h3>
+            <div class="thread">
+              <div class="who"><span class="ds-avatar">JO</span>Jon<span class="t-meta">8 min ago</span></div>
+              <div>Is 12 the real ceiling? The config file says 10.</div>
+              <button class="ds-btn ds-btn--secondary ds-btn--sm" style="justify-self:start">Reply</button>
+            </div>
+          </div>
+          <div class="insp-section" style="border-bottom:0">
+            <h3>Source</h3>
+            <dl class="ds-kv"><dt>File</dt><dd class="ds-mono">webhooks/retries.mdx</dd><dt>Branch</dt><dd class="ds-mono">docs/retries</dd><dt>Changed</dt><dd>1 file, 24 lines</dd></dl>
+          </div>
+        </aside>
+      </div>
+
+      <nav class="pane-tabs" aria-label="Editor panes">
+        <button data-pane="tree" aria-selected="false"><svg data-icon="folder"></svg>Pages</button>
+        <button data-pane="doc" aria-selected="true"><svg data-icon="file-text"></svg>Document</button>
+      </nav>
+    </main>
+  </div>
+</div>
+
+<script src="../icons/icons.js"></script>
+<script src="../js/app-shell.js"></script>
+<script src="../js/ds.js"></script>
+<script>
+  (function () {
+    /* Each block remembers who last touched it. Editing an agent draft by hand moves it to "edited"; only the
+       explicit button moves it to "verified". Nothing here is automatic trust. */
+    var STATES = {
+      ai: { pip: "ai", title: "Drafted by an agent", sub: "Written by the docs agent from PR #471. A person has not read it yet." },
+      edited: { pip: "edited", title: "Edited by a person", sub: "You changed the agent’s draft. Check it against the source, then verify it." },
+      verified: { pip: "verified", title: "Verified by a person", sub: "Maya checked this against the source 2 days ago." },
+      stale: { pip: "stale", title: "Stale", sub: "The code this block describes changed in #482. Update it, then verify it again." }
+    };
+    var doc = document.getElementById("doc"), selected = null;
+    var ibPip = document.getElementById("ib-pip"), ibTitle = document.getElementById("ib-title"), ibSub = document.getElementById("ib-sub"), verify = document.getElementById("ib-verify");
+    var status = document.querySelector(".ed-status span:last-child");
+
+    function setState(block, key) {
+      block.setAttribute("data-prov", key);
+      var pip = block.querySelector(".block-mark .ds-pip");
+      if (pip) { pip.className = "ds-pip ds-pip--" + STATES[key].pip; pip.title = STATES[key].title; }
+      countAgent();
+      if (block === selected) show(block);
+    }
+    function show(block) {
+      var key = block.getAttribute("data-prov"), s = STATES[key];
+      ibPip.className = "ds-pip ds-pip--" + s.pip; ibTitle.textContent = s.title; ibSub.textContent = s.sub;
+      verify.disabled = key === "verified";
+      verify.lastChild.textContent = key === "verified" ? "Verified" : "Mark as verified";
+    }
+    function select(block) {
+      if (selected) selected.removeAttribute("data-selected");
+      selected = block; block.setAttribute("data-selected", ""); show(block);
+    }
+    function countAgent() {
+      var n = doc.querySelectorAll('.block[data-prov="ai"]:not([data-id="b6"])').length;
+      status.innerHTML = '<span class="ds-pip ds-pip--ai"></span> ' + n + " agent block" + (n === 1 ? "" : "s") + " need" + (n === 1 ? "s" : "") + " review";
+    }
+
+    doc.addEventListener("focusin", function (e) { var b = e.target.closest(".block"); if (b) select(b); });
+    doc.addEventListener("click", function (e) { var b = e.target.closest(".block"); if (b) select(b); });
+    doc.addEventListener("input", function (e) {
+      var b = e.target.closest(".block"); if (!b) return;
+      if (b.getAttribute("data-prov") === "ai") setState(b, "edited");
+      var label = document.getElementById("save-label"); label.textContent = "Saving…";
+      clearTimeout(window._sv); window._sv = setTimeout(function () { label.innerHTML = 'Saved to <span class="ds-mono">docs/retries</span>'; }, 700);
+    });
+    verify.addEventListener("click", function () { if (selected) { setState(selected, "verified"); dsToast({ title: "Block verified", body: "Recorded as checked by you.", tone: "success" }); } });
+    document.getElementById("ib-source").addEventListener("click", function () { dsToast({ title: "Source: PR #471", body: "src/webhooks/retry.ts, lines 18 to 52" }); });
+    document.getElementById("request-review").addEventListener("click", function () {
+      var n = doc.querySelectorAll('.block[data-prov="ai"]:not([data-id="b6"]), .block[data-prov="stale"]').length;
+      if (n) dsToast({ title: n + " blocks still need a person", body: "Verify or edit them, then request a review.", tone: "danger" });
+      else dsToast({ title: "Review requested", body: "Jon and Maya will be notified.", tone: "success" });
+    });
+    document.querySelector("[data-new-page]").addEventListener("click", function () { dsToast({ title: "New page", body: "Pick a folder first. Pages are files in your repository." }); });
+    select(doc.querySelector('[data-id="b1"]'));
+  })();
+</script>
+</body>
+</html>

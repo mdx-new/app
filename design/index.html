@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MDX.new design system</title>
+<meta name="description" content="Start here: the foundations, the component gallery and the nine interfaces of the MDX.new design system.">
+<script src="js/theme-init.js"></script>
+<link rel="stylesheet" href="css/ds.css">
+<style>
+  .hub { max-width: 1280px; margin-inline: auto; padding: var(--sp-6) var(--sp-8) var(--sp-24); }
+  .hub-top { display: flex; align-items: center; gap: var(--sp-3); height: 48px; margin-bottom: var(--sp-12); }
+  .hub-head { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--sp-10); align-items: end; margin-bottom: var(--sp-12); }
+  .hub-head p { color: var(--text-2); font-size: var(--fs-lg); line-height: 1.55; max-width: 52ch; text-wrap: pretty; }
+  .hub-links { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-5); }
+  .hub h2 { font-size: var(--fs-xl); letter-spacing: var(--tracking-heading); margin: 0 0 var(--sp-1); }
+  .hub-sub { color: var(--text-2); margin-bottom: var(--sp-5); }
+  .shots { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--sp-6) var(--sp-5); }
+  .shot { grid-column: span 2; display: grid; gap: var(--sp-3); align-content: start; }
+  .shot:nth-child(1), .shot:nth-child(2), .shot:nth-child(n+6) { grid-column: span 3; }
+  .shot-img { display: block; border: 1px solid var(--border-strong); border-radius: var(--r-lg); overflow: hidden; background: var(--bg-inset); aspect-ratio: 16 / 10; transition: border-color var(--dur-fast), transform var(--dur-base) var(--ease-out); }
+  .shot-img img { width: 100%; height: 100%; object-fit: cover; object-position: top left; }
+  .shot:hover .shot-img { border-color: var(--text-3); transform: translateY(-2px); }
+  .shot h3 { font-size: var(--fs-md); font-weight: var(--fw-semibold); display: flex; align-items: center; gap: var(--sp-2); }
+  .shot p { color: var(--text-2); font-size: var(--fs-sm); line-height: 1.5; }
+  .th-dark { display: none; }
+  :root[data-theme="dark"] .th-light { display: none; } :root[data-theme="dark"] .th-dark { display: block; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .th-light { display: none; } :root:not([data-theme="light"]) .th-dark { display: block; } }
+  .principles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-8); margin-top: var(--sp-16); padding-top: var(--sp-8); border-top: 1px solid var(--border); }
+  .principles h3 { font-size: var(--fs-md); margin-bottom: var(--sp-2); } .principles p { color: var(--text-2); font-size: var(--fs-sm); line-height: 1.6; }
+  .hub-foot { margin-top: var(--sp-16); padding-top: var(--sp-5); border-top: 1px solid var(--border); font-size: var(--fs-xs); color: var(--text-3); display: flex; flex-wrap: wrap; gap: var(--sp-4); }
+  @media (max-width: 1023px) { .hub-head { grid-template-columns: minmax(0, 1fr); gap: var(--sp-5); } .shots { grid-template-columns: repeat(2, minmax(0, 1fr)); } .shot, .shot:nth-child(1), .shot:nth-child(2), .shot:nth-child(n+6) { grid-column: span 1; } .principles { grid-template-columns: minmax(0, 1fr); gap: var(--sp-5); } }
+  @media (max-width: 599px) { .hub { padding: var(--sp-4) var(--sp-4) var(--sp-16); } .shots { grid-template-columns: minmax(0, 1fr); } .hub-top { margin-bottom: var(--sp-8); } }
+</style>
+</head>
+<body>
+<div class="hub">
+  <header class="hub-top">
+    <span class="brand" style="padding:0"><span class="brand-mark"><svg data-icon="file-text"></svg></span><span>MDX.new</span></span>
+    <span class="ds-spacer"></span>
+    <button class="ds-btn ds-btn--ghost ds-btn--sm ds-btn--icon" data-theme-toggle aria-label="Switch theme"><svg data-icon="moon"></svg></button>
+  </header>
+
+  <section class="hub-head">
+    <h1 class="t-display">The proofreader’s desk, built for docs.</h1>
+    <div>
+      <p>One token file, one stylesheet set and nine interfaces. Warm paper tones, a single red pen for the thing that needs a person, and a margin that shows who wrote every block.</p>
+      <div class="hub-links">
+        <a class="ds-btn ds-btn--primary" href="system.html">Foundations and components</a>
+        <a class="ds-btn ds-btn--secondary" href="README.md">Read the documentation</a>
+      </div>
+    </div>
+  </section>
+
+  <h2>Interfaces</h2>
+  <p class="hub-sub">Every screen is live HTML with real interactions, a light and a dark theme, and layouts from 320px to 2560px. The data is a fictional project called Kestrel.</p>
+  <div class="shots" id="shots"></div>
+
+  <section class="principles" aria-label="Principles">
+    <div><h3>Provenance is the signature</h3><p>A dashed ring is an agent’s draft, a half ring is a person’s edit, a solid ring with a check is verified, a warning ring is stale. The shape carries the meaning, so colour is never the only signal.</p></div>
+    <div><h3>Quiet chrome, loud content</h3><p>Panels are borders, not shadows. Ink fills primary buttons. Vermilion appears only where a person must act, so when you see it, it matters.</p></div>
+    <div><h3>Nothing is trapped</h3><p>Plain CSS and a tiny script, no framework. Tokens come from one JSON file and also build a Tailwind preset, so the system works anywhere.</p></div>
+  </section>
+
+  <footer class="hub-foot"><span>Geist and Geist Mono, SIL Open Font License</span><span>Sample data only. Kestrel is not a real company.</span><span>Colour pairs verified at 4.5:1 or better in both themes</span></footer>
+</div>
+
+<script src="icons/icons.js"></script>
+<script src="js/ds.js"></script>
+<script>
+  var SCREENS = [
+    ["dashboard", "Dashboard", "What needs a person, how readers use the docs, and what is live.", "screens/dashboard.html"],
+    ["editor", "Documentation editor", "Blocks over plain MDX, with a proof margin showing who wrote each one.", "screens/editor.html"],
+    ["docs-site", "Documentation website", "The published reading experience, with marginalia and an assistant that cites sources.", "screens/docs-site.html"],
+    ["theme-customizer", "Theme customization", "Change colour, type and shape. Contrast is corrected for you.", "screens/theme-customizer.html"],
+    ["navigation-editor", "Navigation editor", "A sidebar that follows your folders, with only the differences saved.", "screens/navigation-editor.html"],
+    ["agent-workspace", "Agent workspace", "Ask, review sources, and accept or reject each proposed change.", "screens/agent-workspace.html"],
+    ["search", "Search", "Highlighted results, filters, and an answer that can say it does not know.", "screens/search.html"],
+    ["settings", "Settings", "Project, domain, access, model key, agent permissions and members.", "screens/settings.html"],
+    ["publishing", "Publishing", "Checks, what goes live, and a release you can restore.", "screens/publishing.html"]
+  ];
+  document.getElementById("shots").innerHTML = SCREENS.map(function (s) {
+    return '<a class="shot" href="' + s[3] + '"><span class="shot-img"><img class="th-light" loading="lazy" src="screenshots/thumb-' + s[0] + '-light-1440.png" alt="' + s[1] + ' screen in the light theme"><img class="th-dark" loading="lazy" src="screenshots/thumb-' + s[0] + '-dark-1440.png" alt="' + s[1] + ' screen in the dark theme"></span><div><h3>' + s[1] + '<svg data-icon="arrow-up-right" class="ds-icon--sm ds-faint"></svg></h3><p>' + s[2] + "</p></div></a>";
+  }).join("");
+  DS.icons(document);
+</script>
+</body>
+</html>

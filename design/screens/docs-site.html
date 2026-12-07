@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Documentation website</title>
+<meta name="description" content="A published documentation page: reading layout, navigation, table of contents, code, marginalia and a docs assistant that cites its sources. Sample content for a fictional API.">
+<script src="../js/theme-init.js"></script>
+<link rel="stylesheet" href="../css/ds.css">
+<style>
+  .dx-brand { display: flex; align-items: center; gap: var(--sp-2); font-weight: var(--fw-semibold); font-size: var(--fs-md); }
+  .kestrel-mark { width: 22px; height: 22px; border-radius: 6px; background: var(--ink); color: var(--on-ink); display: grid; place-items: center; font-size: 12px; font-weight: 700; }
+  .dx-top .ds-spacer { flex: 1; }
+  .dx-search-btn { min-width: 220px; justify-content: space-between; color: var(--text-3); font-weight: var(--fw-regular); }
+  .dx-search-btn .l { display: inline-flex; gap: var(--sp-2); align-items: center; }
+  @media (max-width: 1023px) { .dx-search-btn { min-width: 0; } }
+  .dx-crumbs { margin-bottom: var(--sp-4); }
+  .dx-meta .ds-pip { vertical-align: -3px; }
+  .dx-actions { display: flex; gap: var(--sp-2); margin-left: auto; }
+  @media (max-width: 719px) { .dx-actions { margin-left: 0; } }
+  .steps { counter-reset: step; list-style: none; padding: 0 !important; display: grid; gap: var(--sp-4); }
+  .steps > li { counter-increment: step; display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: var(--sp-3); }
+  .steps > li::before { content: counter(step); width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--border-strong); display: grid; place-items: center; font-size: var(--fs-xs); font-weight: var(--fw-medium); color: var(--text-2); font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .steps > li > * { grid-column: 2; } .steps > li > :first-child { grid-column: 2; }
+  .ask-answer { display: grid; gap: var(--sp-3); font-size: var(--fs-md); line-height: 1.6; }
+  .cite { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; border-radius: var(--r-xs); background: var(--surface-active); color: var(--text-2); font-size: 11px; font-weight: var(--fw-medium); vertical-align: 1px; }
+  .cite:hover { background: var(--accent-subtle); color: var(--accent); }
+  .sources { display: grid; gap: var(--sp-1); }
+  .sources a { display: flex; gap: var(--sp-2); align-items: center; padding: 6px var(--sp-2); border-radius: var(--r-sm); font-size: var(--fs-sm); } .sources a:hover { background: var(--surface-hover); }
+  .ask-form { display: flex; gap: var(--sp-2); padding: var(--sp-3) var(--sp-5) var(--sp-4); border-top: 1px solid var(--border); }
+  .ask-body { padding: var(--sp-4) var(--sp-5); max-height: min(60vh, 460px); overflow-y: auto; display: grid; gap: var(--sp-4); }
+  .ask-q { justify-self: end; max-width: 85%; background: var(--surface-active); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-lg) var(--r-lg) var(--r-xs) var(--r-lg); font-size: var(--fs-md); }
+  .dx-toc-inline { margin: 0 0 var(--sp-6); }
+  .dx-toc-inline summary { cursor: pointer; font-size: var(--fs-sm); font-weight: var(--fw-medium); padding: var(--sp-2) 0; }
+</style>
+</head>
+<body data-drawer="closed">
+<div class="dx">
+  <header class="dx-top">
+    <div class="dx-top-in">
+      <button class="ds-btn ds-btn--ghost ds-btn--icon dx-menu-btn" data-drawer-toggle aria-label="Open navigation"><svg data-icon="menu"></svg></button>
+      <a class="dx-brand" href="docs-site.html"><span class="kestrel-mark">K</span>Kestrel</a>
+      <div class="ds-menu-wrap">
+        <button class="ds-btn ds-btn--ghost ds-btn--sm" aria-haspopup="menu" aria-expanded="false">v3.2<svg data-icon="chevron-down" class="ds-icon--sm"></svg></button>
+        <div class="ds-menu" role="menu" data-open="false">
+          <div class="ds-menu-label">Version</div>
+          <button class="ds-menu-item" role="menuitemradio" aria-checked="true">v3.2 <span class="ds-badge ds-badge--info" style="margin-left:6px">Latest</span></button>
+          <button class="ds-menu-item" role="menuitemradio" aria-checked="false">v3.1</button>
+          <button class="ds-menu-item" role="menuitemradio" aria-checked="false">v2.x <span class="t-meta" style="margin-left:6px">Security fixes only</span></button>
+        </div>
+      </div>
+      <nav class="dx-links" aria-label="Sections"><a href="#" aria-current="page">Guides</a><a href="#">API reference</a><a href="#">Changelog</a></nav>
+      <span class="ds-spacer"></span>
+      <button class="ds-btn ds-btn--secondary ds-btn--sm dx-search-btn" data-dialog-open="cmd" aria-label="Search docs"><span class="l"><svg data-icon="search" class="ds-icon--sm"></svg><span class="dx-search-label">Search docs</span></span><span class="ds-kbd">⌘K</span></button>
+      <button class="ds-btn ds-btn--secondary ds-btn--sm" data-dialog-open="ask" aria-label="Ask the docs"><svg data-icon="message" class="ds-icon--sm"></svg><span class="dx-search-label">Ask</span></button>
+      <button class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm" data-theme-toggle aria-label="Switch theme"><svg data-icon="moon"></svg></button>
+    </div>
+  </header>
+  <div class="app-scrim" data-drawer-toggle style="z-index:calc(var(--z-drawer) - 1)"></div>
+
+  <div class="dx-grid">
+    <nav class="dx-side" aria-label="Documentation">
+      <div class="dx-nav-group"><h4>Get started</h4>
+        <a class="dx-nav-link" href="#">Introduction</a><a class="dx-nav-link" href="#">Quickstart</a><a class="dx-nav-link" href="#">Authentication</a></div>
+      <div class="dx-nav-group"><h4>Webhooks</h4>
+        <a class="dx-nav-link" href="#">Overview</a><a class="dx-nav-link" href="#" aria-current="page">Verify signatures</a><a class="dx-nav-link" href="#">Retry failed deliveries</a><a class="dx-nav-link" href="#">Replay events</a><a class="dx-nav-link" href="#">Event types</a></div>
+      <div class="dx-nav-group"><h4>Reference</h4>
+        <a class="dx-nav-link" href="#">Endpoints</a><a class="dx-nav-link" href="#">Errors</a><a class="dx-nav-link" href="#">Rate limits</a></div>
+      <div class="dx-nav-group"><h4>For agents</h4>
+        <a class="dx-nav-link" href="#"><svg data-icon="terminal" class="ds-icon--sm"></svg>Docs MCP server</a><a class="dx-nav-link" href="#"><svg data-icon="file-text" class="ds-icon--sm"></svg>llms.txt</a></div>
+    </nav>
+
+    <main class="dx-main" id="main">
+      <nav class="ds-crumbs dx-crumbs" aria-label="Breadcrumb"><a href="#">Webhooks</a><svg data-icon="chevron-right"></svg><span aria-current="page">Verify signatures</span></nav>
+      <div class="dx-meta">
+        <span class="ds-row" style="gap:6px" title="A person checked this page against the source"><span class="ds-pip ds-pip--verified"></span>Verified by Maya Reyes, Dec 3</span>
+        <span>Reading time 3 min</span>
+        <span class="dx-actions">
+          <button class="ds-btn ds-btn--ghost ds-btn--sm" data-copy="# Verify webhook signatures&#10;&#10;Kestrel signs every delivery with an HMAC..." data-copy-label="Page copied as Markdown"><svg data-icon="copy" class="ds-icon--sm"></svg>Copy as Markdown</button>
+          <a class="ds-btn ds-btn--ghost ds-btn--sm" href="#"><svg data-icon="pencil" class="ds-icon--sm"></svg>Edit this page</a>
+        </span>
+      </div>
+
+      <details class="dx-toc-inline"><summary>On this page</summary><nav aria-label="On this page" class="ds-stack" style="gap:6px;padding-top:6px"><a class="ds-link" href="#compute">Compute the signature</a><a class="ds-link" href="#compare">Compare safely</a><a class="ds-link" href="#headers">Headers</a></nav></details>
+
+      <article class="dx-article">
+        <div class="ds-prose">
+          <h1>Verify webhook signatures</h1>
+          <p class="lede">Kestrel signs every delivery so you can confirm it came from us and was not changed on the way. Check the signature before you trust the payload.</p>
+          <div class="ds-callout ds-callout--warning"><svg data-icon="alert"></svg><div><div>Use the raw request body</div>Parsing the JSON first and signing it again produces a different string. Read the body as bytes, then verify.</div></div>
+        </div>
+        <div class="ds-prose">
+          <h2 id="compute" style="margin-top:0">Compute the signature<a class="anchor" href="#compute" aria-label="Link to this section">#</a></h2>
+          <p>Each delivery carries a <code>Kestrel-Signature</code> header with a timestamp and one or more signatures. Build the signed string from the timestamp, a period and the raw body, then hash it with your endpoint’s secret.</p>
+          <ol class="steps">
+            <li><div>Split the header on commas to get <code>t</code> (the timestamp) and <code>v1</code> (the signature).</div></li>
+            <li><div>Join the timestamp, a period and the raw body into one string.</div></li>
+            <li><div>Compute an HMAC-SHA256 of that string with your signing secret and encode it as hex.</div></li>
+          </ol>
+        </div>
+        <aside class="ds-margin-note"><svg data-icon="tag" class="ds-icon--sm" style="margin-top:2px"></svg><span><strong>Added in v3.1.</strong> Earlier versions sign with SHA-1 and a header named <code class="ds-inline-code">X-Kestrel-Sig</code>.</span></aside>
+
+        <div class="ds-prose">
+          <div class="ds-code ds-code--numbered">
+            <div class="ds-code-head" role="tablist" aria-label="Language">
+              <button class="ds-tab" role="tab" id="tn" aria-controls="cn" aria-selected="true">Node</button>
+              <button class="ds-tab" role="tab" id="tp" aria-controls="cp" aria-selected="false">Python</button>
+              <button class="ds-btn ds-btn--ghost ds-btn--sm ds-btn--icon ds-code-copy" data-copy-target="#cn" aria-label="Copy code"><svg data-icon="copy"></svg></button>
+            </div>
+            <pre id="cn" role="tabpanel" aria-labelledby="tn"><span class="ln"><span class="k">import</span> { createHmac, timingSafeEqual } <span class="k">from</span> <span class="s">"node:crypto"</span>;</span><span class="ln"> </span><span class="ln"><span class="k">export function</span> <span class="f">verify</span>(rawBody, header, secret) {</span><span class="ln">  <span class="k">const</span> { t, v1 } = <span class="f">parse</span>(header);</span><span class="ln" data-hl>  <span class="k">const</span> expected = <span class="f">createHmac</span>(<span class="s">"sha256"</span>, secret).<span class="f">update</span>(<span class="s">`${t}.${rawBody}`</span>).<span class="f">digest</span>(<span class="s">"hex"</span>);</span><span class="ln">  <span class="k">return</span> <span class="f">timingSafeEqual</span>(Buffer.<span class="f">from</span>(expected), Buffer.<span class="f">from</span>(v1));</span><span class="ln">}</span></pre>
+            <pre id="cp" role="tabpanel" aria-labelledby="tp" hidden><span class="ln"><span class="k">import</span> hmac, hashlib</span><span class="ln"> </span><span class="ln"><span class="k">def</span> <span class="f">verify</span>(raw_body, header, secret):</span><span class="ln">    t, v1 = <span class="f">parse</span>(header)</span><span class="ln" data-hl>    expected = hmac.<span class="f">new</span>(secret, <span class="s">f"{t}.{raw_body}"</span>.<span class="f">encode</span>(), hashlib.sha256).<span class="f">hexdigest</span>()</span><span class="ln">    <span class="k">return</span> hmac.<span class="f">compare_digest</span>(expected, v1)</span></pre>
+          </div>
+          <h2 id="compare">Compare safely<a class="anchor" href="#compare" aria-label="Link to this section">#</a></h2>
+          <p>Compare signatures in constant time, as the examples do. A plain string comparison can leak how many characters matched. Then reject any delivery whose timestamp is more than five minutes old.</p>
+          <div class="ds-callout ds-callout--tip"><svg data-icon="check-circle"></svg><div><div>Test it before you ship</div>Send a test event from the dashboard. It is signed with your real secret, so a passing check here means production will pass too.</div></div>
+        </div>
+        <aside class="ds-margin-note"><svg data-icon="clock" class="ds-icon--sm" style="margin-top:2px"></svg><span><strong>Five minutes</strong> is the default tolerance. You can change it per endpoint.</span></aside>
+
+        <div class="ds-prose">
+          <h2 id="headers">Headers<a class="anchor" href="#headers" aria-label="Link to this section">#</a></h2>
+          <div class="ds-table-wrap"><table class="ds-table ds-table--params">
+            <thead><tr><th>Header</th><th>Example</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td>Kestrel-Signature</td><td><code class="ds-inline-code">t=1733400000,v1=5257…</code></td><td>Timestamp and signature.</td></tr>
+              <tr><td>Kestrel-Event</td><td><code class="ds-inline-code">invoice.paid</code></td><td>The event type.</td></tr>
+              <tr><td>Kestrel-Delivery</td><td><code class="ds-inline-code">dlv_8Hk2</code></td><td>Unique per attempt. Use it to detect duplicates.</td></tr>
+            </tbody></table></div>
+        </div>
+      </article>
+
+      <div class="dx-feedback" id="fb">
+        <span>Was this page helpful?</span>
+        <button class="ds-btn ds-btn--secondary ds-btn--sm" data-vote="yes"><svg data-icon="check" class="ds-icon--sm"></svg>Helpful</button>
+        <button class="ds-btn ds-btn--secondary ds-btn--sm" data-vote="no"><svg data-icon="x" class="ds-icon--sm"></svg>Not helpful</button>
+        <span class="ds-spacer"></span><span class="t-small ds-faint">Updated Dec 3, 2026</span>
+      </div>
+      <nav class="dx-pager" aria-label="Pagination">
+        <a href="#"><span class="t-small ds-muted">Previous</span><b>Overview</b></a>
+        <a href="#"><span class="t-small ds-muted">Next</span><b>Retry failed deliveries</b></a>
+      </nav>
+    </main>
+
+    <aside class="dx-toc" aria-label="On this page">
+      <h3>On this page</h3>
+      <a href="#compute" aria-current="true">Compute the signature</a>
+      <a href="#compare">Compare safely</a>
+      <a href="#headers">Headers</a>
+    </aside>
+  </div>
+</div>
+
+<!-- Search palette -->
+<dialog class="ds-dialog ds-cmd" id="cmd" aria-label="Search the docs">
+  <div class="ds-cmd-input"><svg data-icon="search"></svg><input type="text" placeholder="Search the docs" aria-label="Search the docs" autocomplete="off"><span class="ds-kbd">Esc</span></div>
+  <div class="ds-cmd-list" role="listbox">
+    <div class="ds-cmd-group">Webhooks</div>
+    <a class="ds-cmd-item" href="#compute" aria-selected="true"><svg data-icon="hash"></svg><span>Verify signatures: Compute the signature</span></a>
+    <a class="ds-cmd-item" href="#compare"><svg data-icon="hash"></svg><span>Verify signatures: Compare safely</span></a>
+    <a class="ds-cmd-item" href="#"><svg data-icon="file-text"></svg><span>Retry failed deliveries</span></a>
+    <a class="ds-cmd-item" href="#"><svg data-icon="file-text"></svg><span>Replay events</span></a>
+    <div class="ds-cmd-group">Reference</div>
+    <a class="ds-cmd-item" href="#"><svg data-icon="file-text"></svg><span>Rate limits</span></a>
+    <a class="ds-cmd-item" href="#"><svg data-icon="file-text"></svg><span>Errors</span></a>
+    <a class="ds-cmd-item" href="search.html"><svg data-icon="arrow-right"></svg><span>Open full search</span></a>
+    <div class="ds-cmd-empty" hidden style="padding:var(--sp-6) var(--sp-4)"><b>No results for “<span class="q"></span>”</b><div class="ds-muted t-small">Try fewer words, or ask the docs assistant.</div></div>
+  </div>
+  <div class="ds-cmd-foot"><span><span class="ds-kbd">↑</span> <span class="ds-kbd">↓</span> to move</span><span><span class="ds-kbd">↵</span> to open</span></div>
+</dialog>
+
+<!-- Docs assistant: answers only from these docs, cites them, and says when it cannot answer -->
+<dialog class="ds-dialog ds-dialog--wide" id="ask" aria-labelledby="ask-t">
+  <div class="ds-dialog-head ds-row"><h2 class="t-h4" id="ask-t">Ask the docs</h2><span class="ds-spacer"></span><button class="ds-btn ds-btn--ghost ds-btn--sm ds-btn--icon" data-dialog-close aria-label="Close"><svg data-icon="x"></svg></button></div>
+  <div class="ask-body" id="ask-body" aria-live="polite">
+    <div class="ask-q">How do I check that a webhook is really from Kestrel?</div>
+    <div class="ask-answer">
+      <p>Compute an HMAC-SHA256 of <span class="ds-inline-code">timestamp.rawBody</span> with your endpoint secret and compare it, in constant time, to the <span class="ds-inline-code">v1</span> value in the <span class="ds-inline-code">Kestrel-Signature</span> header <a class="cite" href="#compute">1</a>. Reject deliveries older than five minutes <a class="cite" href="#compare">2</a>.</p>
+      <div class="sources"><span class="t-label">Sources</span>
+        <a href="#compute"><span class="cite">1</span>Verify signatures · Compute the signature</a>
+        <a href="#compare"><span class="cite">2</span>Verify signatures · Compare safely</a></div>
+      <div class="t-small ds-faint">Answered with your model key. Nothing was sent to Kestrel.</div>
+    </div>
+  </div>
+  <form class="ask-form" id="ask-form">
+    <label class="ds-sr-only" for="ask-in">Your question</label>
+    <input id="ask-in" class="ds-input" placeholder="Ask about the API" autocomplete="off">
+    <button class="ds-btn ds-btn--primary" type="submit">Ask</button>
+  </form>
+</dialog>
+
+<script src="../icons/icons.js"></script>
+<script src="../js/ds.js"></script>
+<script>
+  /* Table of contents follows the reader */
+  (function () {
+    var links = document.querySelectorAll(".dx-toc a"), map = {};
+    links.forEach(function (a) { map[a.getAttribute("href").slice(1)] = a; });
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        links.forEach(function (a) { a.removeAttribute("aria-current"); });
+        map[e.target.id].setAttribute("aria-current", "true");
+      });
+    }, { rootMargin: "-72px 0px -65% 0px" });
+    Object.keys(map).forEach(function (id) { var el = document.getElementById(id); if (el) io.observe(el); });
+  })();
+
+  /* Feedback */
+  document.querySelectorAll("[data-vote]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      dsToast({ title: b.getAttribute("data-vote") === "yes" ? "Thanks. We’ll keep this page as it is." : "Thanks. Tell us what was missing?", tone: "success", duration: 3000 });
+    });
+  });
+
+  /* Assistant: a canned lookup that shows both behaviours, an answer with sources and an honest "I can't answer that". */
+  (function () {
+    var body = document.getElementById("ask-body"), form = document.getElementById("ask-form"), input = document.getElementById("ask-in");
+    function add(html) { var d = document.createElement("div"); d.innerHTML = html; body.appendChild(d.firstElementChild); body.scrollTop = body.scrollHeight; }
+    function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var q = input.value.trim(); if (!q) return;
+      add('<div class="ask-q">' + esc(q) + "</div>"); input.value = "";
+      var known = /retry|retries|attempt/i.test(q);
+      setTimeout(function () {
+        if (known) add('<div class="ask-answer"><p>Kestrel makes up to eight attempts over 24 hours and waits longer after each one <a class="cite" href="#">1</a>. You can change the limit with <span class="ds-inline-code">retry_limit</span> on an endpoint.</p><div class="sources"><span class="t-label">Sources</span><a href="#"><span class="cite">1</span>Retry failed deliveries</a></div></div>');
+        else add('<div class="ask-answer"><p><b>I can’t answer that from these docs.</b> I found nothing about “' + esc(q) + '” in version 3.2, so I won’t guess.</p><div class="sources"><span class="t-label">Closest pages</span><a href="#">Verify signatures</a><a href="#">Event types</a></div></div>');
+      }, 450);
+    });
+  })();
+</script>
+</body>
+</html>

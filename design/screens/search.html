@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Search</title>
+<meta name="description" content="Full-page documentation search with filters, highlighted matches and an answer that cites its sources or says it cannot answer.">
+<script src="../js/theme-init.js"></script>
+<link rel="stylesheet" href="../css/ds.css">
+<style>
+  .sr { max-width: 820px; margin-inline: auto; padding: var(--sp-10) var(--sp-6) var(--sp-24); }
+  .sr-input { position: relative; }
+  .sr-input .ds-input { height: 52px; font-size: var(--fs-lg); padding-left: 48px; padding-right: 64px; border-radius: var(--r-lg); }
+  .sr-input > .ds-icon { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); width: 20px; height: 20px; color: var(--text-3); }
+  .sr-input .ds-kbd { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); }
+  .sr-filters .ds-row { flex-wrap: wrap; }
+  .sr-filters { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; margin-top: var(--sp-3); }
+  .sr-meta { display: flex; align-items: center; gap: var(--sp-3); margin: var(--sp-5) 0 var(--sp-2); font-size: var(--fs-sm); color: var(--text-2); flex-wrap: wrap; }
+  .answer { border: 1px solid var(--border-strong); border-radius: var(--r-lg); background: var(--surface); margin-top: var(--sp-4); }
+  .answer-head { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-4); border-bottom: 1px solid var(--border); font-size: var(--fs-xs); color: var(--text-2); font-weight: var(--fw-medium); }
+  .answer-body { padding: var(--sp-4); font-size: var(--fs-md); line-height: 1.65; display: grid; gap: var(--sp-3); }
+  .answer-foot { padding: var(--sp-2) var(--sp-4) var(--sp-3); display: flex; gap: var(--sp-2); align-items: center; flex-wrap: wrap; font-size: var(--fs-xs); color: var(--text-3); }
+  .cite { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; border-radius: var(--r-xs); background: var(--surface-active); color: var(--text-2); font-size: 11px; font-weight: var(--fw-medium); vertical-align: 1px; }
+  .cite:hover { background: var(--accent-subtle); color: var(--accent); }
+  .results { list-style: none; margin: 0; padding: 0; }
+  .result { display: block; padding: var(--sp-3) var(--sp-3); margin: 0 calc(var(--sp-3) * -1); border-radius: var(--r-md); position: relative; }
+  .result + .result { margin-top: 2px; }
+  .result:hover, li[aria-selected="true"] > .result { background: var(--surface-active); }
+  .result .path { font-size: var(--fs-xs); color: var(--text-3); display: flex; gap: 6px; align-items: center; }
+  .result h2 { font-size: var(--fs-md); font-weight: var(--fw-semibold); margin: 2px 0 4px; }
+  .result p { font-size: var(--fs-sm); color: var(--text-2); line-height: 1.55; max-width: 68ch; }
+  .result mark { background: var(--accent-subtle); color: var(--accent); border-radius: 2px; padding: 0 1px; font-weight: var(--fw-medium); }
+  .result .go { position: absolute; right: var(--sp-3); top: 50%; transform: translateY(-50%); opacity: 0; transition: opacity var(--dur-fast); }
+  li[aria-selected="true"] .go { opacity: 1; }
+  .recent { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+  .sr-note { display: flex; gap: var(--sp-2); align-items: center; font-size: var(--fs-xs); color: var(--text-3); margin-top: var(--sp-8); }
+  @media (max-width: 719px) { .sr { padding: var(--sp-6) var(--sp-4) var(--sp-16); } .sr-input .ds-input { font-size: 16px; } }
+</style>
+</head>
+<body>
+<div class="dx">
+  <header class="dx-top"><div class="dx-top-in">
+    <a class="dx-brand" href="docs-site.html" style="display:flex;align-items:center;gap:8px;font-weight:600"><span style="width:22px;height:22px;border-radius:6px;background:var(--ink);color:var(--on-ink);display:grid;place-items:center;font-size:12px;font-weight:700">K</span>Kestrel</a>
+    <nav class="dx-links" aria-label="Sections"><a href="docs-site.html">Guides</a><a href="#">API reference</a><a href="#">Changelog</a></nav>
+    <span style="flex:1"></span>
+    <a class="ds-btn ds-btn--ghost ds-btn--sm" href="dashboard.html">Back to dashboard</a>
+    <button class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm" data-theme-toggle aria-label="Switch theme"><svg data-icon="moon"></svg></button>
+  </div></header>
+
+  <main class="sr" id="main">
+    <h1 class="ds-sr-only">Search the documentation</h1>
+    <form class="sr-input" role="search" onsubmit="return false">
+      <svg data-icon="search"></svg>
+      <label class="ds-sr-only" for="q">Search the documentation</label>
+      <input id="q" class="ds-input" type="search" autocomplete="off" placeholder="Search guides, reference and changelog" value="verify signature" data-search-focus>
+      <span class="ds-kbd" aria-hidden="true">/</span>
+    </form>
+    <div class="sr-filters">
+      <div class="ds-row" role="group" aria-label="Section">
+        <button class="ds-chip" data-manual data-sec="all" aria-pressed="true">All <span class="ds-num ds-faint" data-n="all"></span></button>
+        <button class="ds-chip" data-manual data-sec="Guides" aria-pressed="false">Guides <span class="ds-num ds-faint" data-n="Guides"></span></button>
+        <button class="ds-chip" data-manual data-sec="Reference" aria-pressed="false">Reference <span class="ds-num ds-faint" data-n="Reference"></span></button>
+        <button class="ds-chip" data-manual data-sec="Changelog" aria-pressed="false">Changelog <span class="ds-num ds-faint" data-n="Changelog"></span></button>
+      </div>
+      <span class="ds-spacer"></span>
+      <label class="ds-sr-only" for="ver">Version</label>
+      <select id="ver" class="ds-select" style="width:auto;height:28px;font-size:var(--fs-xs)"><option value="3.2">Version 3.2</option><option value="3.1">Version 3.1</option><option value="all">All versions</option></select>
+    </div>
+
+    <div id="answer"></div>
+
+    <div class="sr-meta" aria-live="polite"><span id="count"></span><span class="ds-spacer"></span><span class="ds-faint hide-mobile"><span class="ds-kbd">↑</span> <span class="ds-kbd">↓</span> to move · <span class="ds-kbd">↵</span> to open</span></div>
+    <ul class="results" id="results" role="listbox" aria-label="Results"></ul>
+
+    <div id="empty" hidden>
+      <div class="ds-empty" style="padding-inline:0;max-width:520px">
+        <h2>No results for “<span id="empty-q"></span>”</h2>
+        <p id="empty-why">Try fewer words, or check the spelling. The search looks at titles, headings and page text.</p>
+        <div class="ds-row"><button class="ds-btn ds-btn--secondary ds-btn--sm" id="clear">Clear filters</button><button class="ds-btn ds-btn--ghost ds-btn--sm" id="ask-instead">Ask the docs instead</button></div>
+      </div>
+    </div>
+
+    <div id="recent-wrap" hidden>
+      <div class="sr-meta"><span>Recent searches</span></div>
+      <div class="recent" id="recent"></div>
+    </div>
+
+    <p class="sr-note"><svg data-icon="lock" class="ds-icon--sm"></svg>Search runs in your browser against a local index. Your queries are not sent anywhere.</p>
+  </main>
+</div>
+
+<script src="../icons/icons.js"></script>
+<script src="../js/ds.js"></script>
+<script>
+  (function () {
+    "use strict";
+    var $ = function (s) { return document.querySelector(s); };
+    function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+
+    var DOCS = [
+      { t: "Verify signatures", sec: "Guides", path: ["Webhooks"], v: "3.2", h: "Compute the signature", b: "Kestrel signs every delivery with an HMAC. Compute the signature from the timestamp and the raw body, then compare it to the v1 value in the header in constant time." },
+      { t: "Verify signatures", sec: "Guides", path: ["Webhooks"], v: "3.2", h: "Compare safely", b: "Reject any delivery whose timestamp is more than five minutes old. A plain string comparison can leak how many characters matched, so use a constant-time check." },
+      { t: "Webhooks overview", sec: "Guides", path: ["Webhooks"], v: "3.2", h: "How deliveries work", b: "Kestrel sends an HTTPS POST to your endpoint for every event you subscribe to. Respond with a 2xx status within ten seconds to acknowledge it." },
+      { t: "Retry failed deliveries", sec: "Guides", path: ["Webhooks"], v: "3.2", h: "Choose a retry policy", b: "When your endpoint fails to answer with a 2xx status, Kestrel tries again up to eight times over 24 hours. Set retry_limit on an endpoint to change the number of attempts." },
+      { t: "Replay events", sec: "Guides", path: ["Webhooks"], v: "3.1", h: "Replay a single delivery", b: "Replay one delivery from the dashboard, or replay a range of events with the API. Replays carry a new delivery id and a fresh signature." },
+      { t: "Authentication", sec: "Guides", path: ["Get started"], v: "3.2", h: "API keys", b: "Send your secret key in the Authorization header as a bearer token. Keys can be limited to read-only access or to a single endpoint." },
+      { t: "Endpoints", sec: "Reference", path: ["Reference"], v: "3.2", h: "Create an endpoint", b: "POST /v2/endpoints creates an endpoint. The response includes the signing secret, which is shown only once." },
+      { t: "Errors", sec: "Reference", path: ["Reference"], v: "3.2", h: "signature_invalid", b: "Returned when you test an endpoint with a signature that does not match. Check that you are using the raw body and the correct secret." },
+      { t: "Rate limits", sec: "Reference", path: ["Reference"], v: "3.2", h: "Limits per key", b: "Each key may make 600 requests a minute. Responses include the remaining allowance in the Kestrel-Limit-Remaining header." },
+      { t: "3.1 release notes", sec: "Changelog", path: ["Changelog"], v: "3.1", h: "Signatures use SHA-256", b: "Deliveries are now signed with HMAC-SHA256 and a new Kestrel-Signature header. The old X-Kestrel-Sig header is deprecated and will be removed in 4.0." }
+    ];
+    var ANSWERS = [
+      { re: /signature|verify|hmac|sign/i, html: 'Compute an HMAC-SHA256 of <code class="ds-inline-code">timestamp.rawBody</code> with your endpoint secret, then compare it in constant time to the <code class="ds-inline-code">v1</code> value in the <code class="ds-inline-code">Kestrel-Signature</code> header <a class="cite" href="docs-site.html">1</a>. Reject deliveries older than five minutes <a class="cite" href="docs-site.html">2</a>.', src: [0, 1] },
+      { re: /retry|retries|attempt/i, html: 'Kestrel makes up to eight attempts over 24 hours and waits longer after each one <a class="cite" href="docs-site.html">1</a>. Change the number with <code class="ds-inline-code">retry_limit</code> on an endpoint.', src: [3] }
+    ];
+    var sec = "all", sel = 0, hits = [];
+    var recent = ["rotate signing secret", "idempotency key"];
+
+    function tokens(q) { return q.toLowerCase().split(/\s+/).filter(Boolean); }
+    function score(d, toks) {
+      var s = 0;
+      toks.forEach(function (k) {
+        if (d.t.toLowerCase().indexOf(k) > -1) s += 6; if (d.h.toLowerCase().indexOf(k) > -1) s += 4; if (d.b.toLowerCase().indexOf(k) > -1) s += 2;
+      });
+      var all = toks.every(function (k) { return (d.t + " " + d.h + " " + d.b).toLowerCase().indexOf(k) > -1; });
+      return all ? s : 0;
+    }
+    function mark(text, toks) {
+      var out = esc(text);
+      toks.forEach(function (k) { out = out.replace(new RegExp("(" + k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "ig"), "<mark>$1</mark>"); });
+      return out;
+    }
+
+    function run() {
+      var q = $("#q").value.trim(), toks = tokens(q), ver = $("#ver").value;
+      var base = toks.length ? DOCS.map(function (d) { return { d: d, s: score(d, toks) }; }).filter(function (r) { return r.s > 0 && (ver === "all" || r.d.v === ver || (ver === "3.2" && r.d.v === "3.2")); }) : [];
+      base.sort(function (a, b) { return b.s - a.s; });
+      ["all", "Guides", "Reference", "Changelog"].forEach(function (k) { var n = base.filter(function (r) { return k === "all" || r.d.sec === k; }).length; document.querySelector('[data-n="' + k + '"]').textContent = toks.length ? n : ""; });
+      hits = base.filter(function (r) { return sec === "all" || r.d.sec === sec; });
+      sel = 0;
+
+      $("#results").innerHTML = hits.map(function (r, i) {
+        var d = r.d;
+        return '<li role="option" aria-selected="' + (i === 0) + '"><a class="result" href="docs-site.html" data-i="' + i + '"><div class="path">' + d.sec + " <svg data-icon=\"chevron-right\" class=\"ds-icon--sm\"></svg> " + d.path.join(" › ") +
+          (d.v !== "3.2" ? ' <span class="ds-badge ds-badge--outline">v' + d.v + "</span>" : "") + "</div><h2>" + mark(d.t, toks) + (d.h ? '<span class="ds-faint" style="font-weight:400"> · ' + mark(d.h, toks) + "</span>" : "") + "</h2><p>" + mark(d.b, toks) + '</p><svg data-icon="arrow-right" class="go ds-icon"></svg></a></li>';
+      }).join("");
+      DS.icons($("#results"));
+      $("#count").innerHTML = toks.length && hits.length ? "<b class=\"ds-num\">" + hits.length + "</b> result" + (hits.length === 1 ? "" : "s") + " for “" + esc(q) + "”" : "";
+      var empty = toks.length > 0 && hits.length === 0;
+      $("#empty").hidden = !empty; $("#empty-q").textContent = q;
+      $("#empty-why").textContent = sec !== "all" || ver !== "3.2" ? "Nothing matches in this section or version. Clear the filters to search everything." : "Try fewer words, or check the spelling. The search looks at titles, headings and page text.";
+      $("#recent-wrap").hidden = toks.length > 0;
+      renderAnswer(q, toks);
+    }
+
+    /* The answer is shown only when the docs support it. Otherwise it says so. */
+    function renderAnswer(q, toks) {
+      var el = $("#answer"); if (toks.length < 2) { el.innerHTML = ""; return; }
+      var a = ANSWERS.filter(function (x) { return x.re.test(q); })[0];
+      if (!a) {
+        el.innerHTML = '<section class="answer" aria-label="Answer"><div class="answer-head"><svg data-icon="message" class="ds-icon--sm"></svg>Answer from these docs</div><div class="answer-body"><p><b>I can’t answer that from these docs.</b> Nothing in version 3.2 covers “' + esc(q) + '”, so I won’t guess.</p></div><div class="answer-foot">Try the results below, or <a class="ds-link" href="#">ask the team</a>.</div></section>';
+      } else {
+        el.innerHTML = '<section class="answer" aria-label="Answer"><div class="answer-head"><svg data-icon="message" class="ds-icon--sm"></svg>Answer from these docs</div><div class="answer-body"><p>' + a.html + '</p><div class="ds-row" style="flex-wrap:wrap">' +
+          a.src.map(function (i, n) { return '<a class="ds-chip" href="docs-site.html"><span class="cite">' + (n + 1) + "</span>" + esc(DOCS[i].t + " · " + DOCS[i].h) + "</a>"; }).join("") + '</div></div><div class="answer-foot"><span>Written with your own model key from the pages below.</span><span class="ds-spacer"></span><button class="ds-btn ds-btn--ghost ds-btn--sm" data-vote="yes"><svg data-icon="check" class="ds-icon--sm"></svg>Helpful</button><button class="ds-btn ds-btn--ghost ds-btn--sm" data-vote="no"><svg data-icon="x" class="ds-icon--sm"></svg>Not helpful</button></div></section>';
+      }
+      DS.icons(el);
+    }
+
+    function move(n) {
+      if (!hits.length) return; sel = (sel + n + hits.length) % hits.length;
+      document.querySelectorAll("#results li").forEach(function (li, i) { li.setAttribute("aria-selected", String(i === sel)); });
+      document.querySelectorAll("#results .result")[sel].scrollIntoView({ block: "nearest" });
+    }
+
+    $("#q").addEventListener("input", run);
+    $("#ver").addEventListener("change", run);
+    $("#q").addEventListener("keydown", function (e) {
+      if (e.key === "ArrowDown") { e.preventDefault(); move(1); } else if (e.key === "ArrowUp") { e.preventDefault(); move(-1); }
+      else if (e.key === "Enter" && hits.length) { document.querySelectorAll("#results .result")[sel].click(); }
+      else if (e.key === "Escape") { $("#q").value = ""; run(); }
+    });
+    document.querySelectorAll("[data-sec]").forEach(function (c) { c.addEventListener("click", function () { sec = c.getAttribute("data-sec"); document.querySelectorAll("[data-sec]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === c)); }); run(); }); });
+    $("#clear").addEventListener("click", function () { sec = "all"; $("#ver").value = "3.2"; document.querySelectorAll("[data-sec]").forEach(function (x) { x.setAttribute("aria-pressed", String(x.getAttribute("data-sec") === "all")); }); run(); });
+    $("#ask-instead").addEventListener("click", function () { dsToast({ title: "Asking the docs", body: "Nothing in these docs covers that, so the assistant would say it can’t answer." }); });
+    $("#recent").innerHTML = recent.map(function (r) { return '<button class="ds-chip" data-recent="' + esc(r) + '"><svg data-icon="history" class="ds-icon--sm"></svg>' + esc(r) + "</button>"; }).join("");
+    document.addEventListener("click", function (e) {
+      var r = e.target.closest("[data-recent]"); if (r) { $("#q").value = r.getAttribute("data-recent"); run(); $("#q").focus(); }
+      var v = e.target.closest("[data-vote]"); if (v) dsToast({ title: "Thanks. That helps us improve this answer.", tone: "success", duration: 2500 });
+    });
+    document.querySelector(".sr-input").addEventListener("submit", function (e) { e.preventDefault(); });
+    DS.icons(document);
+    run();
+  })();
+</script>
+</body>
+</html>

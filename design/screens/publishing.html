@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Publishing</title>
+<meta name="description" content="Run checks, choose what goes live and publish. Pages written by an agent are held back until a person verifies them.">
+<script src="../js/theme-init.js"></script>
+<link rel="stylesheet" href="../css/ds.css">
+<style>
+  .pub { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--sp-4); align-items: start; }
+  .pub-side { display: grid; gap: var(--sp-4); position: sticky; top: calc(var(--topbar-h) + var(--sp-4)); }
+  @media (max-width: 1023px) { .pub { grid-template-columns: minmax(0, 1fr); } .pub-side { position: static; order: -1; } }
+  .stage-detail { grid-column: 2 / -1; font-size: var(--fs-sm); color: var(--text-2); display: grid; gap: var(--sp-2); padding-top: var(--sp-1); }
+  .ds-stage { grid-template-columns: 20px minmax(0, 1fr) auto; }
+  .ds-stage[data-state="failed"] .ds-stage-mark::after { content: ""; width: 8px; height: 1.5px; background: var(--surface); }
+  .ds-stage .label b { font-weight: var(--fw-medium); } .ds-stage .label span { display: block; font-size: var(--fs-xs); color: var(--text-3); }
+  .ds-stage[data-state="failed"] .label span { color: var(--danger); }
+  .ds-stage[data-state="done"] .label span { color: var(--text-3); }
+  .ds-stage[data-state="waiting"] .label b { color: var(--text-3); }
+  .ds-stage.has-detail { align-items: start; } .ds-stage.has-detail .ds-stage-mark { margin-top: 2px; }
+  .page-row { display: grid; grid-template-columns: 24px 20px minmax(0, 1fr) auto; gap: var(--sp-3); align-items: center; padding: var(--sp-3) var(--sp-4); }
+  .page-row + .page-row { border-top: 1px solid var(--border-subtle); }
+  .page-row[data-blocked="true"] .title { color: var(--text-3); }
+  .page-row .title { font-weight: var(--fw-medium); font-size: var(--fs-sm); } .page-row .sub { font-size: var(--fs-xs); color: var(--text-3); }
+  .diffstat { font-family: var(--font-mono); font-size: 11px; display: flex; gap: var(--sp-2); } .diffstat .a { color: var(--success); } .diffstat .d { color: var(--danger); }
+  .rel { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; gap: var(--sp-3); align-items: start; padding: var(--sp-3) var(--sp-4); }
+  .rel + .rel { border-top: 1px solid var(--border-subtle); }
+  .rel .ds-dot { margin-top: 6px; }
+  .live-strip { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); }
+  @media (max-width: 719px) { .page-row { grid-template-columns: 24px 20px minmax(0, 1fr); } .page-row .diffstat { grid-column: 3; } }
+</style>
+</head>
+<body data-page="publishing">
+<div class="app">
+  <aside class="app-side" id="side"></aside>
+  <div class="app-body">
+    <header class="app-top">
+      <button class="ds-btn ds-btn--ghost ds-btn--icon app-menu-btn" data-drawer-toggle aria-label="Open navigation"><svg data-icon="menu"></svg></button>
+      <nav class="ds-crumbs" aria-label="Breadcrumb"><span class="hide-mobile">Kestrel API</span><svg data-icon="chevron-right" class="hide-mobile"></svg><span aria-current="page">Publishing</span></nav>
+      <span class="ds-spacer"></span><div id="top-tools"></div>
+    </header>
+
+    <main class="app-main" id="main">
+      <div class="page">
+        <div class="page-head">
+          <div><h1>Publish to production</h1>
+            <p>Branch <span class="ds-mono">docs/retries</span> is 3 pages ahead of <span class="ds-mono">main</span>. Sample data for a fictional project.</p></div>
+          <div class="page-actions"><a class="ds-btn ds-btn--secondary" href="docs-site.html"><svg data-icon="eye"></svg>Open preview</a></div>
+        </div>
+
+        <div class="pub">
+          <div class="ds-stack" style="gap:var(--sp-4)">
+
+            <section class="ds-panel ds-panel--flush" aria-labelledby="chk-h">
+              <div class="ds-panel-head"><h2 id="chk-h">Checks</h2><span class="ds-badge" id="chk-badge">Not run</span><span class="ds-spacer"></span>
+                <button class="ds-btn ds-btn--secondary ds-btn--sm" id="run"><svg data-icon="play" class="ds-icon--sm"></svg><span>Run checks</span></button></div>
+              <div class="ds-pipeline" id="stages" aria-live="polite"></div>
+            </section>
+
+            <section class="ds-panel ds-panel--flush" aria-labelledby="pg-h">
+              <div class="ds-panel-head"><h2 id="pg-h">Pages in this release</h2><span class="ds-badge ds-num" id="pg-count">2 of 4</span><span class="ds-spacer"></span><span class="t-small ds-muted">Agent drafts stay out until a person verifies them</span></div>
+              <div id="pages"></div>
+            </section>
+          </div>
+
+          <aside class="pub-side" aria-label="Release">
+            <section class="ds-panel" aria-labelledby="rel-h">
+              <div class="ds-panel-head"><h2 id="rel-h">Release</h2></div>
+              <div class="ds-panel-body ds-stack">
+                <div class="ds-field"><label for="env">Publish to</label><select id="env" class="ds-select"><option>Production · docs.kestrel.example</option><option>Preview · pr-471.preview.kestrel.example</option></select></div>
+                <dl class="ds-kv"><dt>Version</dt><dd>v3.2</dd><dt>Commit</dt><dd class="ds-mono">4be90d2</dd><dt>Changes</dt><dd class="ds-num" id="rel-changes">2 pages, 41 lines</dd></dl>
+                <div class="ds-callout ds-callout--warning" id="gate" style="font-size:var(--fs-sm)"><svg data-icon="alert"></svg><div><div id="gate-t">Run the checks first</div><span id="gate-b">You can publish once every check passes.</span></div></div>
+                <button class="ds-btn ds-btn--accent ds-btn--lg" id="publish" disabled>Publish 2 pages</button>
+              </div>
+            </section>
+
+            <section class="ds-panel ds-panel--flush" aria-labelledby="hist-h">
+              <div class="ds-panel-head"><h2 id="hist-h">History</h2></div>
+              <div id="history">
+                <div class="rel"><span class="ds-dot ds-dot--success ds-dot--live"></span><div class="ds-item-main"><div class="ds-item-title">Live now</div><div class="ds-item-sub">9c41e7a · Maya · 2 hours ago</div></div><span class="ds-badge ds-badge--success">Live</span></div>
+                <div class="rel"><span class="ds-dot"></span><div class="ds-item-main"><div class="ds-item-title">Fix pagination example</div><div class="ds-item-sub">1d7a3c0 · Jon · 2 days ago</div></div><button class="ds-btn ds-btn--ghost ds-btn--sm" data-restore="1d7a3c0">Restore</button></div>
+                <div class="rel"><span class="ds-dot"></span><div class="ds-item-main"><div class="ds-item-title">Add replay endpoint</div><div class="ds-item-sub">b82f19e · Maya · 5 days ago</div></div><button class="ds-btn ds-btn--ghost ds-btn--sm" data-restore="b82f19e">Restore</button></div>
+              </div>
+            </section>
+          </aside>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<dialog class="ds-dialog" id="confirm" aria-labelledby="cf-t">
+  <div class="ds-dialog-head"><h2 class="t-h4" id="cf-t">Publish 2 pages to production?</h2></div>
+  <div class="ds-dialog-body"><span id="cf-body">Readers will see these pages at docs.kestrel.example within a minute. You can restore the previous release from History.</span></div>
+  <div class="ds-dialog-foot"><button class="ds-btn ds-btn--ghost" data-dialog-close>Cancel</button><button class="ds-btn ds-btn--accent" id="cf-go">Publish pages</button></div>
+</dialog>
+
+<script src="../icons/icons.js"></script>
+<script src="../js/app-shell.js"></script>
+<script src="../js/ds.js"></script>
+<script>
+  (function () {
+    var $ = function (s) { return document.querySelector(s); }, $$ = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
+    function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+
+    /* ---------- Pages ---------- */
+    var PAGES = [
+      { id: "a", title: "Verify webhook signatures", file: "webhooks/signatures.mdx", prov: "verified", add: 18, del: 6, include: true },
+      { id: "b", title: "Authentication", file: "getting-started/authentication.mdx", prov: "edited", add: 14, del: 3, include: true },
+      { id: "c", title: "Retry failed deliveries", file: "webhooks/retries.mdx", prov: "ai", add: 52, del: 9, include: false, note: "Drafted by an agent. A person has not verified it." },
+      { id: "d", title: "Rate limits", file: "reference/rate-limits.mdx", prov: "ai", add: 38, del: 0, include: false, note: "Drafted by an agent. A person has not verified it." }
+    ];
+    function renderPages() {
+      $("#pages").innerHTML = PAGES.map(function (p) {
+        var blocked = p.prov === "ai";
+        return '<div class="page-row" data-blocked="' + blocked + '"><label class="ds-check"><input type="checkbox" data-page="' + p.id + '" ' + (p.include ? "checked" : "") + (blocked ? " disabled" : "") + ' aria-label="Include ' + esc(p.title) + '"></label>' +
+          '<span class="ds-pip ds-pip--' + p.prov + '"></span><div class="ds-item-main"><div class="title">' + esc(p.title) + '</div><div class="sub">' + (blocked ? esc(p.note) + ' <a class="ds-link" href="editor.html">Review it</a>' : '<span class="ds-mono">' + esc(p.file) + "</span>") + '</div></div><span class="diffstat"><span class="a">+' + p.add + '</span><span class="d">−' + p.del + "</span></span></div>";
+      }).join("");
+      $$("[data-page]").forEach(function (c) { c.addEventListener("change", function () { PAGES.filter(function (p) { return p.id === c.getAttribute("data-page"); })[0].include = c.checked; summary(); }); });
+      summary();
+    }
+    function summary() {
+      var inc = PAGES.filter(function (p) { return p.include; }), lines = inc.reduce(function (n, p) { return n + p.add + p.del; }, 0);
+      $("#pg-count").textContent = inc.length + " of " + PAGES.length;
+      $("#rel-changes").textContent = inc.length + " page" + (inc.length === 1 ? "" : "s") + ", " + lines + " lines";
+      $("#publish").textContent = "Publish " + inc.length + " page" + (inc.length === 1 ? "" : "s");
+      gate();
+    }
+
+    /* ---------- Checks ---------- */
+    var STAGES = [
+      { name: "Build the site", ok: "Built 48 pages in 2.1 seconds" },
+      { name: "Check links", ok: "312 links checked, none broken", fail: "2 broken links", detail: [["webhooks/signatures.mdx, line 24", "/reference/errors#signature-invalid"], ["getting-started/authentication.mdx, line 9", "/guides/api-keys"]] },
+      { name: "Check code samples", ok: "14 samples ran against the sandbox" },
+      { name: "Check accessibility", ok: "No contrast or heading problems" },
+      { name: "Check spelling and terms", ok: "No unknown terms" }
+    ];
+    var results = STAGES.map(function () { return "waiting"; }), passes = 0, running = false;
+    function renderStages() {
+      $("#stages").innerHTML = STAGES.map(function (s, i) {
+        var st = results[i], sub = st === "done" ? s.ok : st === "failed" ? s.fail : st === "running" ? "Running" : "Waiting";
+        var detail = "";
+        if (st === "failed" && s.detail) detail = '<div class="stage-detail">' + s.detail.map(function (d) { return '<div><span class="ds-mono t-small">' + esc(d[0]) + '</span><br><span class="ds-muted">Points to <span class="ds-mono">' + esc(d[1]) + "</span>, which does not exist. Update the link or add the page.</span></div>"; }).join("") + '<div class="ds-row"><a class="ds-btn ds-btn--secondary ds-btn--sm" href="editor.html">Fix in the editor</a><button class="ds-btn ds-btn--ghost ds-btn--sm" id="fixed">I fixed them, run again</button></div></div>';
+        return '<div class="ds-stage' + (detail ? " has-detail" : "") + '" data-state="' + st + '"><span class="ds-stage-mark"></span><div class="label"><b>' + esc(s.name) + "</b><span>" + esc(sub) + "</span></div><span></span>" + detail + "</div>";
+      }).join("");
+      var f = $("#fixed"); if (f) f.addEventListener("click", function () { passes = 1; run(); });
+      var failed = results.indexOf("failed") > -1, done = results.every(function (r) { return r === "done"; });
+      var b = $("#chk-badge"); b.className = "ds-badge " + (failed ? "ds-badge--danger" : done ? "ds-badge--success" : running ? "ds-badge--accent" : ""); b.textContent = failed ? "1 failed" : done ? "All passed" : running ? "Running" : "Not run";
+      gate();
+    }
+    function gate() {
+      var failed = results.indexOf("failed") > -1, done = results.every(function (r) { return r === "done"; }), n = PAGES.filter(function (p) { return p.include; }).length;
+      var g = $("#gate"), t = $("#gate-t"), b = $("#gate-b");
+      g.className = "ds-callout ds-callout--" + (done && n ? "tip" : failed ? "danger" : "warning");
+      if (done && n) { t.textContent = "Ready to publish"; b.textContent = "Every check passed. " + (PAGES.length - n) + " page" + (PAGES.length - n === 1 ? " is" : "s are") + " left out of this release."; }
+      else if (failed) { t.textContent = "Fix the broken links"; b.textContent = "Two links point to pages that do not exist. Publishing is locked until they pass."; }
+      else if (done && !n) { t.textContent = "Choose at least one page"; b.textContent = "Select a page to include in this release."; }
+      else { t.textContent = "Run the checks first"; b.textContent = "You can publish once every check passes."; }
+      $("#publish").disabled = !(done && n);
+    }
+    function run() {
+      if (running) return; running = true; results = STAGES.map(function () { return "waiting"; }); renderStages();
+      $("#run").setAttribute("aria-busy", "true");
+      var i = 0;
+      (function next() {
+        if (i >= STAGES.length) { running = false; $("#run").removeAttribute("aria-busy"); $("#run span").textContent = "Run again"; renderStages(); return; }
+        results[i] = "running"; renderStages();
+        setTimeout(function () {
+          var fails = STAGES[i].fail && passes === 0;
+          results[i] = fails ? "failed" : "done"; renderStages();
+          if (fails) { running = false; $("#run").removeAttribute("aria-busy"); $("#run span").textContent = "Run again"; renderStages(); return; }
+          i++; next();
+        }, 650);
+      })();
+    }
+    $("#run").addEventListener("click", function () { run(); });
+
+    /* ---------- Publish ---------- */
+    $("#publish").addEventListener("click", function () {
+      var inc = PAGES.filter(function (p) { return p.include; }), env = $("#env").selectedIndex === 0 ? "production" : "preview";
+      $("#cf-t").textContent = "Publish " + inc.length + " page" + (inc.length === 1 ? "" : "s") + " to " + env + "?";
+      $("#cf-body").textContent = env === "production" ? "Readers will see " + (inc.length === 1 ? "this page" : "these pages") + " at docs.kestrel.example within a minute. You can restore the previous release from History." : "Only people with the preview link can see this release.";
+      $("#confirm").showModal();
+    });
+    $("#cf-go").addEventListener("click", function () {
+      var b = this; b.setAttribute("aria-busy", "true");
+      setTimeout(function () {
+        b.removeAttribute("aria-busy"); $("#confirm").close();
+        var h = $("#history"); h.firstElementChild.querySelector(".ds-dot").classList.remove("ds-dot--live", "ds-dot--success");
+        h.firstElementChild.querySelector(".ds-badge").outerHTML = '<button class="ds-btn ds-btn--ghost ds-btn--sm" data-restore="9c41e7a">Restore</button>';
+        h.firstElementChild.querySelector(".ds-item-title").textContent = "Previous release";
+        var el = document.createElement("div"); el.className = "rel"; el.innerHTML = '<span class="ds-dot ds-dot--success ds-dot--live"></span><div class="ds-item-main"><div class="ds-item-title">Live now</div><div class="ds-item-sub">4be90d2 · Maya · just now</div></div><span class="ds-badge ds-badge--success">Live</span>';
+        h.insertBefore(el, h.firstChild);
+        $("#publish").disabled = true; $("#publish").textContent = "Published";
+        dsToast({ title: "Published to production", body: "docs.kestrel.example is updating.", tone: "success", action: { label: "Open site", onClick: function () { location.href = "docs-site.html"; } } });
+      }, 1100);
+    });
+    $("#history").addEventListener("click", function (e) {
+      var r = e.target.closest("[data-restore]"); if (!r) return;
+      dsToast({ title: "Restore " + r.getAttribute("data-restore") + "?", body: "This puts the earlier release back on the live site.", action: { label: "Restore", onClick: function () { dsToast({ title: "Release restored", tone: "success" }); } } });
+    });
+    renderPages(); renderStages();
+  })();
+</script>
+</body>
+</html>

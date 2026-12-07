@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Foundations and components</title>
+<meta name="description" content="Colour, type, spacing, motion, icons and every reusable component of the MDX.new design system, in light and dark.">
+<script src="js/theme-init.js"></script>
+<link rel="stylesheet" href="css/ds.css">
+<style>
+  /* Gallery-only layout. Nothing here is part of the system. */
+  .sys { display: grid; grid-template-columns: 216px minmax(0, 1fr); min-height: 100vh; }
+  .sys-nav { position: sticky; top: 0; height: 100dvh; overflow-y: auto; padding: var(--sp-4) var(--sp-3); background: var(--bg-inset); border-right: 1px solid var(--border); display: flex; flex-direction: column; gap: var(--sp-1); }
+  .sys-main { min-width: 0; padding: var(--sp-10) var(--sp-8) var(--sp-24); width: 100%; }
+  .sys-main > :not(.sys-bar) { max-width: 1056px; }
+  .sys-sec { padding-top: var(--sp-12); scroll-margin-top: var(--sp-4); }
+  .sys-sec:first-of-type { padding-top: var(--sp-8); }
+  .sys-sec > h2 { font-size: var(--fs-2xl); letter-spacing: var(--tracking-heading); line-height: 1.15; font-weight: var(--fw-semibold); }
+  .sys-sec > p { color: var(--text-2); max-width: 64ch; margin-top: var(--sp-2); font-size: var(--fs-md); line-height: 1.55; }
+  .sys-sec > h3 { font-size: var(--fs-md); font-weight: var(--fw-semibold); margin: var(--sp-8) 0 var(--sp-3); }
+  .sys-demo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); padding: var(--sp-5); border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface); }
+  .sys-demo--col { flex-direction: column; align-items: stretch; }
+  .sys-demo--grid { display: grid; gap: var(--sp-4); grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); align-items: start; }
+  .sys-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: var(--sp-2); }
+  .sw { display: grid; gap: var(--sp-1h); font-size: var(--fs-xs); }
+  .sw i { display: block; height: 52px; border-radius: var(--r-md); border: 1px solid var(--border); }
+  .sw b { font-weight: var(--fw-medium); } .sw span { color: var(--text-3); font-family: var(--font-mono); font-size: 11px; }
+  .sys-ramp { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); border-radius: var(--r-md); overflow: hidden; border: 1px solid var(--border); }
+  .sys-ramp i { height: 44px; display: block; }
+  .sys-type { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: var(--sp-3) var(--sp-5); align-items: baseline; padding: var(--sp-3) 0; border-bottom: 1px solid var(--border-subtle); }
+  .sys-type > code { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-3); }
+  .sys-space { display: grid; grid-template-columns: 56px 48px 1fr; gap: var(--sp-3); align-items: center; font-size: var(--fs-xs); padding: 3px 0; }
+  .sys-space i { display: block; height: 12px; background: var(--ink); border-radius: 2px; }
+  .sys-radius { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: var(--sp-3); }
+  .sys-radius div { height: 64px; border: 1.5px solid var(--ink); display: grid; place-items: center; font-size: var(--fs-xs); font-family: var(--font-mono); background: var(--surface); }
+  .sys-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); background: var(--surface); border-top: 1px solid var(--border); border-left: 1px solid var(--border); border-radius: var(--r-lg); overflow: hidden; box-shadow: 0 0 0 1px var(--border); }
+  .sys-icons div { box-shadow: inset -1px -1px 0 var(--border); display: grid; justify-items: center; gap: var(--sp-2); padding: var(--sp-4) var(--sp-1); font-size: 11px; color: var(--text-3); font-family: var(--font-mono); text-align: center; }
+  .sys-icons .ds-icon { width: 20px; height: 20px; color: var(--text); }
+  .sys-motion { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--sp-3); }
+  .sys-motion button { text-align: left; padding: var(--sp-4); border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface); display: grid; gap: var(--sp-3); }
+  .sys-motion button:hover { border-color: var(--border-strong); }
+  .sys-track { height: 28px; border-radius: var(--r-sm); background: var(--bg-inset); position: relative; overflow: hidden; }
+  .sys-track i { position: absolute; left: 4px; top: 4px; width: 20px; height: 20px; border-radius: var(--r-xs); background: var(--accent); transition: transform var(--d, 220ms) var(--e, var(--ease-out)); }
+  .sys-motion button[data-run] .sys-track i { transform: translateX(calc(var(--track, 140px))); }
+  .sys-surface { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--sp-3); }
+  .sys-surface div { padding: var(--sp-4); border-radius: var(--r-lg); border: 1px solid var(--border); font-size: var(--fs-xs); min-height: 84px; display: grid; align-content: space-between; }
+  .sys-bar { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 3; background: var(--bg); margin: calc(var(--sp-10) * -1) calc(var(--sp-8) * -1) 0; }
+  .sys-bar + h1 { margin-top: var(--sp-10); }
+  .sys-menu-btn { display: none; }
+  @media (max-width: 899px) {
+    .sys { grid-template-columns: minmax(0, 1fr); }
+    .sys-nav { position: fixed; z-index: var(--z-drawer); inset: 0 auto 0 0; width: min(260px, 84vw); transform: translateX(-102%); transition: transform var(--dur-slow) var(--ease-out); }
+    body[data-drawer="open"] .sys-nav { transform: none; }
+    .sys-main { padding: var(--sp-8) var(--sp-4) var(--sp-16); }
+    .sys-bar { margin: calc(var(--sp-8) * -1) calc(var(--sp-4) * -1) 0; }
+    .sys-menu-btn { display: inline-flex; }
+    .sys-nav .ds-nav-item, .sys-nav .brand { height: 44px; }
+    .sys-type { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  }
+</style>
+</head>
+<body>
+<div class="app-scrim" data-drawer-toggle></div>
+<div class="sys">
+  <nav class="sys-nav" aria-label="Sections">
+    <a href="index.html" class="brand"><span class="brand-mark"><svg data-icon="file-text"></svg></span><span>MDX.new</span></a>
+    <div class="ds-nav">
+      <div class="ds-nav-label">Foundations</div>
+      <a class="ds-nav-item" href="#color"><svg data-icon="palette"></svg><span>Colour</span></a>
+      <a class="ds-nav-item" href="#type"><svg data-icon="type"></svg><span>Typography</span></a>
+      <a class="ds-nav-item" href="#space"><svg data-icon="grid"></svg><span>Spacing and shape</span></a>
+      <a class="ds-nav-item" href="#motion"><svg data-icon="activity"></svg><span>Motion</span></a>
+      <a class="ds-nav-item" href="#icons"><svg data-icon="component"></svg><span>Icons</span></a>
+      <div class="ds-nav-label">Components</div>
+      <a class="ds-nav-item" href="#buttons"><svg data-icon="play"></svg><span>Buttons</span></a>
+      <a class="ds-nav-item" href="#forms"><svg data-icon="sliders"></svg><span>Form controls</span></a>
+      <a class="ds-nav-item" href="#status"><svg data-icon="tag"></svg><span>Status and provenance</span></a>
+      <a class="ds-nav-item" href="#nav"><svg data-icon="layout"></svg><span>Tabs, menus, trees</span></a>
+      <a class="ds-nav-item" href="#overlays"><svg data-icon="layers"></svg><span>Overlays</span></a>
+      <a class="ds-nav-item" href="#content"><svg data-icon="book"></svg><span>Docs content</span></a>
+      <a class="ds-nav-item" href="#data"><svg data-icon="list"></svg><span>Data and activity</span></a>
+    </div>
+    <div class="side-foot">
+      <a class="ds-nav-item" href="index.html"><svg data-icon="arrow-left"></svg><span>All interfaces</span></a>
+    </div>
+  </nav>
+
+  <main class="sys-main" id="main">
+    <div class="sys-bar">
+      <button class="ds-btn ds-btn--ghost ds-btn--icon sys-menu-btn" data-drawer-toggle aria-label="Open sections"><svg data-icon="menu"></svg></button>
+      <span class="t-label">Design system</span>
+      <span class="ds-spacer"></span>
+      <button class="ds-btn ds-btn--secondary ds-btn--sm" data-dialog-open="cmd">Search <span class="ds-kbd">⌘K</span></button>
+      <button class="ds-btn ds-btn--secondary ds-btn--sm ds-btn--icon" data-theme-toggle aria-label="Switch theme"><svg data-icon="moon"></svg></button>
+    </div>
+
+    <h1 class="t-display">Ink on paper, with one red pen.</h1>
+    <p class="ds-prose lede" style="margin-top:var(--sp-4)">Every token and component the product uses, drawn from <code class="ds-inline-code">tokens/tokens.json</code>. Flip the theme in the top bar and everything on this page follows.</p>
+
+    <!-- ===================== COLOUR ===================== -->
+    <section class="sys-sec" id="color">
+      <h2>Colour</h2>
+      <p>Warm neutrals do most of the work. Vermilion marks the thing you can act on or the thing that needs a human. Ink, not colour, fills primary buttons. Every pair below is measured at 4.5:1 or better in both themes.</p>
+
+      <h3>Surfaces and text</h3>
+      <div class="sys-surface">
+        <div style="background:var(--bg)"><b>bg</b><span class="ds-muted">Page</span></div>
+        <div style="background:var(--bg-inset)"><b>bg-inset</b><span class="ds-muted">Sidebars, wells</span></div>
+        <div style="background:var(--surface)"><b>surface</b><span class="ds-muted">Panels, cards</span></div>
+        <div style="background:var(--surface-hover)"><b>surface-hover</b><span class="ds-muted">Row hover</span></div>
+        <div style="background:var(--surface-active)"><b>surface-active</b><span class="ds-muted">Selected</span></div>
+      </div>
+      <div class="sys-demo sys-demo--col" style="margin-top:var(--sp-3)">
+        <div class="ds-row" style="gap:var(--sp-6);flex-wrap:wrap">
+          <span style="color:var(--text)">text</span><span style="color:var(--text-2)">text-2</span><span style="color:var(--text-3)">text-3</span><span style="color:var(--text-disabled)">text-disabled</span>
+          <span style="color:var(--accent)">accent</span><span style="color:var(--success)">success</span><span style="color:var(--warning)">warning</span><span style="color:var(--danger)">danger</span><span style="color:var(--info)">info</span>
+        </div>
+      </div>
+
+      <h3>Neutral ramp</h3>
+      <div class="sys-ramp" aria-hidden="true">
+        <i style="background:var(--neutral-50)"></i><i style="background:var(--neutral-100)"></i><i style="background:var(--neutral-150)"></i><i style="background:var(--neutral-200)"></i><i style="background:var(--neutral-300)"></i><i style="background:var(--neutral-400)"></i><i style="background:var(--neutral-500)"></i><i style="background:var(--neutral-600)"></i><i style="background:var(--neutral-700)"></i><i style="background:var(--neutral-800)"></i><i style="background:var(--neutral-850)"></i><i style="background:var(--neutral-900)"></i><i style="background:var(--neutral-925)"></i><i style="background:var(--neutral-950)"></i>
+      </div>
+      <h3>Vermilion ramp</h3>
+      <div class="sys-ramp" aria-hidden="true">
+        <i style="background:var(--accent-50)"></i><i style="background:var(--accent-100)"></i><i style="background:var(--accent-200)"></i><i style="background:var(--accent-300)"></i><i style="background:var(--accent-400)"></i><i style="background:var(--accent-500)"></i><i style="background:var(--accent-600)"></i><i style="background:var(--accent-700)"></i><i style="background:var(--accent-800)"></i><i style="background:var(--accent-900)"></i>
+      </div>
+
+      <h3>Meaning colours</h3>
+      <div class="sys-swatches">
+        <div class="sw"><i style="background:var(--accent)"></i><b>accent</b><span>Act, selected</span></div>
+        <div class="sw"><i style="background:var(--success)"></i><b>success</b><span>Verified, passing</span></div>
+        <div class="sw"><i style="background:var(--warning)"></i><b>warning</b><span>Stale, needs review</span></div>
+        <div class="sw"><i style="background:var(--danger)"></i><b>danger</b><span>Failing, destructive</span></div>
+        <div class="sw"><i style="background:var(--info)"></i><b>info</b><span>Neutral notice</span></div>
+        <div class="sw"><i style="background:var(--ink)"></i><b>ink</b><span>Primary action</span></div>
+      </div>
+      <p style="margin-top:var(--sp-3);font-size:var(--fs-sm)">Colour never carries meaning alone. Every status also has a shape, an icon or a word.</p>
+    </section>
+
+    <!-- ===================== TYPE ===================== -->
+    <section class="sys-sec" id="type">
+      <h2>Typography</h2>
+      <p>Geist for words, Geist Mono for code and data only. The app runs at 13px for density; documentation pages read at 16px with a 1.7 line height and a measure near 66 characters.</p>
+      <div style="margin-top:var(--sp-5)">
+        <div class="sys-type"><code>display 56</code><div class="t-display">Docs your readers finish</div></div>
+        <div class="sys-type"><code>h1 36</code><div class="t-h1">Verify webhook signatures</div></div>
+        <div class="sys-type"><code>h2 28</code><div class="t-h2">Retry failed deliveries</div></div>
+        <div class="sys-type"><code>h3 22</code><div class="t-h3">Choose a retry policy</div></div>
+        <div class="sys-type"><code>h4 18</code><div class="t-h4">Backoff and jitter</div></div>
+        <div class="sys-type"><code>title 14</code><div class="t-title">Published to production</div></div>
+        <div class="sys-type"><code>body 16 / 1.7</code><div class="t-body" style="max-width:62ch">Kestrel signs every delivery with an HMAC. Compare the signature header to your own computation before you trust the payload, and reject anything older than five minutes.</div></div>
+        <div class="sys-type"><code>ui 13</code><div class="t-ui">Interface text sits at thirteen pixels with a 1.45 line height.</div></div>
+        <div class="sys-type"><code>small 12</code><div class="t-small ds-muted">Secondary detail, captions and helper text.</div></div>
+        <div class="sys-type"><code>meta 11</code><div class="t-meta">Timestamps and counts. 11px is the floor.</div></div>
+        <div class="sys-type"><code>mono 12.5</code><div class="ds-mono">POST /v2/webhooks/endpoints → 201 Created</div></div>
+        <div class="sys-type"><code>numerals</code><div class="ds-num" style="font-size:var(--fs-xl)">0123456789 · $48,210 · 99.98%</div></div>
+      </div>
+    </section>
+
+    <!-- ===================== SPACE ===================== -->
+    <section class="sys-sec" id="space">
+      <h2>Spacing and shape</h2>
+      <p>A 4px grid. Space inside a group is smaller than space between groups, so lists read as one block. Panels use a border; only floating layers (menus, dialogs, toasts) get a shadow, and they all share one.</p>
+      <h3>Spacing scale</h3>
+      <div>
+        <div class="sys-space"><code>sp-1</code><span>4px</span><i style="width:4px"></i></div>
+        <div class="sys-space"><code>sp-1h</code><span>6px</span><i style="width:6px"></i></div>
+        <div class="sys-space"><code>sp-2</code><span>8px</span><i style="width:8px"></i></div>
+        <div class="sys-space"><code>sp-3</code><span>12px</span><i style="width:12px"></i></div>
+        <div class="sys-space"><code>sp-4</code><span>16px</span><i style="width:16px"></i></div>
+        <div class="sys-space"><code>sp-5</code><span>20px</span><i style="width:20px"></i></div>
+        <div class="sys-space"><code>sp-6</code><span>24px</span><i style="width:24px"></i></div>
+        <div class="sys-space"><code>sp-8</code><span>32px</span><i style="width:32px"></i></div>
+        <div class="sys-space"><code>sp-10</code><span>40px</span><i style="width:40px"></i></div>
+        <div class="sys-space"><code>sp-12</code><span>48px</span><i style="width:48px"></i></div>
+        <div class="sys-space"><code>sp-16</code><span>64px</span><i style="width:64px"></i></div>
+        <div class="sys-space"><code>sp-24</code><span>96px</span><i style="width:96px"></i></div>
+      </div>
+      <h3>Radius</h3>
+      <div class="sys-radius">
+        <div style="border-radius:var(--r-xs)">xs 4</div><div style="border-radius:var(--r-sm)">sm 6</div><div style="border-radius:var(--r-md)">md 8</div><div style="border-radius:var(--r-lg)">lg 12</div><div style="border-radius:var(--r-xl)">xl 16</div><div style="border-radius:var(--r-full)">full</div>
+      </div>
+      <p style="margin-top:var(--sp-3);font-size:var(--fs-sm)">Controls use sm, panels lg, dialogs xl. An inner radius is the outer radius minus the padding between them.</p>
+      <h3>Elevation</h3>
+      <div class="sys-surface">
+        <div style="background:var(--surface)"><b>Panel</b><span class="ds-muted">1px border, no shadow</span></div>
+        <div style="background:var(--surface);box-shadow:var(--shadow-float);border-color:var(--border-strong)"><b>Floating</b><span class="ds-muted">Border plus shadow-float</span></div>
+      </div>
+    </section>
+
+    <!-- ===================== MOTION ===================== -->
+    <section class="sys-sec" id="motion">
+      <h2>Motion</h2>
+      <p>Motion explains a change; it never decorates. Entrances ease out, exits ease in and run faster. Hover and press answer in under 150ms. With reduced motion on, durations collapse to near zero and nothing slides.</p>
+      <h3>Durations and curves</h3>
+      <div class="sys-motion" id="motion-demo">
+        <button type="button" style="--d:80ms;--e:var(--ease-out)"><span><b>instant</b> <span class="ds-faint ds-mono">80ms</span><br><span class="t-small ds-muted">Press feedback</span></span><span class="sys-track"><i></i></span></button>
+        <button type="button" style="--d:140ms;--e:var(--ease-out)"><span><b>fast</b> <span class="ds-faint ds-mono">140ms</span><br><span class="t-small ds-muted">Hover, focus, menus</span></span><span class="sys-track"><i></i></span></button>
+        <button type="button" style="--d:220ms;--e:var(--ease-out)"><span><b>base</b> <span class="ds-faint ds-mono">220ms</span><br><span class="t-small ds-muted">Tabs, switches, dialogs</span></span><span class="sys-track"><i></i></span></button>
+        <button type="button" style="--d:360ms;--e:var(--ease-out)"><span><b>slow</b> <span class="ds-faint ds-mono">360ms</span><br><span class="t-small ds-muted">Drawers, toasts</span></span><span class="sys-track"><i></i></span></button>
+        <button type="button" style="--d:520ms;--e:var(--ease-inout)"><span><b>slower</b> <span class="ds-faint ds-mono">520ms</span><br><span class="t-small ds-muted">Page-level change</span></span><span class="sys-track"><i></i></span></button>
+      </div>
+      <p style="margin-top:var(--sp-3);font-size:var(--fs-sm)" class="ds-muted">Select a card to run it. Every curve shown is <code class="ds-inline-code">ease-out</code> (0.16, 1, 0.3, 1) except the last, which is <code class="ds-inline-code">ease-inout</code>.</p>
+      <h3>Loading and live states</h3>
+      <div class="sys-demo sys-demo--grid">
+        <div class="ds-stack"><span class="t-label">Skeleton</span><div class="ds-skeleton" style="width:80%"></div><div class="ds-skeleton" style="width:60%"></div><div class="ds-skeleton" style="width:70%"></div></div>
+        <div class="ds-stack"><span class="t-label">Determinate progress</span><div class="ds-progress" style="--v:64%"><span></span></div><span class="t-small ds-muted ds-num">64% · 7 of 11 pages checked</span></div>
+        <div class="ds-stack"><span class="t-label">Indeterminate</span><div class="ds-progress" data-indeterminate><span></span></div></div>
+        <div class="ds-stack"><span class="t-label">Live status</span><div class="ds-row"><span class="ds-dot ds-dot--success ds-dot--live"></span><span>Live in production</span></div></div>
+      </div>
+    </section>
+
+    <!-- ===================== ICONS ===================== -->
+    <section class="sys-sec" id="icons">
+      <h2>Icons</h2>
+      <p>A 16px grid, 1.5px round stroke, drawn for this system. They take the colour of their text role and never carry colour of their own. Use <code class="ds-inline-code">&lt;svg data-icon="name"&gt;</code>.</p>
+      <div class="sys-icons" id="icon-grid" style="margin-top:var(--sp-5)"></div>
+    </section>
+
+    <!-- ===================== BUTTONS ===================== -->
+    <section class="sys-sec" id="buttons">
+      <h2>Buttons</h2>
+      <p>One primary action per view, in ink. Vermilion is for the single step that moves work forward, such as publishing. Labels start with a verb.</p>
+      <h3>Variants</h3>
+      <div class="sys-demo">
+        <button class="ds-btn ds-btn--primary">Save draft</button>
+        <button class="ds-btn ds-btn--accent">Publish changes</button>
+        <button class="ds-btn ds-btn--secondary">Preview</button>
+        <button class="ds-btn ds-btn--ghost">Cancel</button>
+        <button class="ds-btn ds-btn--danger">Delete project</button>
+        <button class="ds-btn ds-btn--danger-solid">Delete project</button>
+        <button class="ds-btn ds-btn--secondary" disabled>Unavailable</button>
+      </div>
+      <h3>Sizes, icons and states</h3>
+      <div class="sys-demo">
+        <button class="ds-btn ds-btn--primary ds-btn--sm">Small</button>
+        <button class="ds-btn ds-btn--primary">Default</button>
+        <button class="ds-btn ds-btn--primary ds-btn--lg">Large</button>
+        <button class="ds-btn ds-btn--secondary"><svg data-icon="plus"></svg>New page</button>
+        <button class="ds-btn ds-btn--secondary ds-btn--icon" aria-label="More actions" data-tip="More actions"><svg data-icon="more"></svg></button>
+        <button class="ds-btn ds-btn--primary" aria-busy="true">Publishing</button>
+        <button class="ds-btn ds-btn--secondary" aria-pressed="true">Pressed</button>
+        <span class="ds-btn-group"><button class="ds-btn ds-btn--secondary">Day</button><button class="ds-btn ds-btn--secondary" aria-pressed="true">Week</button><button class="ds-btn ds-btn--secondary">Month</button></span>
+      </div>
+    </section>
+
+    <!-- ===================== FORMS ===================== -->
+    <section class="sys-sec" id="forms">
+      <h2>Form controls</h2>
+      <p>Every field has a visible label. Helper text states the requirement before the mistake. An error says how to fix it and sits next to the field.</p>
+      <div class="sys-demo sys-demo--grid" style="margin-top:var(--sp-5)">
+        <div class="ds-field"><label for="f1">Project name</label><input id="f1" class="ds-input" value="Kestrel API"><span class="ds-hint">Shown in the browser tab and the sidebar.</span></div>
+        <div class="ds-field"><label for="f2">Docs domain</label><div class="ds-input-group"><input id="f2" class="ds-input ds-input--mono" value="docs.kestrel"><span class="ds-addon">.example.com</span></div></div>
+        <div class="ds-field"><label for="f3">Webhook secret</label><input id="f3" class="ds-input ds-input--mono" value="whsec_12" aria-invalid="true" aria-describedby="e3"><span class="ds-error" id="e3"><svg data-icon="alert" class="ds-icon--sm"></svg>Use at least 24 characters. Generate one in Settings, then paste it here.</span></div>
+        <div class="ds-field"><label for="f4">Default branch</label><select id="f4" class="ds-select"><option>main</option><option>docs/v3</option></select></div>
+        <div class="ds-field"><label for="f5">Search</label><div class="ds-search"><svg data-icon="search"></svg><input id="f5" class="ds-input" placeholder="Search pages"><span class="ds-kbd">/</span></div></div>
+        <div class="ds-field"><label for="f6">Page summary</label><textarea id="f6" class="ds-textarea" placeholder="One sentence readers see in search results"></textarea></div>
+      </div>
+      <h3>Choices</h3>
+      <div class="sys-demo sys-demo--grid">
+        <div class="ds-stack" style="gap:var(--sp-2)"><span class="t-label">Checkbox</span>
+          <label class="ds-check"><input type="checkbox" checked>Show last updated date</label>
+          <label class="ds-check"><input type="checkbox">Show reading time</label></div>
+        <div class="ds-stack" style="gap:var(--sp-2)"><span class="t-label">Radio</span>
+          <label class="ds-radio"><input type="radio" name="rr" checked>Anyone with the link</label>
+          <label class="ds-radio"><input type="radio" name="rr">Signed-in team members</label></div>
+        <div class="ds-stack" style="gap:var(--sp-2)"><span class="t-label">Switch names the on state</span>
+          <label class="ds-switch"><input type="checkbox" checked role="switch">Send read receipts</label>
+          <label class="ds-switch"><input type="checkbox" role="switch">Ask before publishing</label></div>
+        <div class="ds-stack" style="gap:var(--sp-2)"><span class="t-label">Segmented</span>
+          <div class="ds-segmented"><label><input type="radio" name="sg" checked><span>Light</span></label><label><input type="radio" name="sg"><span>Dark</span></label><label><input type="radio" name="sg"><span>System</span></label></div></div>
+        <div class="ds-stack" style="gap:var(--sp-2)"><span class="t-label">Range</span><input type="range" class="ds-range" min="0" max="100" value="40" aria-label="Corner radius"></div>
+        <div class="ds-stack" style="gap:var(--sp-2)"><span class="t-label">Colour</span><div class="ds-row"><input type="color" class="ds-swatch-input" value="#bf3f17" aria-label="Accent colour"><span class="ds-mono">#BF3F17</span></div></div>
+      </div>
+    </section>
+
+    <!-- ===================== STATUS ===================== -->
+    <section class="sys-sec" id="status">
+      <h2>Status and provenance</h2>
+      <p>The proof margin is this product's signature. Every block shows who last touched it, by shape: a dashed ring for an AI draft, half-filled once a person edits it, solid with a check when a person verifies it, and a warning ring when the code it describes changed.</p>
+      <h3>Provenance pips</h3>
+      <div class="sys-demo sys-demo--grid">
+        <div class="ds-row"><span class="ds-pip ds-pip--ai"></span><div><b>AI-drafted</b><div class="t-small ds-muted">Waiting for a person</div></div></div>
+        <div class="ds-row"><span class="ds-pip ds-pip--edited"></span><div><b>Human-edited</b><div class="t-small ds-muted">A person changed the draft</div></div></div>
+        <div class="ds-row"><span class="ds-pip ds-pip--verified"></span><div><b>Human-verified</b><div class="t-small ds-muted">Checked against the source</div></div></div>
+        <div class="ds-row"><span class="ds-pip ds-pip--stale"></span><div><b>Stale</b><div class="t-small ds-muted">Source changed after review</div></div></div>
+      </div>
+      <h3>Badges, dots, keys and chips</h3>
+      <div class="sys-demo">
+        <span class="ds-badge">Draft</span><span class="ds-badge ds-badge--accent">Needs review</span><span class="ds-badge ds-badge--success">Published</span><span class="ds-badge ds-badge--warning">Stale</span><span class="ds-badge ds-badge--danger">Failed</span><span class="ds-badge ds-badge--info">v3.2</span><span class="ds-badge ds-badge--outline">Private</span>
+        <span class="ds-row"><span class="ds-dot ds-dot--success"></span>Healthy</span><span class="ds-row"><span class="ds-dot ds-dot--warning"></span>Degraded</span><span class="ds-row"><span class="ds-dot ds-dot--danger"></span>Down</span>
+        <span><span class="ds-kbd">⌘</span> <span class="ds-kbd">K</span></span>
+        <button class="ds-chip" aria-pressed="true">Reference</button><button class="ds-chip" aria-pressed="false">Guides</button><button class="ds-chip" aria-pressed="false">Changelog</button>
+        <span class="ds-avatars"><span class="ds-avatar">MR</span><span class="ds-avatar">JO</span><span class="ds-avatar ds-avatar--agent"><svg data-icon="agent" class="ds-icon--sm"></svg></span></span>
+      </div>
+      <h3>Callouts</h3>
+      <div class="ds-stack" style="gap:var(--sp-3)">
+        <div class="ds-callout ds-callout--tip"><svg data-icon="check-circle"></svg><div><div>Tip</div>Send a test event from the dashboard before you point production traffic at an endpoint.</div></div>
+        <div class="ds-callout ds-callout--info"><svg data-icon="info"></svg><div><div>Added in v3.1</div>The <code class="ds-inline-code">replay</code> endpoint is available on every plan.</div></div>
+        <div class="ds-callout ds-callout--warning"><svg data-icon="alert"></svg><div><div>Signatures expire</div>Reject any delivery whose timestamp is more than five minutes old.</div></div>
+        <div class="ds-callout ds-callout--danger"><svg data-icon="x-circle"></svg><div><div>Secrets are shown once</div>Copy the signing secret now. You can rotate it later, but you cannot read it again.</div></div>
+      </div>
+    </section>
+
+    <!-- ===================== NAV ===================== -->
+    <section class="sys-sec" id="nav">
+      <h2>Tabs, menus and trees</h2>
+      <p>Tabs and menus follow the standard keyboard patterns: arrow keys move, Home and End jump, Escape closes. Trees expand with a click on the chevron.</p>
+      <h3>Tabs</h3>
+      <div class="sys-demo sys-demo--col">
+        <div class="ds-tabs" role="tablist" aria-label="Example">
+          <button class="ds-tab" role="tab" id="t1" aria-controls="p1" aria-selected="true">Preview</button>
+          <button class="ds-tab" role="tab" id="t2" aria-controls="p2" aria-selected="false">Source</button>
+          <button class="ds-tab" role="tab" id="t3" aria-controls="p3" aria-selected="false">History</button>
+        </div>
+        <div class="ds-tabpanel" id="p1" role="tabpanel" aria-labelledby="t1"><p class="ds-muted">The rendered page, as readers see it.</p></div>
+        <div class="ds-tabpanel" id="p2" role="tabpanel" aria-labelledby="t2" hidden><p class="ds-muted">The MDX file in your repository.</p></div>
+        <div class="ds-tabpanel" id="p3" role="tabpanel" aria-labelledby="t3" hidden><p class="ds-muted">Every commit that touched this page.</p></div>
+        <div class="ds-tabs ds-tabs--pill" role="tablist" aria-label="Pill example"><button class="ds-tab" role="tab" aria-selected="true">Day</button><button class="ds-tab" role="tab" aria-selected="false">Week</button><button class="ds-tab" role="tab" aria-selected="false">Month</button></div>
+      </div>
+      <h3>Menu</h3>
+      <div class="sys-demo" style="min-height:290px;align-items:flex-start">
+        <div class="ds-menu-wrap">
+          <button class="ds-btn ds-btn--secondary" aria-haspopup="menu" aria-expanded="false">Page actions<svg data-icon="chevron-down"></svg></button>
+          <div class="ds-menu" role="menu" data-open="false">
+            <button class="ds-menu-item" role="menuitem"><svg data-icon="pencil"></svg>Rename<span class="ds-kbd">R</span></button>
+            <button class="ds-menu-item" role="menuitem"><svg data-icon="copy"></svg>Duplicate</button>
+            <button class="ds-menu-item" role="menuitem"><svg data-icon="link"></svg>Copy link</button>
+            <hr>
+            <div class="ds-menu-label">Visibility</div>
+            <button class="ds-menu-item" role="menuitemradio" aria-checked="true">Public</button>
+            <button class="ds-menu-item" role="menuitemradio" aria-checked="false">Private</button>
+            <hr>
+            <button class="ds-menu-item ds-menu-item--danger" role="menuitem"><svg data-icon="trash"></svg>Delete page</button>
+          </div>
+        </div>
+      </div>
+      <h3>Tree and breadcrumbs</h3>
+      <div class="sys-demo sys-demo--grid">
+        <ul class="ds-tree" style="width:100%">
+          <li aria-expanded="true"><div class="ds-tree-row"><span class="chev"><svg data-icon="chevron-down" class="ds-icon--sm"></svg></span><svg data-icon="folder"></svg><span class="ds-tree-label">webhooks</span></div>
+            <ul>
+              <li><div class="ds-tree-row" aria-selected="true"><svg data-icon="file-text"></svg><span class="ds-tree-label">overview.mdx</span><span class="ds-pip ds-pip--verified"></span></div></li>
+              <li><div class="ds-tree-row"><svg data-icon="file-text"></svg><span class="ds-tree-label">signatures.mdx</span><span class="ds-pip ds-pip--edited"></span></div></li>
+              <li><div class="ds-tree-row"><svg data-icon="file-text"></svg><span class="ds-tree-label">retries.mdx</span><span class="ds-pip ds-pip--ai"></span></div></li>
+            </ul></li>
+          <li aria-expanded="false"><div class="ds-tree-row"><span class="chev"><svg data-icon="chevron-down" class="ds-icon--sm"></svg></span><svg data-icon="folder"></svg><span class="ds-tree-label">guides</span></div><ul><li><div class="ds-tree-row"><svg data-icon="file-text"></svg><span class="ds-tree-label">quickstart.mdx</span></div></li></ul></li>
+        </ul>
+        <nav class="ds-crumbs" aria-label="Breadcrumb"><a href="#">Docs</a><svg data-icon="chevron-right"></svg><a href="#">Webhooks</a><svg data-icon="chevron-right"></svg><span aria-current="page">Signatures</span></nav>
+      </div>
+    </section>
+
+    <!-- ===================== OVERLAYS ===================== -->
+    <section class="sys-sec" id="overlays">
+      <h2>Overlays</h2>
+      <p>Dialogs are native <code class="ds-inline-code">&lt;dialog&gt;</code> elements, so focus is trapped and Escape works without extra code. Destructive dialogs name the object and the consequence. Undo beats confirmation for anything reversible.</p>
+      <div class="sys-demo" style="margin-top:var(--sp-5)">
+        <button class="ds-btn ds-btn--secondary" data-dialog-open="dlg-confirm">Open destructive dialog</button>
+        <button class="ds-btn ds-btn--secondary" data-dialog-open="cmd">Open command palette</button>
+        <button class="ds-btn ds-btn--secondary" id="toast-ok">Show success toast</button>
+        <button class="ds-btn ds-btn--secondary" id="toast-undo">Show toast with undo</button>
+        <button class="ds-btn ds-btn--secondary" id="toast-err">Show error toast</button>
+      </div>
+    </section>
+
+    <!-- ===================== CONTENT ===================== -->
+    <section class="sys-sec" id="content">
+      <h2>Docs content</h2>
+      <p>What readers see on a published site. Code blocks, parameter tables and marginalia use the same tokens as the app, so a customised theme carries through.</p>
+      <h3>Code</h3>
+      <div class="ds-code ds-code--numbered">
+        <div class="ds-code-head" role="tablist" aria-label="Language">
+          <button class="ds-tab" role="tab" aria-selected="true" aria-controls="c1">curl</button>
+          <button class="ds-tab" role="tab" aria-selected="false" aria-controls="c2">Node</button>
+          <button class="ds-btn ds-btn--ghost ds-btn--sm ds-btn--icon ds-code-copy" data-copy-target="#c1" aria-label="Copy code"><svg data-icon="copy"></svg></button>
+        </div>
+        <pre id="c1" role="tabpanel"><span class="ln"><span class="f">curl</span> https://api.kestrel.example/v2/endpoints \</span><span class="ln">  -H <span class="s">"Authorization: Bearer $KESTREL_KEY"</span> \</span><span class="ln" data-hl>  -d <span class="s">'{"url": "https://app.example/hooks"}'</span></span></pre>
+        <pre id="c2" role="tabpanel" hidden><span class="ln"><span class="k">const</span> res = <span class="k">await</span> <span class="f">fetch</span>(<span class="s">"/v2/endpoints"</span>, {</span><span class="ln">  <span class="p">method</span>: <span class="s">"POST"</span>,</span><span class="ln">  <span class="p">body</span>: JSON.<span class="f">stringify</span>({ <span class="p">url</span> })</span><span class="ln">});</span></pre>
+      </div>
+      <h3>Parameters</h3>
+      <div class="ds-table-wrap"><table class="ds-table ds-table--params">
+        <thead><tr><th>Name</th><th>Type</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td>url</td><td><span class="ds-badge">string</span></td><td>Where deliveries are sent. Must use HTTPS.</td></tr>
+          <tr><td>events</td><td><span class="ds-badge">string[]</span></td><td>Event types to deliver. Leave empty to receive all.</td></tr>
+          <tr><td>retry_limit</td><td><span class="ds-badge">integer</span></td><td>Attempts before a delivery is marked failed. Default 8.</td></tr>
+        </tbody></table></div>
+      <h3>Margin note</h3>
+      <div class="sys-demo"><div class="ds-margin-note" style="max-width:260px"><svg data-icon="tag" class="ds-icon--sm" style="margin-top:2px"></svg><span><strong>Added in v3.1.</strong> Earlier versions return a 404 for this endpoint.</span></div></div>
+    </section>
+
+    <!-- ===================== DATA ===================== -->
+    <section class="sys-sec" id="data">
+      <h2>Data and activity</h2>
+      <p>Containers are panels with a hairline border, never nested. Lists and tables share one row rhythm. Numbers are tabular so columns line up.</p>
+      <h3>List and empty state</h3>
+      <div class="sys-demo sys-demo--grid" style="align-items:start">
+        <div class="ds-panel ds-panel--flush"><div class="ds-panel-head"><h3>Needs review</h3><span class="ds-badge ds-badge--accent ds-num" style="margin-left:auto">3</span></div>
+          <div class="ds-panel-body ds-divide">
+            <a class="ds-item" href="#"><span class="ds-pip ds-pip--ai"></span><div class="ds-item-main"><div class="ds-item-title">Retry policy</div><div class="ds-item-sub">Drafted by the docs agent · 12 min ago</div></div><svg data-icon="chevron-right" class="ds-faint"></svg></a>
+            <a class="ds-item" href="#"><span class="ds-pip ds-pip--stale"></span><div class="ds-item-main"><div class="ds-item-title">Signature headers</div><div class="ds-item-sub">Source changed in #482</div></div><svg data-icon="chevron-right" class="ds-faint"></svg></a>
+            <a class="ds-item" href="#"><span class="ds-pip ds-pip--ai"></span><div class="ds-item-main"><div class="ds-item-title">Rate limits</div><div class="ds-item-sub">Drafted by the docs agent · yesterday</div></div><svg data-icon="chevron-right" class="ds-faint"></svg></a>
+          </div></div>
+        <div class="ds-panel"><div class="ds-empty"><h3>No pages match “quarterly”</h3><p>Try a shorter term, or search for a heading instead of the page title.</p><div class="ds-row"><button class="ds-btn ds-btn--secondary ds-btn--sm">Clear search</button></div></div></div>
+      </div>
+      <h3>Table</h3>
+      <div class="ds-table-wrap"><table class="ds-table">
+        <thead><tr><th>Page</th><th>Status</th><th class="num">Views, 7 days</th><th class="num">Helpful</th></tr></thead>
+        <tbody>
+          <tr><td>Verify webhook signatures</td><td><span class="ds-badge ds-badge--success">Published</span></td><td class="num">4,812</td><td class="num">92%</td></tr>
+          <tr><td>Retry failed deliveries</td><td><span class="ds-badge ds-badge--accent">Needs review</span></td><td class="num">—</td><td class="num">—</td></tr>
+          <tr><td>Rate limits</td><td><span class="ds-badge ds-badge--warning">Stale</span></td><td class="num">2,166</td><td class="num">71%</td></tr>
+        </tbody></table></div>
+      <h3>Diff, pipeline and key-value</h3>
+      <div class="sys-demo sys-demo--grid" style="align-items:start">
+        <div class="ds-diff" style="width:100%"><div class="ds-diff-file"><svg data-icon="file-text" class="ds-icon--sm"></svg>retries.mdx</div>
+          <div class="ds-diff-line"><span>12</span><span></span><span>Kestrel retries a failed delivery</span></div>
+          <div class="ds-diff-line ds-diff-line--del"><span>13</span><span>-</span><span>up to five times over one hour.</span></div>
+          <div class="ds-diff-line ds-diff-line--add"><span>13</span><span>+</span><span>up to eight times over 24 hours, backing off after each attempt.</span></div></div>
+        <div class="ds-panel ds-panel--flush"><div class="ds-pipeline">
+          <div class="ds-stage" data-state="done"><span class="ds-stage-mark"></span><span>Build pages</span><span class="t-small ds-faint ds-num">2.1s</span></div>
+          <div class="ds-stage" data-state="running"><span class="ds-stage-mark"></span><span>Check links</span><span class="t-small ds-faint">Running</span></div>
+          <div class="ds-stage" data-state="waiting"><span class="ds-stage-mark"></span><span>Check code samples</span><span class="t-small ds-faint">Waiting</span></div></div></div>
+        <dl class="ds-kv"><dt>Branch</dt><dd class="ds-mono">docs/v3</dd><dt>Commit</dt><dd class="ds-mono">9c41e7a</dd><dt>Author</dt><dd>Maya R.</dd></dl>
+      </div>
+      <h3>Banner and split meter</h3>
+      <div class="ds-stack">
+        <div class="ds-banner" style="border:1px solid var(--accent-border);border-radius:var(--r-lg)"><svg data-icon="git-pull-request"></svg><span class="ds-grow">3 pages are ready to publish. Review them before they go live.</span><button class="ds-btn ds-btn--secondary ds-btn--sm">Review pages</button></div>
+        <div class="ds-panel ds-panel-body ds-stack"><div class="ds-split" role="img" aria-label="62 percent written by people, 38 percent drafted by agents"><span style="--w:62"></span><span style="--w:38"></span></div><div class="ds-row t-small ds-muted"><span class="ds-num">62% written by people</span><span class="ds-spacer"></span><span class="ds-num">38% drafted by agents</span></div></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Destructive confirmation: names the action and the object, states what is lost -->
+<dialog class="ds-dialog" id="dlg-confirm" aria-labelledby="dc-title">
+  <div class="ds-dialog-head"><h2 class="t-h4" id="dc-title">Delete “Kestrel API”?</h2></div>
+  <div class="ds-dialog-body">This removes 48 pages, 3 versions and the custom domain. Your Git repository is not touched. Type the project name to confirm.
+    <div class="ds-field" style="margin-top:var(--sp-3)"><label for="dc-in" class="ds-sr-only">Project name</label><input id="dc-in" class="ds-input" placeholder="Kestrel API"></div></div>
+  <div class="ds-dialog-foot"><button class="ds-btn ds-btn--ghost" data-dialog-close>Cancel</button><button class="ds-btn ds-btn--danger-solid" data-dialog-close="deleted">Delete project</button></div>
+</dialog>
+
+<!-- Command palette -->
+<dialog class="ds-dialog ds-cmd" id="cmd" aria-label="Command palette">
+  <div class="ds-cmd-input"><svg data-icon="search"></svg><input type="text" placeholder="Search pages and commands" aria-label="Search pages and commands" autocomplete="off"><span class="ds-kbd">Esc</span></div>
+  <div class="ds-cmd-list" role="listbox">
+    <div class="ds-cmd-group">Pages</div>
+    <a class="ds-cmd-item" href="#type" aria-selected="true"><svg data-icon="file-text"></svg><span>Typography</span></a>
+    <a class="ds-cmd-item" href="#color"><svg data-icon="file-text"></svg><span>Colour</span></a>
+    <a class="ds-cmd-item" href="#buttons"><svg data-icon="file-text"></svg><span>Buttons</span></a>
+    <div class="ds-cmd-group">Commands</div>
+    <a class="ds-cmd-item" href="#" data-theme-toggle><svg data-icon="moon"></svg><span>Switch theme</span></a>
+    <a class="ds-cmd-item" href="index.html"><svg data-icon="arrow-left"></svg><span>Go to all interfaces</span></a>
+    <div class="ds-cmd-empty" hidden style="padding:var(--sp-6) var(--sp-4)"><b>No results for “<span class="q"></span>”</b><div class="ds-muted t-small">Try a shorter term.</div></div>
+  </div>
+  <div class="ds-cmd-foot"><span><span class="ds-kbd">↑</span> <span class="ds-kbd">↓</span> to move</span><span><span class="ds-kbd">↵</span> to open</span></div>
+</dialog>
+
+<script src="icons/icons.js"></script>
+<script src="js/ds.js"></script>
+<script>
+  /* Icon gallery, built from the icon set so it can never drift from it */
+  (function () {
+    var grid = document.getElementById("icon-grid");
+    Object.keys(window.DS_ICONS).forEach(function (n) {
+      var d = document.createElement("div");
+      d.innerHTML = '<svg data-icon="' + n + '"></svg><span>' + n + '</span>';
+      grid.appendChild(d);
+    });
+    DS.icons(grid);
+  })();
+
+  /* Motion cards: run the demo on select */
+  document.querySelectorAll("#motion-demo button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var track = b.querySelector(".sys-track");
+      b.style.setProperty("--track", (track.clientWidth - 32) + "px");
+      b.toggleAttribute("data-run");
+    });
+  });
+
+  /* Toast triggers */
+  document.getElementById("toast-ok").addEventListener("click", function () { dsToast({ title: "Changes saved", tone: "success" }); });
+  document.getElementById("toast-undo").addEventListener("click", function () { dsToast({ title: "Page archived", body: "Retry failed deliveries", action: { label: "Undo", onClick: function () { dsToast({ title: "Page restored", tone: "success" }); } } }); });
+  document.getElementById("toast-err").addEventListener("click", function () { dsToast({ title: "Unable to publish", body: "The link check found 2 broken links. Fix them, then publish again.", tone: "danger", duration: 7000 }); });
+  document.getElementById("dlg-confirm").addEventListener("close", function (e) { if (e.target.returnValue === "deleted") dsToast({ title: "Project deleted", action: { label: "Undo" } }); });
+</script>
+</body>
+</html>
