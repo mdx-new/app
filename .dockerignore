@@ -1,0 +1,17 @@
+**/node_modules
+**/dist
+**/.docs-cache
+**/.docs-changes
+# Secrets and local data never go into an image.
+**/.env
+**/.env.*
+**/*.sqlite
+**/*.sqlite-*
+data
+.verify
+research
+product
+design
+architecture
+brand
+launch

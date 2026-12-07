@@ -1,0 +1,24 @@
+# Caddy: the simplest way to get HTTPS in front of MDX.new.
+#
+# Set in the server's .env:
+#   DOCS_URL=https://docs.example.com
+#   ADMIN_URL=https://admin.example.com
+#   TRUSTED_PROXIES=1
+#
+# Replace the two names, point their DNS at this machine, and Caddy fetches certificates
+# by itself.
+
+docs.example.com, admin.example.com {
+	reverse_proxy localhost:3000
+}
+
+# Only needed for a second project (<project>.docs.example.com) or for pull-request
+# previews. A wildcard certificate needs a DNS provider module for Caddy:
+# https://caddyserver.com/docs/automatic-https#dns-challenge
+#
+# *.docs.example.com {
+# 	tls {
+# 		dns <your-provider> <token>
+# 	}
+# 	reverse_proxy localhost:3000
+# }

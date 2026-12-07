@@ -1,0 +1,30 @@
+# Adds PostgreSQL to the single-container setup. Use it together with compose.yaml:
+#
+#   docker compose -f compose.yaml -f deploy/compose.postgres.yaml up -d
+#
+# Set POSTGRES_PASSWORD in .env first. Use only letters and numbers, because it is placed
+# inside an address (openssl rand -hex 24 makes a suitable one).
+services:
+  docs:
+    environment:
+      DATABASE_URL: postgres://docs:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/docs
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: docs
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: docs
+    volumes:
+      # PostgreSQL 18 keeps its files in a folder per major version under this path.
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U docs -d docs"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+volumes:
+  db-data:

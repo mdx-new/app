@@ -1,0 +1,36 @@
+# One container, with SQLite and files kept in a Docker volume.
+#
+#   cp .env.example .env     # then set APP_SECRET
+#   docker compose up -d
+#   docker compose logs docs # shows the one-time setup token
+#
+# For PostgreSQL, add the override file:
+#   docker compose -f compose.yaml -f deploy/compose.postgres.yaml up -d
+#
+# Every setting is listed in .env.example.
+services:
+  docs:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+    image: mdxnew:local
+    restart: unless-stopped
+    ports:
+      - "${HOST_PORT:-3000}:3000"
+    # Everything in .env reaches the server. The three lines below override it, because
+    # inside the container these are fixed.
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      APP_SECRET: ${APP_SECRET:?Set APP_SECRET in .env, for example with openssl rand -base64 32}
+      DATA_DIR: /data
+      PORT: "3000"
+    volumes:
+      - docs-data:/data
+    # The server may only write to its data volume and to temporary space.
+    read_only: true
+    tmpfs:
+      - /tmp
+volumes:
+  docs-data:
