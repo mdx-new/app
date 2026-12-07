@@ -27,6 +27,8 @@ ordinary files in your own repository, so you can edit them with any tool and le
   or from the dashboard, and let a person decide.
 - [Collect feedback and publish a roadmap](./feedback.md): a suggestion box on your site, with
   votes, decisions that say why, a public roadmap and a changelog.
+- [Keep your files, or take them somewhere else](./portability.md): what the project folder
+  holds, how to host the build anywhere, and how to leave with everything intact.
 
 This documentation is still being written. The command-line tool explains itself with
 `docs --help`.

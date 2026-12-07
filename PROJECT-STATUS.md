@@ -233,7 +233,7 @@ Built from the owner's brand kit; it replaces the Marginalia look of milestone 1
   hides the `_assets` and `_docs` folders and serves an unstyled site. A new guide,
   `apps/docs/docs/hosting.md`, has recipes for GitHub Pages (with a workflow), Cloudflare Pages,
   Netlify, Vercel, S3/CloudFront and nginx, each at the root or under a path.
-  `pnpm cli check --root apps/docs --strict`: 14 pages, no problems.
+  `pnpm cli check --root apps/docs --strict`: 15 pages, no problems.
 * **Real browsers in the test run (2026-12-07).** `tooling/browser.test.ts` opens the built
   sample site in Chromium, Firefox and WebKit (the engine inside Safari) at a phone and a
   desktop width, light and dark: console errors, sideways scrolling, tabs, search, a theme
@@ -318,7 +318,7 @@ Status values: **Done** (works and is tested), **Partial** (works with the gaps 
 | CORE-15 | Breadcrumbs, prev/next, on-this-page TOC with fine control | Done | |
 | NAV-01 | Filesystem-driven navigation | Done | |
 | NAV-03 | Sidebar scroll/expand memory, active-item highlight, full mobile menu parity | Done | |
-| NAV-05 | Mount under a subpath / beside an existing site, with recipes that keep docs ... | Partial | `basePath` works; written hosting recipes are missing |
+| NAV-05 | Mount under a subpath / beside an existing site, with recipes that keep docs ... | Done | `basePath` and `--base`; recipes for every host at the root or under a path in `apps/docs/docs/hosting.md` |
 | NAV-07 | Redirects as files, with moved-page detection and build-time validation | Done | |
 | NAV-08 | Correct sitemap, robots, canonical, hreflang, Open Graph by default | Partial | No `hreflang` (one language per site) and no share image |
 | THEME-01 | Design tokens (CSS variables) for color, type, radius, spacing, motion; light... | Done | |
@@ -371,7 +371,7 @@ Status values: **Done** (works and is tested), **Partial** (works with the gaps 
 | QLT-01 | Reliable broken link/anchor/image checker in dev, build and CI | Done | |
 | QLT-02 | Front-matter and schema validation with file/line errors and fix hints | Done | |
 | ANL-02 | Integrations | Partial | GA4, Plausible, PostHog and Segment built; not tried with real accounts |
-| OPS-01 | Static export that runs anywhere (S3, GitHub Pages, Cloudflare, Netlify, Verc... | Partial | Static output works; hosting recipes are missing |
+| OPS-01 | Static export that runs anywhere (S3, GitHub Pages, Cloudflare, Netlify, Verc... | Done | Static output, and recipes for GitHub Pages, Cloudflare Pages, Netlify, Vercel, S3/CloudFront and nginx in `apps/docs/docs/hosting.md` |
 | OPS-02 | Official Docker image; single-container Server mode (SQLite default, Postgres... | Partial | The image builds and runs with SQLite or PostgreSQL; none is published to a registry |
 | OPS-10 | Server-mode runtime foundation | Done | S3 storage not tried against a real bucket |
 | OPS-03 | CI templates | Partial | Files are generated; never run on a CI service |
@@ -381,5 +381,5 @@ Status values: **Done** (works and is tested), **Partial** (works with the gaps 
 | SEC-01 | Never evaluate untrusted MDX on a server; component allowlist for web-authore... | Done | Content is never executed and server builds never run repository code |
 | SEC-02 | Strict CSP, sanitized SVG/HTML, no inline scripts by default | Done | |
 | SEC-04 | Public threat model, security.txt, disclosure policy; third-party audit befor... | Partial | `security.txt` is generated and the disclosure policy is written; no threat model or outside audit |
-| EXP-02 | Plain-files guarantee | Partial | Content is plain files; the export guide is not written |
+| EXP-02 | Plain-files guarantee | Done | Content is plain files; the guide is `apps/docs/docs/portability.md` (what the folder holds, hosting anywhere, leaving) |
 | ECO-01 | Small, stable plugin API | Partial | Build hooks (change pages, add pages, add files) and components; no remark/rehype or server adapters |
