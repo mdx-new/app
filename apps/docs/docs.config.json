@@ -1,4 +1,6 @@
 {
   "name": "MDX.new",
-  "description": "Documentation for the MDX.new documentation platform."
+  "description": "Documentation for the MDX.new documentation platform.",
+  "logo": { "light": "brand/logo-light.svg", "dark": "brand/logo-dark.svg" },
+  "favicon": "brand/icon.svg"
 }
