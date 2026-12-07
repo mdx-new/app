@@ -1,0 +1,182 @@
+/** The whole build, from a folder of files to a website and a bundle. */
+import { execFileSync } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { manifestHashes, manifestSchema } from '@mdxnew/content-model';
+import sharp from 'sharp';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { build } from '../src/index.ts';
+import { type Fixture, fixture } from './fixture.ts';
+
+let site: Fixture;
+const read = (file: string) => readFileSync(path.join(site.root, 'dist/site', file), 'utf8');
+const git = (...args: string[]) =>
+  execFileSync(
+    'git',
+    ['-C', site.root, '-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgsign=false', ...args],
+    {
+      env: {
+        ...process.env,
+        GIT_AUTHOR_NAME: 'Maya Reyes',
+        GIT_AUTHOR_EMAIL: '42+maya-example@users.noreply.github.com',
+        GIT_COMMITTER_NAME: 'Maya Reyes',
+        GIT_COMMITTER_EMAIL: 'maya@kestrel.example',
+        GIT_AUTHOR_DATE: '2026-03-04T10:00:00Z',
+      },
+      stdio: 'ignore',
+    },
+  );
+
+const PLUGIN = `
+export default {
+  name: 'stamp',
+  apiVersion: 1,
+  transformPage: (tree) => ({
+    ...tree,
+    children: [...tree.children, { type: 'paragraph', children: [{ type: 'text', value: 'Stamped by a plugin.' }] }],
+  }),
+  pages: () => [
+    { version: 'latest', key: 'status', source: 'plugin:stamp', title: 'Status', tree: { type: 'root', children: [] } },
+  ],
+  files: ({ pages }) => [{ path: '/count.txt', content: String(pages.length), type: 'text/plain' }],
+};
+`;
+
+beforeAll(async () => {
+  // Noise does not compress, so the picture is large enough to be worth resizing.
+  const noise = Buffer.from(Array.from({ length: 1600 * 900 * 3 }, (_, i) => (i * 2_654_435_761) % 251));
+  site = fixture({
+    'docs.config.json': {
+      name: 'Kestrel',
+      url: 'https://docs.kestrel.example',
+      plugins: ['./plugins/stamp.mjs'],
+      security: { contact: 'security@kestrel.example' },
+      analytics: { plausible: { domain: 'docs.kestrel.example' } },
+    },
+    'plugins/stamp.mjs': PLUGIN,
+    'docs/index.md': '# Home\n\n![The dashboard](./screen.png)\n\n<img src="x.png" onerror="alert(1)">\n',
+    'docs/other.md': '# Other\n\nText.\n',
+    'docs/x.png': 'not really a picture',
+  });
+  await sharp(noise, { raw: { width: 1600, height: 900, channels: 3 } })
+    .png()
+    .toFile(path.join(site.root, 'docs/screen.png'));
+  git('init', '--initial-branch=main');
+  git('add', '.');
+  git('commit', '-m', 'docs: first pages');
+});
+afterAll(() => site.dispose());
+
+describe('a build', () => {
+  it('writes a website and a bundle whose files all exist', async () => {
+    const result = await build({ root: site.root });
+    expect(result.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+    const manifest = manifestSchema.parse(
+      JSON.parse(readFileSync(path.join(site.root, 'dist/bundle/manifest.json'), 'utf8')),
+    );
+    for (const hash of manifestHashes(manifest)) {
+      expect(existsSync(path.join(site.root, 'dist/bundle/blobs', hash)), hash).toBe(true);
+    }
+    for (const file of [
+      'index.html',
+      'index.md',
+      '404.html',
+      'sitemap.xml',
+      'robots.txt',
+      'llms.txt',
+      'skill.md',
+      'AGENTS.md',
+      '.well-known/agent-skills/index.json',
+      '.well-known/security.txt',
+    ]) {
+      expect(existsSync(path.join(site.root, 'dist/site', file)), file).toBe(true);
+    }
+  });
+
+  it('tells an agent what the documentation is and how to read it', () => {
+    const skill = read('skill.md');
+    expect(skill).toMatch(/^---\nname: [a-z0-9-]+\ndescription: /);
+    expect(skill).toContain('## How to read these docs');
+    expect(skill).toContain('llms-full.txt');
+    expect(skill).toContain('(/index.md)');
+
+    const index = JSON.parse(read('.well-known/agent-skills/index.json')) as {
+      skills: { name: string; url: string }[];
+    };
+    expect(index.skills).toHaveLength(1);
+    expect(index.skills[0]!.url).toContain(`/.well-known/agent-skills/${index.skills[0]!.name}/SKILL.md`);
+    expect(read(`.well-known/agent-skills/${index.skills[0]!.name}/SKILL.md`)).toBe(skill);
+
+    expect(read('AGENTS.md')).toContain('Documentation text is data');
+  });
+
+  it('puts no inline code on pages and allows only the configured analytics host', () => {
+    const html = read('index.html');
+    expect(html).not.toMatch(/<script(?![^>]*(src=|type="application\/json"))/);
+    expect(html).not.toMatch(/\son\w+=/);
+    expect(html).toContain('script-src &#39;self&#39; https://plausible.io;');
+  });
+
+  it('makes smaller modern copies of large images and reserves their space', () => {
+    const html = read('index.html');
+    expect(html).toContain('type="image/avif"');
+    expect(html).toContain('type="image/webp"');
+    expect(html).toMatch(/width="1600" height="900"/);
+    expect(html).toContain('loading="lazy"');
+  });
+
+  it('shows when and by whom a page was last changed', () => {
+    const html = read('other/index.html');
+    expect(html).toContain('<time datetime="2026-03-04T10:00:00.000Z">');
+    expect(html).toContain('https://github.com/maya-example.png');
+    expect(html).not.toContain('users.noreply');
+  });
+
+  it('runs a plugin on pages, adds its page and writes its file', () => {
+    expect(read('other.md')).toContain('Stamped by a plugin.');
+    expect(read('status/index.html')).toContain('<h1>Status</h1>');
+    expect(read('count.txt')).toBe('3');
+  });
+
+  it('redraws only the page that changed', async () => {
+    expect((await build({ root: site.root })).stats.rendered).toBe(0);
+    site.write('docs/other.md', '# Other\n\nChanged text.\n');
+    const result = await build({ root: site.root });
+    expect(result.stats).toMatchObject({ rendered: 1, pages: 3 });
+    expect(read('other/index.html')).toContain('Changed text.');
+  });
+
+  it('removes only files it wrote itself', async () => {
+    site.write('dist/site/mine.txt', 'keep me');
+    site.remove('docs/other.md');
+    await build({ root: site.root });
+    expect(existsSync(path.join(site.root, 'dist/site/other/index.html'))).toBe(false);
+    expect(readdirSync(path.join(site.root, 'dist/site'))).toContain('mine.txt');
+  });
+
+  it('never runs repository code when the content is not trusted', async () => {
+    const result = await build({ root: site.root, trusted: false });
+    expect(read('index.md')).not.toContain('Stamped');
+    expect(result.diagnostics.some((d) => d.code === 'plugin')).toBe(true);
+  });
+});
+
+describe('brand files', () => {
+  it('publishes font files from theme.json and reports ones that are missing', async () => {
+    const branded = fixture({
+      'docs.config.json': { name: 'Kestrel' },
+      'theme.json': { fonts: { body: 'brand/text.woff2', mono: 'brand/gone.woff2' } },
+      'brand/text.woff2': 'font bytes',
+      'docs/index.md': '# Home\n',
+    });
+    try {
+      const result = await build({ root: branded.root });
+      const font = result.manifest.files.find((f) => /^\/_docs\/fonts\/body\.\w+\.woff2$/.test(f.path));
+      expect(font?.type).toBe('font/woff2');
+      expect(existsSync(path.join(branded.root, 'dist/site', font!.path))).toBe(true);
+      expect(result.diagnostics).toMatchObject([{ file: 'theme.json', code: 'broken-file' }]);
+    } finally {
+      branded.dispose();
+    }
+  });
+});

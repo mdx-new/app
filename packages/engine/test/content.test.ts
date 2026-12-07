@@ -1,0 +1,244 @@
+import { type NavItem, plainText } from '@mdxnew/content-model';
+import { toMarkdown } from '@mdxnew/renderer';
+import { afterAll, describe, expect, it } from 'vitest';
+import { loadContent, loadProject, matchRedirect } from '../src/index.ts';
+import { type Fixture, fixture } from './fixture.ts';
+
+const made: Fixture[] = [];
+afterAll(() => {
+  for (const f of made) f.dispose();
+});
+
+function load(files: Record<string, string | object>) {
+  const f = fixture({ 'docs.config.json': { name: 'Kestrel' }, ...files });
+  made.push(f);
+  return loadContent(loadProject(f.root));
+}
+
+/** Resolves every page and returns all problems found. */
+function check(content: ReturnType<typeof load>) {
+  return [...content.diagnostics, ...content.pages.flatMap((p) => content.resolve(p).diagnostics)];
+}
+
+const outline = (items: NavItem[]): unknown[] =>
+  items.map((i) => (i.children ? [i.title, outline(i.children)] : i.title));
+
+describe('navigation', () => {
+  const content = load({
+    'docs/index.md': '# Welcome',
+    'docs/zeta.md': '# Zeta',
+    'docs/guides/_meta.json': { title: 'How to', order: ['second', 'first'] },
+    'docs/guides/first.md': '# First',
+    'docs/guides/second.md': '# Second',
+    'docs/guides/secret.md': '---\nhidden: true\n---\n# Hidden',
+    'docs/01-intro.md': '# Introduction',
+  });
+
+  it('follows the folders, with _meta.json for order and labels', () => {
+    expect(outline(content.nav.latest!)).toEqual([
+      'Welcome',
+      'Introduction',
+      ['How to', ['Second', 'First']],
+      'Zeta',
+    ]);
+  });
+
+  it('drops ordering numbers from addresses', () => {
+    expect(content.pages.map((p) => p.route)).toContain('/intro');
+  });
+
+  it('suggests a fix for a name in _meta.json that matches nothing', () => {
+    const broken = load({
+      'docs/index.md': '# A',
+      'docs/setup.md': '# S',
+      'docs/_meta.json': { order: ['setpu'] },
+    });
+    expect(broken.diagnostics[0]).toMatchObject({ code: 'unknown-nav-entry', hint: 'Did you mean "setup"?' });
+  });
+});
+
+describe('versions written once', () => {
+  const content = load({
+    'docs.config.json': { name: 'K', versions: [{ id: 'v3' }, { id: 'v2' }, { id: 'v1' }] },
+    'docs/index.md': '# Home',
+    'docs/retries.mdx': '# Retries\n\nAlways.\n\n<Version since="v3">\nReplay a delivery.\n</Version>',
+    'docs/new.mdx': '---\nsince: v3\n---\n# New thing',
+    'docs/_versions/v2/index.md': '# Home (v2)',
+    'docs/_versions/v2/legacy.md': '# Legacy',
+  });
+  const titles = (version: string) =>
+    content.pages.filter((p) => p.version === version).map((p) => [p.route, p.title]);
+
+  it('gives the newest version no prefix', () => {
+    expect(titles('v3')).toEqual(
+      expect.arrayContaining([
+        ['/', 'Home'],
+        ['/new', 'New thing'],
+      ]),
+    );
+    expect(titles('v3').map(([route]) => route)).not.toContain('/legacy');
+  });
+
+  it('uses the nearest newer overlay for older versions', () => {
+    expect(titles('v1')).toEqual(
+      expect.arrayContaining([
+        ['/v1', 'Home (v2)'],
+        ['/v1/legacy', 'Legacy'],
+        ['/v1/retries', 'Retries'],
+      ]),
+    );
+    expect(titles('v1').map(([route]) => route)).not.toContain('/v1/new');
+  });
+
+  it('removes blocks that a version does not have', () => {
+    const text = (version: string) =>
+      plainText(content.resolve(content.find(version, 'retries')!).variants[0]!.tree);
+    expect(text('v3')).toContain('Replay a delivery');
+    expect(text('v2')).not.toContain('Replay a delivery');
+  });
+});
+
+describe('audiences', () => {
+  const content = load({
+    'docs.config.json': { name: 'K', audiences: ['customer', 'staff'] },
+    'docs/index.mdx': '# Home\n\nPublic.\n\n<Audience only="staff">\nInternal phone: 555.\n</Audience>',
+    'docs/internal/_meta.json': { audience: 'staff' },
+    'docs/internal/runbook.md': '# Runbook',
+  });
+
+  it('inherits from the folder', () => {
+    expect(content.find('latest', 'internal/runbook')?.access).toEqual(['staff']);
+  });
+
+  it('makes a separate copy for each audience used in blocks', () => {
+    const { variants } = content.resolve(content.find('latest', '')!);
+    const byLabel = Object.fromEntries(variants.map((v) => [v.label, toMarkdown(v.tree)]));
+    expect(Object.keys(byLabel).sort()).toEqual(['public', 'staff']);
+    expect(byLabel.public).not.toContain('555');
+    expect(byLabel.staff).toContain('555');
+  });
+
+  it('refuses to widen access from inside a restricted folder', () => {
+    const broken = load({
+      'docs.config.json': { name: 'K', audiences: ['customer', 'staff'] },
+      'docs/internal/_meta.json': { audience: 'staff' },
+      'docs/internal/leak.md': '---\naudience: [staff, customer]\n---\n# Leak',
+    });
+    expect(broken.diagnostics).toContainEqual(expect.objectContaining({ code: 'audience-widens' }));
+    expect(broken.find('latest', 'internal/leak')?.access).toEqual(['staff']);
+  });
+
+  it('keeps a page with a misspelled audience private and says so', () => {
+    const broken = load({
+      'docs.config.json': { name: 'K', audiences: ['staff'] },
+      'docs/a.md': '---\naudience: stafff\n---\n# A',
+    });
+    expect(broken.diagnostics).toContainEqual(
+      expect.objectContaining({ code: 'unknown-audience', hint: 'Did you mean "staff"?' }),
+    );
+    expect(broken.find('latest', 'a')?.access).toEqual(['stafff']);
+  });
+});
+
+describe('links and files', () => {
+  const files = {
+    'docs/index.mdx':
+      '# Home\n\n[Install](./guides/install.md#set-up) [abs](/guides/install) ![logo](./_assets/logo.svg)',
+    'docs/guides/install.md': '# Install\n\n## Set up\n\n[home](../index.md)',
+    'docs/_assets/logo.svg':
+      '<svg xmlns="http://www.w3.org/2000/svg" onload="x()"><script>x()</script><rect/></svg>',
+  };
+
+  it('rewrites them to site addresses', () => {
+    const content = load(files);
+    expect(check(content)).toEqual([]);
+    const markdown = toMarkdown(content.resolve(content.find('latest', '')!).variants[0]!.tree);
+    expect(markdown).toContain('(/guides/install#set-up)');
+    expect(markdown).toMatch(/\/_assets\/[0-9a-f]{12}\/logo\.svg/);
+  });
+
+  it('strips scripts from SVG files', () => {
+    const content = load(files);
+    check(content);
+    const [asset] = content.assets.all();
+    expect(asset!.content.toString()).not.toMatch(/script|onload/);
+  });
+
+  it('reports broken links, anchors and files with their line', () => {
+    const content = load({
+      'docs/index.md':
+        '# Home\n\n[a](/gudes)\n\n[b](#nowhere)\n\n![c](./missing.png)\n\n[d](javascript:alert(1))',
+      'docs/guides.md': '# Guides',
+    });
+    expect(check(content).map((d) => [d.code, d.line, d.severity])).toEqual([
+      ['broken-link', 3, 'error'],
+      ['broken-anchor', 5, 'warning'],
+      ['broken-file', 7, 'error'],
+      ['unsafe-link', 9, 'error'],
+    ]);
+  });
+
+  it('never copies files from outside the project or hidden files', () => {
+    const content = load({
+      'docs/index.md': '# H\n\n[a](../../../etc/hosts.txt) [b](/.env.txt)',
+      'docs/.env.txt': 'x',
+    });
+    expect(check(content).map((d) => d.code)).toEqual(['broken-file', 'broken-file']);
+    expect(content.assets.all()).toEqual([]);
+  });
+
+  it('keeps a file private when only private pages use it', () => {
+    const content = load({
+      'docs.config.json': { name: 'K', audiences: ['staff'] },
+      'docs/index.md': '# H',
+      'docs/ops.md': '---\naudience: staff\n---\n# Ops\n\n![diagram](./net.png)',
+      'docs/net.png': 'png',
+    });
+    check(content);
+    expect(content.assets.all()[0]?.access).toEqual(['staff']);
+  });
+});
+
+describe('redirects', () => {
+  const content = load({
+    'docs/index.md': '# Home',
+    'docs/new.md': '# New',
+    'redirects.txt': '# moved\n/old /new\n/older /old\n/gone /missing\n/a /b\n/b /a\n/blog/* /new\n',
+  });
+
+  it('follows chains and rejects loops and missing destinations', () => {
+    expect(content.redirects).toEqual([
+      { from: '/old', to: '/new' },
+      { from: '/older', to: '/new' },
+      { from: '/blog/*', to: '/new' },
+    ]);
+    expect(content.diagnostics.map((d) => d.line)).toEqual([3, 4, 5, 6]);
+    expect(matchRedirect(content.redirects, '/blog/2024/x')).toBe('/new');
+  });
+});
+
+describe('Markdown copies', () => {
+  it('turns components into plain Markdown', () => {
+    const content = load({
+      'docs/index.mdx':
+        '# H\n\n<Steps>\n<Step title="Install">Run it.</Step>\n</Steps>\n\n<Warning>Careful</Warning>\n\n' +
+        '<ParamField query="limit" type="integer" required>Max rows.</ParamField>',
+    });
+    const markdown = toMarkdown(content.resolve(content.pages[0]!).variants[0]!.tree, 'H');
+    expect(markdown).not.toMatch(/<[A-Z]/);
+    expect(markdown).toContain('1. **Install**');
+    expect(markdown).toContain('> [!WARNING]');
+    expect(markdown).toContain('`limit` (integer, query, required)');
+  });
+});
+
+describe('settings that cannot be read', () => {
+  it('reports only that, not problems that follow from guessing the settings', () => {
+    const content = load({
+      'docs.config.json': '{ "name": ',
+      'docs/index.md': '# H',
+      'docs/staff.md': '---\naudience: staff\n---\n# Staff',
+    });
+    expect(content.diagnostics.map((d) => d.code)).toEqual(['invalid-json']);
+  });
+});
