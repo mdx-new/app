@@ -1,0 +1,275 @@
+/**
+ * Changes agents proposed, kept in the database until a person decides.
+ *
+ * The row holds the operations, not the files. That matters: a proposal made on Monday is
+ * checked against the folder as it is on Tuesday, so a change that no longer applies is
+ * refused with a reason instead of overwriting someone else's work. The diff a reviewer
+ * reads is worked out when the change is read, from the folder as it is now.
+ *
+ * Accepting a change does not write to a folder. The repository is the source of truth on
+ * the server, so accepting means a commit on a docs branch and a pull request; the row only
+ * remembers the decision and where the pull request is.
+ */
+import type { AgentChange, ChangeFile } from '@mdxnew/api-contract';
+import {
+  type ChangeOperation,
+  type ChangeSet,
+  type ChangeStatus,
+  checkChanges,
+  previewChanges,
+  type Workspace,
+} from '@mdxnew/authoring';
+import type { Db } from '../../platform/db/index.ts';
+import { conflict, notFound } from '../../platform/http/errors.ts';
+import { newId } from '../../platform/ids.ts';
+import type { Audit } from './audit.ts';
+
+export interface ChangeDependencies {
+  db: Db;
+  audit: Audit;
+  /** The folder a project's files are in, or null when it has no repository. */
+  workspaceFor(projectId: string): Promise<Workspace | null>;
+}
+
+type Row = {
+  id: string;
+  project_id: string;
+  title: string;
+  summary: string;
+  operations: string;
+  notes: string;
+  status: ChangeStatus;
+  actor: string;
+  created_at: number;
+  decided_at: number | null;
+  decided_by: string | null;
+  applied_at: number | null;
+  pull_request_url: string | null;
+  pull_request_number: number | null;
+};
+
+/** A stored row as the change set the authoring package works with. */
+function toSet(row: Row): ChangeSet {
+  return {
+    id: row.id,
+    title: row.title,
+    summary: row.summary,
+    operations: JSON.parse(row.operations) as ChangeOperation[],
+    notes: JSON.parse(row.notes) as string[],
+    createdAt: row.created_at,
+  };
+}
+
+export function createAgentChanges(deps: ChangeDependencies) {
+  const { db, audit } = deps;
+  const select = () => db.selectFrom('agent_change').selectAll();
+
+  async function row(projectId: string, id: string): Promise<Row> {
+    const found = await select().where('project_id', '=', projectId).where('id', '=', id).executeTakeFirst();
+    if (!found) throw notFound('That change');
+    return found as Row;
+  }
+
+  async function workspace(projectId: string): Promise<Workspace> {
+    const found = await deps.workspaceFor(projectId);
+    if (!found) {
+      throw conflict('This project has no repository connected, so there is nothing to edit.');
+    }
+    return found;
+  }
+
+  /** The diff, worked out against the folder as it is now. */
+  async function filesOf(
+    projectId: string,
+    set: ChangeSet,
+  ): Promise<{ files: ChangeFile[]; additions: number; deletions: number }> {
+    const space = await deps.workspaceFor(projectId);
+    if (!space) return { files: [], additions: 0, deletions: 0 };
+    try {
+      const preview = await previewChanges(space, set);
+      return {
+        files: preview.files.map((file) => ({
+          path: file.path,
+          operation: file.operation,
+          additions: file.diff.split('\n').filter((line) => line.startsWith('+') && !line.startsWith('+++'))
+            .length,
+          deletions: file.diff.split('\n').filter((line) => line.startsWith('-') && !line.startsWith('---'))
+            .length,
+          diff: file.diff,
+        })),
+        additions: preview.additions,
+        deletions: preview.deletions,
+      };
+    } catch {
+      // A proposal that no longer applies still has to be readable, so the files are listed
+      // without a diff rather than the whole list failing.
+      return {
+        files: set.operations.map((operation) => ({
+          path: operation.kind === 'move' ? operation.to : operation.path,
+          operation: operation.kind,
+          additions: 0,
+          deletions: 0,
+          diff: '',
+        })),
+        additions: 0,
+        deletions: 0,
+      };
+    }
+  }
+
+  async function present(projectId: string, found: Row): Promise<AgentChange> {
+    const set = toSet(found);
+    const { files, additions, deletions } = await filesOf(projectId, set);
+    return {
+      id: found.id,
+      title: found.title,
+      summary: found.summary,
+      status: found.status,
+      actor: found.actor,
+      notes: set.notes,
+      files,
+      additions,
+      deletions,
+      createdAt: found.created_at,
+      decidedAt: found.decided_at,
+      decidedBy: found.decided_by,
+      appliedAt: found.applied_at,
+      pullRequestUrl: found.pull_request_url,
+      pullRequestNumber: found.pull_request_number,
+    };
+  }
+
+  return {
+    /** Stores a proposal. Nothing is written to the folder. */
+    async propose(projectId: string, set: ChangeSet, actor: string): Promise<AgentChange> {
+      const space = await workspace(projectId);
+      // Checked now so an agent learns immediately that its change cannot work.
+      await checkChanges(space, set);
+      const id = newId();
+      const now = Date.now();
+      await db
+        .insertInto('agent_change')
+        .values({
+          id,
+          project_id: projectId,
+          title: set.title,
+          summary: set.summary,
+          operations: JSON.stringify(set.operations),
+          notes: JSON.stringify(set.notes),
+          status: 'proposed',
+          actor,
+          created_at: now,
+          decided_at: null,
+          decided_by: null,
+          applied_at: null,
+          pull_request_url: null,
+          pull_request_number: null,
+        })
+        .execute();
+      await audit.record(projectId, {
+        actor,
+        action: 'change.proposed',
+        subject: id,
+        detail: { title: set.title, files: set.operations.length },
+      });
+      return present(projectId, await row(projectId, id));
+    },
+
+    async list(projectId: string, options: { status?: ChangeStatus } = {}): Promise<AgentChange[]> {
+      let query = select().where('project_id', '=', projectId);
+      if (options.status) query = query.where('status', '=', options.status);
+      const rows = (await query.orderBy('created_at', 'desc').limit(100).execute()) as Row[];
+      return Promise.all(rows.map((found) => present(projectId, found)));
+    },
+
+    async get(projectId: string, id: string): Promise<AgentChange> {
+      return present(projectId, await row(projectId, id));
+    },
+
+    /** The change set, for the code that writes it or turns it into a pull request. */
+    async set(projectId: string, id: string): Promise<ChangeSet> {
+      return toSet(await row(projectId, id));
+    },
+
+    /**
+     * Records that a person accepted a change, and where its pull request is.
+     *
+     * Nothing is written to a folder here. On the server the repository is the source of
+     * truth, and the only way a change reaches it is a commit on a docs branch, which the
+     * caller has already made. Writing to the server's checkout instead would look like it
+     * worked and then disappear the next time the checkout is refreshed.
+     */
+    async markApplied(
+      projectId: string,
+      id: string,
+      actor: string,
+      pull: { url: string; number: number },
+    ): Promise<AgentChange> {
+      const found = await row(projectId, id);
+      if (found.status !== 'proposed') throw conflict(`That change was already ${found.status}.`);
+      const now = Date.now();
+      await db
+        .updateTable('agent_change')
+        .set({
+          status: 'applied',
+          decided_at: now,
+          decided_by: actor,
+          applied_at: now,
+          pull_request_url: pull.url,
+          pull_request_number: pull.number,
+        })
+        .where('project_id', '=', projectId)
+        .where('id', '=', id)
+        .execute();
+      await audit.record(projectId, {
+        actor,
+        action: 'change.applied',
+        subject: id,
+        detail: { title: found.title, pullRequest: pull.url },
+      });
+      return present(projectId, await row(projectId, id));
+    },
+
+    async reject(projectId: string, id: string, actor: string): Promise<AgentChange> {
+      const found = await row(projectId, id);
+      if (found.status !== 'proposed') throw conflict(`That change was already ${found.status}.`);
+      await db
+        .updateTable('agent_change')
+        .set({ status: 'rejected', decided_at: Date.now(), decided_by: actor })
+        .where('project_id', '=', projectId)
+        .where('id', '=', id)
+        .execute();
+      await audit.record(projectId, {
+        actor,
+        action: 'change.rejected',
+        subject: id,
+        detail: { title: found.title },
+      });
+      return present(projectId, await row(projectId, id));
+    },
+
+    /** Remembers where the pull request is, so the dashboard can link to it. */
+    async attachPullRequest(
+      projectId: string,
+      id: string,
+      pull: { url: string; number: number },
+      actor: string,
+    ): Promise<AgentChange> {
+      await db
+        .updateTable('agent_change')
+        .set({ pull_request_url: pull.url, pull_request_number: pull.number })
+        .where('project_id', '=', projectId)
+        .where('id', '=', id)
+        .execute();
+      await audit.record(projectId, {
+        actor,
+        action: 'change.pull_request',
+        subject: id,
+        detail: { url: pull.url, number: pull.number },
+      });
+      return present(projectId, await row(projectId, id));
+    },
+  };
+}
+
+export type AgentChanges = ReturnType<typeof createAgentChanges>;
