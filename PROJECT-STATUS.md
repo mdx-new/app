@@ -160,7 +160,7 @@ Running the server needs the dashboard built once (`pnpm build`), `APP_SECRET` (
 * **Codex: not tested.** The `codex` command is not installed on this machine. The configuration is documented (`[mcp_servers.docs]` in `~/.codex/config.toml`) and the skill is written to `AGENTS.md`, which is where Codex looks, but neither has been run.
 * Bugs found by these checks and fixed: the checkout was looked for at the top of the repository instead of at `docsRoot`, so every proposal said "no repository connected"; a proposal made before the first fetch failed for the same reason; accepting a change wrote to a checkout that the next refresh deletes, so an accepted change would have vanished (accepting now commits to a branch and opens a pull request); commit paths were not prefixed with `docsRoot`, so a site in `site/` would have written to the wrong place; a person who signed in but had not opened the dashboard yet was treated as a stranger by the API until they loaded `/session`.
 * This also starts three features planned for 1.0: **AUT-01** (page-to-code mappings in front matter, which `docs stale` reads), **AUT-02** (stale-page detection, as a command and a tool rather than a GitHub Action) and **AUT-03** (a docs-update pull-request bot, human-gated and never auto-merging).
-* Not built: a dashboard screen for proposals, tokens and the audit log (the API exists, the screens do not); the leak guard and secret scanning from `architecture/07-agents.md` §4; resuming a crashed run from its last step; `ask_person`; reading repository code (`read_repo_file`, `search_repo`); and authoring over the remote `/_mcp`, which stays read-only.
+* Not built: a dashboard screen for proposals, tokens and the audit log (the API exists, the screens do not; the Changes screen came in milestone 14, and agent tokens and the audit log on 2026-12-07 - the tokens are not yet accepted by any server route); the leak guard and secret scanning from `architecture/07-agents.md` §4; resuming a crashed run from its last step; `ask_person`; reading repository code (`read_repo_file`, `search_repo`); and authoring over the remote `/_mcp`, which stays read-only.
 
 ### Milestone 12 (2026-12-06)
 
@@ -262,6 +262,12 @@ Built from the owner's brand kit; it replaces the Marginalia look of milestone 1
   Jinja macro). Material's own site first took over ten minutes on a single table rule, because a
   shortcode pattern could backtrack forever on a run of dashes; it now imports in under a second.
   The stage's test (20 sites, outside teams) needs people, so it is not passed.
+* **Mintlify importer (2026-12-07).** `docs import mintlify <folder> --into <folder>` reads
+  `docs.json` or `mint.json`: settings, navigation to `_meta.json`, components (callouts, Tabs,
+  CodeGroup, Steps, Cards, Snippets, and the ones MDX.new has as they are), assets, links,
+  redirects and OpenAPI specs copied to `openapi/`. Unknown components are unwrapped and named in
+  `IMPORT-REPORT.md`. The Mintlify starter project imports with no check errors; no real
+  customer site has been tried.
 * **Waiting for the owner:** five teams willing to move a site over.
 
 ## Differences from the architecture
@@ -327,9 +333,9 @@ Status values: **Done** (works and is tested), **Partial** (works with the gaps 
 | THEME-04 | Component slots and eject | Done | |
 | THEME-05 | Brand basics | Done | |
 | THEME-08 | Accessibility baseline | Partial | Keyboard, focus, reduced motion and contrast handled; no screen reader testing |
-| PERF-01 | Incremental, cache-aware builds | Done | At 10,000 pages a one-page rebuild still takes 2.7 s |
-| PERF-02 | 10,000+ pages inside a CI-safe memory budget with streaming output | Done | 379 MB at 10,000 pages |
-| PERF-03 | Instant dev server | Partial | About 0.2 s up to about 1,000 pages; 2.7 s at 10,000 |
+| PERF-01 | Incremental, cache-aware builds | Done | At 10,000 pages a one-page rebuild is 1.71 s (was 3.66 s): unchanged pages are assembled from a cache and unchanged files are not rewritten |
+| PERF-02 | 10,000+ pages inside a CI-safe memory budget with streaming output | Done | 379 MB at 10,000 pages (568 MB measured on a loaded machine with the assembly cache) |
+| PERF-03 | Instant dev server | Partial | About 0.2 s up to about 1,000 pages; 1.71 s at 10,000. The 300 ms target is not met: content reading, page-cache reads and the global search index remain |
 | PERF-04 | Static HTML with islands | Done | No framework in the browser |
 | PERF-05 | Image optimization | Done | |
 | PERF-07 | Public benchmark suite vs Docusaurus, Starlight, Fumadocs, Zensical, run in CI | Partial | Our own benchmark exists; no comparison with other tools and not run in CI |
@@ -363,7 +369,7 @@ Status values: **Done** (works and is tested), **Partial** (works with the gaps 
 | AGT-11 | Offline/air-gapped bundle | Done | `docs bundle` writes the static site, every public page as Markdown with a search index, and a README |
 | STU-10 | Page-type templates (tutorial, how-to, reference, explanation) and starters | Done | |
 | IMP-01 | `docs init` | Done | |
-| IMP-02 | Mintlify importer (docs.json/mint.json, components, snippets, OpenAPI) | Not started | |
+| IMP-02 | Mintlify importer (docs.json/mint.json, components, snippets, OpenAPI) | Done | `docs import mintlify`. Tried only on fixtures and the starter project, not on a real customer site |
 | IMP-04 | MkDocs / Material for MkDocs importer, ready before the 2027-05-05 end of life | Done | `docs import mkdocs`. Tried on six real public projects; no outside team has used it yet |
 | IMP-05 | GitBook importer (Git Sync repos and exports) | Not started | |
 | IMP-06 | Import report | Done | `IMPORT-REPORT.md`: what was translated, what was left out, what needs a look |
