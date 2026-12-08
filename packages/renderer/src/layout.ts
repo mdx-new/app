@@ -76,6 +76,10 @@ export interface PageModel {
   noindex?: boolean;
   /** False for pages with nothing to copy or share, such as "Page not found". */
   actions?: boolean;
+  /** The look this page starts in, when it differs from the site's. */
+  appearance?: Theme['appearance'];
+  /** A stylesheet with this page's own theme, when it has one. */
+  themeHref?: string;
 }
 
 export const SLOT_NAMES = ['Navbar', 'Sidebar', 'Toc', 'Footer', 'Search'] as const;
@@ -114,9 +118,10 @@ export function renderDocument(site: SiteModel, page: PageModel, slots: Slots = 
     analytics: site.analytics,
   };
 
+  const appearance = page.appearance ?? site.appearance;
   return (
     `<!doctype html>\n<html lang="${escapeHtml(site.language)}" class="no-js"${
-      site.appearance && site.appearance !== 'system' ? ` data-default-theme="${site.appearance}"` : ''
+      appearance && appearance !== 'system' ? ` data-default-theme="${appearance}"` : ''
     }>\n` +
     head(site, page) +
     '<body data-drawer="closed">\n' +
@@ -203,6 +208,7 @@ function head(site: SiteModel, page: PageModel): string {
       .join('') +
     `<script src="${escapeHtml(site.assets.themeInit)}"></script>\n` +
     site.assets.css.map((href) => `<link rel="stylesheet" href="${escapeHtml(href)}">\n`).join('') +
+    (page.themeHref ? `<link rel="stylesheet" href="${escapeHtml(page.themeHref)}">\n` : '') +
     '</head>\n'
   );
 }

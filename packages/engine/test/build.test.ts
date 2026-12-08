@@ -304,6 +304,35 @@ describe('an incremental build', () => {
   });
 });
 
+describe('a page with its own look', () => {
+  it('shares one stylesheet between pages with the same look, and sets the appearance', async () => {
+    const themed = fixture({
+      'docs.config.json': { name: 'Kestrel' },
+      'docs/index.md': '# Home',
+      'docs/guides/theme.json': { accent: { light: '#7a1fa2' } },
+      'docs/guides/a.md': '# A',
+      'docs/guides/b.md': '---\nappearance: dark\n---\n# B',
+    });
+    try {
+      await build({ root: themed.root });
+      const html = (file: string) => readFileSync(path.join(themed.root, 'dist/site', file), 'utf8');
+      const styleOf = (text: string) =>
+        /<link rel="stylesheet" href="([^"]*theme-[^"]+\.css)">/.exec(text)?.[1];
+      const a = html('guides/a/index.html');
+      const b = html('guides/b/index.html');
+      expect(styleOf(a)).toBeDefined();
+      expect(styleOf(b)).toBe(styleOf(a));
+      expect(styleOf(html('index.html'))).toBeUndefined();
+      expect(a).not.toContain('data-default-theme');
+      expect(b).toContain('data-default-theme="dark"');
+      const css = readFileSync(path.join(themed.root, 'dist/site', styleOf(a)!), 'utf8');
+      expect(css).toContain('#7a1fa2');
+    } finally {
+      themed.dispose();
+    }
+  });
+});
+
 describe('brand files', () => {
   it('publishes font files from theme.json and reports ones that are missing', async () => {
     const branded = fixture({

@@ -8,6 +8,7 @@ import {
   type Manifest,
   type ManifestPage,
   type NavItem,
+  type Theme,
 } from '@mdxnew/content-model';
 import {
   agentSkillsIndex,
@@ -29,7 +30,7 @@ import {
   visibleNav,
 } from '@mdxnew/renderer';
 import { buildIndex, type IndexedPage, type Partition } from '@mdxnew/search';
-import { accentProblems, type FontRole, type FontUrls } from '@mdxnew/theme';
+import { accentProblems, type FontRole, type FontUrls, PRESETS, themeCss } from '@mdxnew/theme';
 import { type AssemblyEntry, readAssemblyCache } from './assembly.ts';
 import { sanitizeSvg } from './assets.ts';
 import { type Content, differsBetween, type FileRecord, type PageEntry } from './content.ts';
@@ -239,8 +240,28 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
     options.development || Object.keys(slots.slots).length ? null : readAssemblyCache(cacheDir);
   let assembled = 0;
 
+  // Pages whose look differs from the site's share one small stylesheet per look, so a
+  // section with its own colours never repeats the whole theme on every page.
+  const baseThemeCss = themeCss(project.theme, branding.fonts.urls);
+  const themeFiles = new Map<string, OutputFile>();
+  const themeHrefs = new Map<string, string | undefined>();
+  const themeHref = (page: PageEntry): string | undefined => {
+    if (themeHrefs.has(page.themeKey)) return themeHrefs.get(page.themeKey);
+    const css = pageThemeCss(project.theme, page.theme, baseThemeCss, branding.fonts.urls);
+    let href: string | undefined;
+    if (css) {
+      const path = `/_docs/theme-${sha256(css).slice(0, 10)}.css`;
+      if (!themeFiles.has(path)) themeFiles.set(path, file(path, css, 'text/css; charset=utf-8'));
+      href = withBase(project, path);
+    }
+    themeHrefs.set(page.themeKey, href);
+    return href;
+  };
+
   for (const page of content.pages) {
     const { rendered } = await render(page);
+    // Worked out even when the page is reused, so its stylesheet is still written.
+    const themeLink = themeHref(page);
     const variants: ManifestPage['variants'] = {};
     const shownStatically = options.development || page.access.length === 0;
     // The static site shows what everyone may see; while writing, it shows everything.
@@ -284,7 +305,7 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
     } else {
       const entry: AssemblyEntry = { key, variants: {} };
       for (const variant of rendered.variants) {
-        const model = pageModel(content, page, variant);
+        const model = pageModel(content, page, variant, themeLink);
         const html = renderDocument(site, model, slots.slots);
         const chrome = { route: page.route, basePath: config.basePath };
         // With private content the server fills in navigation for each reader.
@@ -343,6 +364,7 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
   ];
   const files = [
     ...shared.files,
+    ...themeFiles.values(),
     ...branding.css,
     ...branding.js,
     ...branding.fonts.files,
@@ -431,7 +453,28 @@ function pageInfo(page: PageEntry) {
   return { route: page.route, version: page.version, source: page.source, title: page.title };
 }
 
-function pageModel(content: Content, page: PageEntry, variant: RenderedVariant): PageModel {
+/**
+ * The stylesheet that changes a page's look from the site's, or '' when it does not
+ * change. It holds the page's whole theme, but it is written once per distinct look, not
+ * once per page, and only pages that need it load it.
+ */
+function pageThemeCss(base: Theme, theme: Theme, baseCss: string, fonts: FontUrls): string {
+  const css = themeCss(theme, fonts);
+  // The same stylesheet covers a page that only changes appearance, which is an attribute.
+  if (css === baseCss) return '';
+  // "geist" leaves headings alone, but the site's stylesheet may already have given them
+  // the preset's serif. Choosing a font makes it the heading font too.
+  if (theme.font === 'geist' && !base.font && PRESETS[base.preset].headingFont)
+    return `${css}\n:root { --font-heading: var(--font-sans); }`;
+  return css;
+}
+
+function pageModel(
+  content: Content,
+  page: PageEntry,
+  variant: RenderedVariant,
+  themeHref?: string,
+): PageModel {
   const { project, versions, defaultVersion } = content;
   const { config } = project;
   const href = (route: string) => withBase(project, route);
@@ -499,6 +542,8 @@ function pageModel(content: Content, page: PageEntry, variant: RenderedVariant):
     markdownUrl: href(markdownPath(page.route)),
     mermaid: variant.mermaid,
     noindex: current.archived || page.hidden || page.access.length > 0,
+    appearance: page.theme.appearance,
+    themeHref,
   };
 }
 
@@ -568,6 +613,7 @@ function assemblyKeyOf(input: AssemblyKeyInput): string {
     JSON.stringify([
       input.renderFingerprint,
       page.fingerprint,
+      page.themeKey,
       page.version,
       page.route,
       page.access,

@@ -140,6 +140,77 @@ describe('audiences', () => {
   });
 });
 
+describe('looks per folder and page', () => {
+  const content = load({
+    'theme.json': { preset: 'graphite' },
+    'docs/theme.json': { fontSize: 18 },
+    'docs/index.md': '# Home',
+    'docs/other.md': '# Other',
+    'docs/guides/theme.json': { accent: { light: '#7a1fa2' }, font: 'editorial' },
+    'docs/guides/install.md': '# Install',
+    'docs/guides/deep/theme.json': { density: 'compact' },
+    'docs/guides/deep/tuning.md': '# Tuning',
+    'docs/guides/deep/page.md':
+      '---\nappearance: dark\ntheme:\n  accent:\n    light: "#1d6a4b"\n  density: comfortable\n---\n# Page',
+  });
+  const look = (key: string) => content.find('latest', key)!.theme;
+
+  it('applies a folder theme to its pages and not to others', () => {
+    expect(look('guides/install').accent?.light).toBe('#7a1fa2');
+    expect(look('guides/install').font).toBe('editorial');
+    expect(look('other').accent).toBeUndefined();
+    expect(look('other').font).toBeUndefined();
+    expect(look('other').preset).toBe('graphite');
+  });
+
+  it('applies a file at the content root to everything', () => {
+    expect(look('other').fontSize).toBe(18);
+    expect(look('guides/install').fontSize).toBe(18);
+  });
+
+  it('lets a nested folder win over its parent, key by key', () => {
+    expect(look('guides/deep/tuning').density).toBe('compact');
+    expect(look('guides/deep/tuning').accent?.light).toBe('#7a1fa2');
+  });
+
+  it('lets a page win over its folder', () => {
+    expect(look('guides/deep/page').accent?.light).toBe('#1d6a4b');
+    expect(look('guides/deep/page').density).toBe('comfortable');
+    expect(look('guides/deep/page').appearance).toBe('dark');
+    expect(look('guides/deep/page').font).toBe('editorial');
+  });
+
+  it('explains a bad value in a folder theme', () => {
+    const broken = load({
+      'docs/index.md': '# H',
+      'docs/guides/theme.json': { accent: { light: 'purple' } },
+      'docs/guides/a.md': '# A',
+    });
+    expect(broken.diagnostics).toContainEqual(
+      expect.objectContaining({ code: 'invalid-setting', file: 'docs/guides/theme.json' }),
+    );
+    expect(broken.diagnostics.find((d) => d.code === 'invalid-setting')?.message).toContain('accent.light');
+  });
+
+  it('explains a bad token in a page', () => {
+    const broken = load({ 'docs/a.md': '---\ntheme:\n  font: comic\n---\n# A' });
+    expect(broken.diagnostics).toContainEqual(
+      expect.objectContaining({ code: 'front-matter-value', file: 'docs/a.md' }),
+    );
+  });
+
+  it('warns about a hard-to-read accent in a folder theme', () => {
+    const pale = load({
+      'docs/index.md': '# H',
+      'docs/pale/theme.json': { accent: { light: '#ffd54a' } },
+      'docs/pale/a.md': '# A',
+    });
+    expect(pale.diagnostics).toContainEqual(
+      expect.objectContaining({ code: 'low-contrast', file: 'docs/pale/theme.json' }),
+    );
+  });
+});
+
 describe('links and files', () => {
   const files = {
     'docs/index.mdx':

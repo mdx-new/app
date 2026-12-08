@@ -16,14 +16,18 @@ import {
   plainText,
   type Root,
   resolveBlocks,
+  type Theme,
+  type ThemeOverride,
+  themeOverrideSchema,
   walk,
 } from '@mdxnew/content-model';
+import { accentProblems } from '@mdxnew/theme';
 import { AssetRegistry } from './assets.ts';
 import { discover, type Layer, type SourceFile } from './files.ts';
 import { type FileHistory, type GitInfo, readGit } from './git.ts';
 import { rewriteLinks } from './links.ts';
 import { buildNavigation, type NavPage, titleFromName } from './navigation.ts';
-import { type Project, sha256 } from './project.ts';
+import { isInside, type Project, sha256, validate } from './project.ts';
 import { parseRedirects, type Redirect } from './redirects.ts';
 import { TOOL_FINGERPRINT } from './tool.ts';
 import { filterVersion, inRange, layerFor, SINGLE_VERSION, type Version } from './versions.ts';
@@ -65,6 +69,10 @@ export interface PageEntry {
   words: number;
   history?: FileHistory;
   record: FileRecord;
+  /** The look that applies here: the project's, changed by folder files and front matter. */
+  theme: Theme;
+  /** Changes whenever `theme` does, so a cached page is redrawn when its look changes. */
+  themeKey: string;
   /** The page's tree before version filtering and link rewriting. */
   load(): Root;
   folder: string;
@@ -143,6 +151,65 @@ export function loadContent(project: Project, options: LoadOptions = {}): Conten
   const customComponents = [...project.components.keys()];
   const show = (absolute: string) => path.relative(project.root, absolute).split(path.sep).join('/');
   const records = new Map<string, { record: FileRecord; fingerprint: string }>();
+
+  // ---- looks per folder --------------------------------------------------------------
+
+  /** A folder's theme.json, read once. null when the folder has none. */
+  const folderThemes = new Map<string, ThemeOverride | null>();
+  const folderTheme = (directory: string): ThemeOverride | null => {
+    const done = folderThemes.get(directory);
+    if (done !== undefined) return done;
+    const file = path.join(directory, 'theme.json');
+    const theme =
+      existsSync(file) && isInside(project.root, file)
+        ? validate(themeOverrideSchema, readFileSync(file, 'utf8'), show(file), diagnostics)
+        : null;
+    folderThemes.set(directory, theme);
+    return theme;
+  };
+
+  /** The folders above a page, from the content root down to the page's own folder. */
+  const folderChain = (file: SourceFile): string[] => {
+    const chain = [project.contentDir];
+    let directory = project.contentDir;
+    for (const part of path.relative(project.contentDir, path.dirname(file.absolute)).split(path.sep)) {
+      if (!part) continue;
+      directory = path.join(directory, part);
+      chain.push(directory);
+    }
+    return chain;
+  };
+
+  /** Later settings win, key by key; accent colours and font files keep the parts left out. */
+  const mergeTheme = (parent: Theme, child: ThemeOverride): Theme => {
+    const merged: Theme = { ...parent, ...child };
+    if (parent.accent || child.accent)
+      merged.accent = { ...parent.accent, ...child.accent } as Theme['accent'];
+    if (parent.fonts || child.fonts) merged.fonts = { ...parent.fonts, ...child.fonts };
+    return merged;
+  };
+
+  /** The look of one page, after its folders and its own front matter. */
+  const themeOf = (file: SourceFile, front: FrontMatter): Theme => {
+    let theme = project.theme;
+    for (const directory of folderChain(file)) {
+      const override = folderTheme(directory);
+      if (!override) continue;
+      theme = mergeTheme(theme, override);
+      // A custom accent gets the same readability warning as one in the project's theme.
+      if (override.accent)
+        for (const message of accentProblems({ ...theme, accent: override.accent }))
+          diagnostics.push({
+            severity: 'warning',
+            code: 'low-contrast',
+            file: show(path.join(directory, 'theme.json')),
+            message,
+          });
+    }
+    if (front.theme) theme = mergeTheme(theme, front.theme);
+    if (front.appearance) theme = { ...theme, appearance: front.appearance };
+    return theme;
+  };
 
   const readRecord = (file: SourceFile) => {
     const done = records.get(file.absolute);
@@ -264,6 +331,10 @@ export function loadContent(project: Project, options: LoadOptions = {}): Conten
       const title = record.title ?? (key ? titleFromName(key.split('/').at(-1)!) : config.name);
       const source = show(file.absolute);
       const folder = path.posix.dirname(file.path);
+      const theme = themeOf(file, front);
+      if (front.theme?.accent)
+        for (const message of accentProblems({ ...theme, accent: front.theme.accent }))
+          diagnostics.push({ severity: 'warning', code: 'low-contrast', file: source, message });
       const page: PageEntry = {
         version: version.id,
         key,
@@ -287,6 +358,8 @@ export function loadContent(project: Project, options: LoadOptions = {}): Conten
         words: record.words,
         history: git.files.get(source),
         record,
+        theme,
+        themeKey: sha256(JSON.stringify(theme)),
         folder: folder === '.' ? '' : folder,
         directory: path.dirname(file.absolute),
         load: () =>
@@ -489,6 +562,8 @@ function generatedEntry(
     toc: { min: 2, max: 3 },
     words: record.words,
     record,
+    theme: project.theme,
+    themeKey: sha256(JSON.stringify(project.theme)),
     load: () => generated.tree,
     folder: path.posix.dirname(generated.key).replace(/^\.$/, ''),
     directory: project.contentDir,

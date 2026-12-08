@@ -99,6 +99,21 @@ export const configSchema = z.strictObject({
 });
 export type Config = z.output<typeof configSchema>;
 
+const hexColour = z.string().regex(/^#[0-9a-f]{6}$/i, 'Use a colour like #0896D4.');
+
+const accentSetting = z.strictObject({
+  light: hexColour,
+  dark: hexColour.optional(),
+});
+
+/** The few tokens a page may change in its front matter. */
+export const pageThemeSchema = z.strictObject({
+  accent: accentSetting.optional(),
+  font: z.enum(['clear', 'editorial', 'geist', 'system', 'serif']).optional(),
+  density: z.enum(['comfortable', 'compact']).optional(),
+});
+export type PageTheme = z.output<typeof pageThemeSchema>;
+
 export const frontMatterSchema = z.strictObject({
   title: z.string().min(1).optional(),
   description: z.string().optional(),
@@ -118,6 +133,10 @@ export const frontMatterSchema = z.strictObject({
   pageType: z.enum(['tutorial', 'how-to', 'reference', 'explanation']).optional(),
   owner: z.string().optional(),
   sources: z.array(z.string()).optional(),
+  /** What a reader sees first on this page: the device's choice, light or dark. */
+  appearance: z.enum(['system', 'light', 'dark']).optional(),
+  /** A few look tokens for this page, on top of its folder and project. */
+  theme: pageThemeSchema.optional(),
 });
 export type FrontMatter = z.output<typeof frontMatterSchema>;
 
@@ -141,15 +160,7 @@ const fontFile = z.string().regex(/\.(woff2|woff|ttf|otf)$/i, 'Use a .woff2, .wo
 export const themeSchema = z.strictObject({
   $schema: z.string().optional(),
   preset: z.enum(['proof', 'graphite', 'meadow']).default('proof'),
-  accent: z
-    .strictObject({
-      light: z.string().regex(/^#[0-9a-f]{6}$/i),
-      dark: z
-        .string()
-        .regex(/^#[0-9a-f]{6}$/i)
-        .optional(),
-    })
-    .optional(),
+  accent: accentSetting.optional(),
   /** A brand colour to build the whole light and dark scheme from. */
   brand: z
     .string()
@@ -178,3 +189,13 @@ export const themeSchema = z.strictObject({
   appearance: z.enum(['system', 'light', 'dark']).optional(),
 });
 export type Theme = z.output<typeof themeSchema>;
+
+/**
+ * theme.json in a content folder. The same settings as the project's, but nothing has a
+ * default: only the settings it names change, and everything else is inherited.
+ */
+export const themeOverrideSchema = z.strictObject({
+  ...themeSchema.shape,
+  preset: z.enum(['proof', 'graphite', 'meadow']).optional(),
+});
+export type ThemeOverride = z.output<typeof themeOverrideSchema>;

@@ -61,6 +61,41 @@ Every setting is optional and applies on top of the preset.
 
 If an accent colour you set yourself would be hard to read against the page, the build warns you.
 
+## A different look for one section or page
+
+The top-level `theme.json` sets the whole site. A `theme.json` inside a content folder sets
+the look for the pages in that folder and everything below it, merged over the folders above:
+
+```json title="docs/guides/theme.json"
+{ "accent": { "light": "#7a1fa2" }, "font": "editorial", "density": "compact" }
+```
+
+A nested folder's file wins over its parent's, key by key, and a page's front matter wins over
+its folder:
+
+```yaml
+---
+title: Trial keys
+appearance: dark
+theme:
+  accent:
+    light: "#1d6a4b"
+    dark: "#6fd3a4"
+  font: clear
+  density: compact
+---
+```
+
+| Where | What it can set |
+| --- | --- |
+| `theme.json` in any content folder | Every setting in the table above |
+| `appearance` in front matter | `system` (follow the device), `light`, `dark` |
+| `theme` in front matter | `accent`, `font`, `density` |
+
+A folder file that sets only `accent` keeps the project's fonts and spacing. Fonts you brought
+yourself (`fonts`) are set once for the project. A hard-to-read accent gets the same warning as
+one in the project's own `theme.json`.
+
 ### Your own fonts
 
 Put the font files in your project and name them. Use only fonts you are licensed to publish.
