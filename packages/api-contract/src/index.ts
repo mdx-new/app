@@ -393,7 +393,9 @@ export type AgentRunEvent =
       reason?: string;
       /** The changes the run proposed, so the dashboard can link to them. */
       changes: { id: string; title: string }[];
-    };
+    }
+  /** The run stopped with an error (a model that failed, a stream that broke). */
+  | { type: 'error'; message: string };
 
 // ---- the community feedback board -------------------------------------------------------
 
