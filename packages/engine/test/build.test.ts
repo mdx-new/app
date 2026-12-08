@@ -351,4 +351,22 @@ describe('brand files', () => {
       branded.dispose();
     }
   });
+
+  it('publishes the files a theme folder names, read from inside the folder', async () => {
+    const themed = fixture({
+      'docs.config.json': { name: 'Kestrel' },
+      'theme/theme.json': { fonts: { body: 'files/text.woff2' }, accent: { light: '#1d6a4b' } },
+      'theme/files/text.woff2': 'font bytes',
+      'docs/index.md': '# Home\n',
+    });
+    try {
+      const result = await build({ root: themed.root });
+      const font = result.manifest.files.find((f) => /^\/_docs\/fonts\/body\.\w+\.woff2$/.test(f.path));
+      expect(font?.type).toBe('font/woff2');
+      expect(existsSync(path.join(themed.root, 'dist/site', font!.path))).toBe(true);
+      expect(result.diagnostics).toEqual([]);
+    } finally {
+      themed.dispose();
+    }
+  });
 });

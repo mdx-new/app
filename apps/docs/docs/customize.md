@@ -104,6 +104,47 @@ Put the font files in your project and name them. Use only fonts you are license
 { "fonts": { "body": "fonts/text.woff2", "heading": "fonts/display.woff2", "mono": "fonts/code.woff2" } }
 ```
 
+## Keep a theme in a folder, and share it
+
+A whole look can live in a folder named `theme/` at the top of the project, instead of a single
+`theme.json`:
+
+```text
+theme/
+  theme.json        the same settings as theme.json
+  fonts/
+    text.woff2
+  extra.css
+  logo.svg
+```
+
+When `theme/theme.json` exists it is the project's theme, and a `theme.json` at the top is not
+read. Names inside it are relative to `theme/`, so a font is `"fonts/text.woff2"`. A content
+folder with its own `theme.json` still applies on top, as above.
+
+CSS, JavaScript, the logo and the favicon are named in `docs.config.json` as paths from the top
+of the project, so a file in the theme folder is `"theme/extra.css"`.
+
+Install a theme someone shared:
+
+```bash
+docs theme add ../nice-theme
+```
+
+The folder is copied into `theme/`. It refuses to replace an existing theme unless you add
+`--force`.
+
+Share yours by writing it out as a folder:
+
+```bash
+docs theme eject
+```
+
+This writes `theme-export/` (or the folder you name) with `theme.json` and the files it uses.
+Send that folder to someone, or put it in another project with `docs theme add`. Layout parts
+you replaced with `docs eject` also live in `theme/`, but they are code, so `docs theme eject`
+leaves them behind.
+
 ## Logo, links and footer
 
 ```json title="docs.config.json"

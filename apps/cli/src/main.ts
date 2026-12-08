@@ -37,6 +37,7 @@ import { preview } from './commands/preview.ts';
 import { pullRequestCommand } from './commands/pull-request.ts';
 import { serve } from './commands/serve.ts';
 import { checkAgent, skillCommand, skillSettings } from './commands/skill.ts';
+import { themeAdd, themeEject } from './commands/theme.ts';
 import { red, UsageError } from './report.ts';
 
 const HELP = `docs: build and publish documentation from Markdown files
@@ -59,6 +60,8 @@ const HELP = `docs: build and publish documentation from Markdown files
   docs backup <folder>            copy a server's database and files
   docs new <type> <path>          add a page (tutorial, how-to, reference, explanation)
   docs eject <part>               replace Navbar, Sidebar, Toc, Footer or Search
+  docs theme add <folder>         install a theme folder someone shared   --force
+  docs theme eject [folder]       write your theme out as a folder to share
   docs version                    which version this is
   docs version pin <v> <page>     keep an older version of a page unchanged
   docs bundle                     one folder that works offline
@@ -227,6 +230,16 @@ export async function run(argv: string[]): Promise<number> {
     case 'eject':
       eject({ root, slot: rest[0] });
       return 0;
+    case 'theme':
+      if (rest[0] === 'add') {
+        themeAdd({ root, source: rest[1], force: values.force });
+        return 0;
+      }
+      if (rest[0] === 'eject') {
+        themeEject({ root, target: rest[1], here, force: values.force });
+        return 0;
+      }
+      throw new UsageError('Usage: docs theme add <folder>, or docs theme eject [folder]');
     case 'version': {
       if (rest[0] !== 'pin')
         throw new UsageError('Usage: docs version, or docs version pin <version> <page>');

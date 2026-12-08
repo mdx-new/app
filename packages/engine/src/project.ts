@@ -77,8 +77,7 @@ export function loadProject(directory: string, options: LoadProjectOptions = {})
       : configSchema.shape.basePath.parse(options.basePath.replace(/\/+$/, '') || '/');
   const config = override === undefined ? base : { ...base, basePath: override };
 
-  const themeText = readOptional(path.join(root, 'theme.json'));
-  const theme = validate(themeSchema, themeText ?? '{}', 'theme.json', diagnostics) ?? themeSchema.parse({});
+  const { settings: theme, text: themeText } = loadTheme(root, diagnostics);
 
   let contentDir = path.resolve(root, config.contentDir);
   if (existsSync(root) && !isInside(root, contentDir)) {
@@ -105,6 +104,34 @@ export function loadProject(directory: string, options: LoadProjectOptions = {})
 
 function readOptional(file: string): string | null {
   return existsSync(file) ? readFileSync(file, 'utf8') : null;
+}
+
+/** The folder a theme is installed into and shared from. */
+const THEME_DIR = 'theme';
+
+/**
+ * The project's look. A theme folder (`theme/theme.json`) wins over a plain `theme.json`
+ * at the top: it holds the same settings plus the files they name, so it can be copied as
+ * one folder. Names inside it are relative to the folder; they are made relative to the
+ * project here, because that is where the rest of the build looks for files.
+ */
+function loadTheme(root: string, diagnostics: Diagnostic[]): { settings: Theme; text: string | null } {
+  const folder = path.join(root, THEME_DIR);
+  const inFolder = path.join(folder, 'theme.json');
+  const fromFolder = existsSync(inFolder) && isInside(root, inFolder);
+  const file = fromFolder ? inFolder : path.join(root, 'theme.json');
+  const name = path.relative(root, file).split(path.sep).join('/');
+  const text = readOptional(file);
+  const settings = validate(themeSchema, text ?? '{}', name, diagnostics) ?? themeSchema.parse({});
+  if (!fromFolder || !settings.fonts) return { settings, text };
+  // A font file is named beside the settings, so it is found from the folder, not the top.
+  const fonts = Object.fromEntries(
+    Object.entries(settings.fonts).map(([role, named]) => [
+      role,
+      path.relative(root, path.resolve(folder, named)).split(path.sep).join('/'),
+    ]),
+  ) as Theme['fonts'];
+  return { settings: { ...settings, fonts }, text };
 }
 
 function findComponents(root: string): Map<string, string> {

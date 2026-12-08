@@ -1,5 +1,5 @@
 /** The command-line tool, used the way a person would: start a project, then build it. */
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -171,5 +171,33 @@ describe('docs version', () => {
     printed.length = 0;
     expect(await run(['version'])).toBe(0);
     expect(printed.join('')).toMatch(/^\d+\.\d+\.\d+/);
+  });
+});
+
+describe('themes as folders', () => {
+  const shared = () => path.join(folder, 'nice-theme');
+
+  it('adds a theme folder, and replaces one only when forced', async () => {
+    mkdirSync(shared(), { recursive: true });
+    writeFileSync(path.join(shared(), 'theme.json'), JSON.stringify({ preset: 'meadow' }));
+    writeFileSync(path.join(shared(), 'extra.css'), '.extra {}');
+    expect(await cli('theme', 'add', shared())).toBe(0);
+    expect(JSON.parse(read('theme/theme.json')).preset).toBe('meadow');
+    expect(read('theme/extra.css')).toBe('.extra {}');
+    await expect(cli('theme', 'add', shared())).rejects.toThrow('--force');
+    writeFileSync(path.join(shared(), 'theme.json'), JSON.stringify({ preset: 'graphite' }));
+    expect(await cli('theme', 'add', shared(), '--force')).toBe(0);
+    expect(JSON.parse(read('theme/theme.json')).preset).toBe('graphite');
+    expect(await cli('build')).toBe(0);
+  });
+
+  it('writes the current theme out as a folder others can copy', async () => {
+    const out = path.join(folder, 'shared-theme');
+    expect(await cli('theme', 'eject', out)).toBe(0);
+    expect(JSON.parse(readFileSync(path.join(out, 'theme.json'), 'utf8')).preset).toBe('graphite');
+    expect(readFileSync(path.join(out, 'extra.css'), 'utf8')).toBe('.extra {}');
+    await expect(cli('theme', 'eject', out)).rejects.toThrow('--force');
+    expect(await cli('theme', 'eject', out, '--force')).toBe(0);
+    rmSync(path.join(root, 'theme'), { recursive: true });
   });
 });

@@ -211,6 +211,36 @@ describe('looks per folder and page', () => {
   });
 });
 
+describe('a theme in a folder', () => {
+  const content = load({
+    'theme.json': { preset: 'graphite' },
+    'theme/theme.json': { preset: 'meadow', fontSize: 18, accent: { light: '#1d6a4b' } },
+    'docs/index.md': '# Home',
+    'docs/other.md': '# Other',
+    'docs/guides/theme.json': { accent: { light: '#7a1fa2' } },
+    'docs/guides/a.md': '# A',
+  });
+  const look = (key: string) => content.find('latest', key)!.theme;
+
+  it('uses theme/theme.json in place of the file at the top', () => {
+    expect(look('other').preset).toBe('meadow');
+    expect(look('other').fontSize).toBe(18);
+    expect(look('other').accent?.light).toBe('#1d6a4b');
+  });
+
+  it('still lets a content folder win over it', () => {
+    expect(look('guides/a').accent?.light).toBe('#7a1fa2');
+    expect(look('guides/a').preset).toBe('meadow');
+  });
+
+  it('reports a mistake in the folder by its path', () => {
+    const broken = load({ 'theme/theme.json': { preset: 'comic' }, 'docs/index.md': '# H' });
+    expect(broken.diagnostics).toContainEqual(
+      expect.objectContaining({ code: 'invalid-setting', file: 'theme/theme.json' }),
+    );
+  });
+});
+
 describe('links and files', () => {
   const files = {
     'docs/index.mdx':
