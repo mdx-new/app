@@ -46,7 +46,7 @@ MDX.new refuses all three:
 | --- | --- |
 | **Content** | Markdown and MDX, front matter, admonitions, tabs, code blocks with highlighting, Mermaid diagrams, images with light and dark variants, heading anchors, versioned pages, audience-gated pages |
 | **Site** | Static HTML with no framework runtime, a full light and dark theme from one brand colour, margin notes, API reference pages, your own CSS and JavaScript, replaceable layout parts, `llms.txt`, Markdown copies of every page, sitemaps |
-| **Editing** | Fix a page in the browser beside a live preview; every save is a change someone reviews, then a pull request |
+| **Editing** | Fix a page in the browser, as text or block by block in a visual mode, beside a live preview; every save is a change someone reviews, then a pull request |
 | **Search** | A static BM25 index built with the site, with typo tolerance, no service to run |
 | **Server** | Sign-in (email link, OIDC, GitHub), a password for reader-only access, organizations and roles, private pages, deploy tokens, GitHub App builds, previews, rollbacks |
 | **Agents** | MCP server over stdio and HTTP, a command line, an authoring skill, change proposals with an audit log, a built-in documentation agent |
@@ -93,10 +93,14 @@ The documentation is built with MDX.new and lives in [`apps/docs/docs`](apps/doc
 | [Authoring](apps/docs/docs/authoring.md) | Let an agent write the docs, and keep a person in charge |
 | [Agents](apps/docs/docs/agents.md) | MCP, `llms.txt`, the command line, offline bundles |
 | [Assistant](apps/docs/docs/assistant.md) | Turn on the Ask box and keep private pages private |
-| [Customize](apps/docs/docs/customize.md) | Themes, colours, fonts, your own CSS |
+| [Customize](apps/docs/docs/customize.md) | Themes, colours, fonts, a look per section, your own CSS |
+| [Import a site](apps/docs/docs/import-a-site.md) | Move over from MkDocs, Mintlify, GitBook, Docusaurus or Nextra |
+| [Write a plugin](apps/docs/docs/plugins.md) | Change pages or add files during the build |
 | [Connect a repository](apps/docs/docs/connect-a-repository.md) | Build on every push |
 | [Feedback](apps/docs/docs/feedback.md) | A suggestion box, a roadmap and a changelog |
 | [Self-hosting](apps/docs/docs/self-hosting.md) | Docker, PostgreSQL, S3, backups |
+| [Portability](apps/docs/docs/portability.md) | What the folder holds and how to leave with it |
+| [Versions and stability](apps/docs/docs/versions.md) | What 0.x means and what to check before upgrading |
 | [Settings](apps/docs/docs/configuration.md) | Server settings and site options |
 | [Local development](apps/docs/docs/local-development.md) | Work on MDX.new itself |
 
@@ -120,7 +124,7 @@ packages/
   agent-core/ the model port and the tool-calling loop
   git/        GitHub App, commits, pull requests
   access-policy/  who may read which page
-  importers/  moving in from other tools (planned, still empty)
+  importers/  moving in from other tools (MkDocs, Mintlify, GitBook, Docusaurus, Nextra)
   openapi/    API reference pages from an OpenAPI file
   api-contract/   types shared by the server and the dashboard
   client/     the browser-side search and theme code
@@ -136,8 +140,9 @@ architecture cannot quietly erode.
 
 ## Status
 
-Early. The MVP is built and tested (type checks, lint and more than 500 tests) and has been
-checked in Chrome. It has **not** been run in production, and there are no releases yet.
+Early. The MVP is built and tested (type checks, lint and more than 800 tests, with real
+browser checks), and the build is faster than the tools it replaces on the same synthetic
+site (see `tooling/compare/RESULTS.md`). It has **not** been run in production, and there are no releases yet.
 [`PROJECT-STATUS.md`](PROJECT-STATUS.md) is the honest record: what works, what was checked,
 and what is deliberately missing. What comes next is in [`ROADMAP.md`](ROADMAP.md).
 
