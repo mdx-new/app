@@ -14,6 +14,7 @@ import type { AgentChange } from '@mdxnew/api-contract';
 import {
   checkChanges,
   fileWorkspace,
+  isLeakNote,
   type OpenedPullRequest,
   openChangePullRequest,
 } from '@mdxnew/authoring';
@@ -40,7 +41,13 @@ export {
   allows,
   createAgentTokens,
 } from './tokens.ts';
-export { documentationTools, type ToolDependencies } from './tools.ts';
+export {
+  createLeakLedger,
+  documentationTools,
+  type LeakLedger,
+  type ReadRecord,
+  type ToolDependencies,
+} from './tools.ts';
 
 /** What the repositories module must provide. */
 export interface PullRequestSource extends RepositorySource {
@@ -87,9 +94,30 @@ export function createAgents(deps: AgentDependencies) {
      * now, so a proposal that no longer applies is refused with a reason instead of
      * overwriting newer work.
      */
-    async accept(projectId: string, changeId: string, actor: string): Promise<AgentChange> {
+    async accept(
+      projectId: string,
+      changeId: string,
+      actor: string,
+      options: { confirmLeak?: boolean } = {},
+    ): Promise<AgentChange> {
       const change = await changes.get(projectId, changeId);
       if (change.status !== 'proposed') throw conflict(`That change was already ${change.status}.`);
+      // Text copied out of a restricted page into a more public one needs a person to say
+      // they mean it. The notes name the page and its labels, never the text itself.
+      const leakNotes = change.notes.filter(isLeakNote);
+      if (leakNotes.length > 0 && !options.confirmLeak) {
+        throw conflict(
+          `This change may copy restricted text. ${leakNotes.join(' ')} Accept it again with confirmation if that is intended.`,
+        );
+      }
+      if (leakNotes.length > 0) {
+        await audit.record(projectId, {
+          actor,
+          action: 'change.leak_confirmed',
+          subject: changeId,
+          detail: { title: change.title, notes: leakNotes },
+        });
+      }
       const opened = await this.openPullRequest(projectId, changeId, actor);
       return changes.markApplied(projectId, changeId, actor, {
         url: opened.url,

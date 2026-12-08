@@ -33,6 +33,11 @@ let server: TestServer;
 let owner: Owner;
 let project: Project;
 
+/** Long, distinctive lines for the leak guard: one from a staff page, one from a public page. */
+const RESTRICTED_LINE = 'The backup key is kept in the on-call vault, behind the second door.';
+const PUBLIC_LINE = 'Anyone may read the release checklist, and it is short.';
+const LEAK_NOTE = 'This change copies text from /team/runbook, which only staff may read.';
+
 const git = (...args: string[]) =>
   execFileSync(
     'git',
@@ -203,6 +208,12 @@ beforeAll(async () => {
     'site/docs.config.json': JSON.stringify({ name: 'Kestrel' }),
     'site/docs/index.md': '# Welcome\n\nBuilt by the server.\n',
     'site/docs/guide/install.md': '# Install\n\nRun the installer.\n',
+    'site/docs/guide/public.md':
+      '# Public notes\n\nAnyone may read the release checklist, and it is short.\n',
+    // Pages only staff may read, for the leak guard.
+    'site/docs/team/runbook.md': `---\ntitle: Team runbook\naudience: [staff]\n---\n\n# Team runbook\n\n${RESTRICTED_LINE}\n`,
+    'site/docs/team/notes.md':
+      '---\ntitle: Team notes\naudience: [staff]\n---\n\n# Team notes\n\nNothing yet.\n',
   });
 
   model = await fakeModel();
@@ -671,6 +682,148 @@ describe('permissions', () => {
     );
     const wrong = await owner.client.json(`${ADMIN}/api/v1/projects/${other.id}/changes/${change.id}`);
     expect(wrong.status).toBe(404);
+  });
+});
+
+describe('the leak guard', () => {
+  /** Runs the built-in agent over a scripted conversation. */
+  const runAgent = async (steps: { text?: string; calls?: { name: string; arguments: unknown }[] }[]) => {
+    const scripted = scriptedModel(steps);
+    const agents = createAgents({
+      platform: server.platform,
+      repositories: server.services.repositories,
+      modelFor: async () => scripted,
+    });
+    for await (const event of agents.run({
+      projectId: project.id,
+      task: 'Follow the runbook.',
+      actor: 'agent:leak',
+      scopes: ['read', 'write'],
+    })) {
+      void event;
+    }
+  };
+
+  const proposed = async (title: string) => {
+    const found = (await changes()).find((change) => change.title === title);
+    if (!found) throw new Error(`No change called "${title}" was proposed.`);
+    return found;
+  };
+
+  const leakNotes = (change: AgentChange) =>
+    change.notes.filter((note) => note.startsWith('This change copies text from '));
+
+  it('flags staff-only text proposed for a public page, and accepts it only when confirmed', async () => {
+    await runAgent([
+      { calls: [{ name: 'read_page', arguments: { route: '/team/runbook' } }] },
+      {
+        calls: [
+          {
+            name: 'propose_changes',
+            arguments: {
+              title: 'Backup notes',
+              operations: [
+                {
+                  kind: 'create',
+                  path: 'docs/guide/backup.md',
+                  content: `# Backup\n\n${RESTRICTED_LINE}\n`,
+                },
+              ],
+            },
+          },
+        ],
+      },
+      { text: 'Proposed.' },
+    ]);
+    const change = await proposed('Backup notes');
+    expect(leakNotes(change)).toEqual([LEAK_NOTE]);
+
+    // The API refuses it without confirmation, with a reason naming the page.
+    const refused = await owner.client.json<{ detail: string }>(api(`/changes/${change.id}/apply`), {
+      method: 'POST',
+      json: {},
+    });
+    expect(refused.status).toBe(409);
+    expect(refused.body.detail).toContain('/team/runbook');
+
+    const github = fakeGitHub();
+    const deciding = createAgents({
+      platform: server.platform,
+      repositories: { ...server.services.repositories, pullRequestPort: async () => github.port },
+      modelFor: async () => null,
+    });
+    const unconfirmed = await deciding.accept(project.id, change.id, 'user:maya').catch((error) => error);
+    expect(String(unconfirmed)).toContain('confirm');
+    expect(github.commits).toHaveLength(0);
+
+    const accepted = await deciding.accept(project.id, change.id, 'user:maya', { confirmLeak: true });
+    expect(accepted.status).toBe('applied');
+    expect(actions(await audit())).toContain('change.leak_confirmed');
+  });
+
+  it('does not flag the same line when the target page is staff-only too', async () => {
+    await runAgent([
+      { calls: [{ name: 'read_page', arguments: { route: '/team/runbook' } }] },
+      {
+        calls: [
+          {
+            name: 'update_page',
+            arguments: { route: '/team/notes', body: `# Team notes\n\n${RESTRICTED_LINE}\n` },
+          },
+        ],
+      },
+      { text: 'Proposed.' },
+    ]);
+    expect(leakNotes(await proposed('Update /team/notes'))).toEqual([]);
+  });
+
+  it('never flags text from a page anyone may read', async () => {
+    await runAgent([
+      { calls: [{ name: 'read_page', arguments: { route: '/guide/public' } }] },
+      {
+        calls: [
+          {
+            name: 'propose_changes',
+            arguments: {
+              title: 'Public checklist',
+              operations: [
+                {
+                  kind: 'create',
+                  path: 'docs/guide/checklist.md',
+                  content: `# Checklist\n\n${PUBLIC_LINE}\n`,
+                },
+              ],
+            },
+          },
+        ],
+      },
+      { text: 'Proposed.' },
+    ]);
+    expect(leakNotes(await proposed('Public checklist'))).toEqual([]);
+  });
+
+  it('cannot flag text the agent never read', async () => {
+    await runAgent([
+      {
+        calls: [
+          {
+            name: 'propose_changes',
+            arguments: {
+              title: 'Unread notes',
+              operations: [
+                {
+                  kind: 'create',
+                  path: 'docs/guide/unread.md',
+                  content: `# Unread\n\n${RESTRICTED_LINE}\n`,
+                },
+              ],
+            },
+          },
+        ],
+      },
+      { text: 'Proposed.' },
+    ]);
+    expect(leakNotes(await proposed('Unread notes'))).toEqual([]);
   });
 });
 

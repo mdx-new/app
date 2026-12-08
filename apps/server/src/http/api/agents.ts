@@ -116,7 +116,14 @@ export function agentRoutes(api: Api, services: Services): void {
       summary: 'Accept a proposed change: commit it to a docs branch and open a pull request',
       policy: agentDecider,
     },
-    async ({ project, param, actor }) => agents.accept(project.id, param('changeId'), actor),
+    async ({ project, param, actor, c }) => {
+      // Read by hand rather than through a body schema: the field is optional, and an
+      // apply with no body at all must keep working as it did.
+      const body = (await c.req.json().catch(() => ({}))) as { confirmLeak?: boolean };
+      return agents.accept(project.id, param('changeId'), actor, {
+        ...(body.confirmLeak === true ? { confirmLeak: true } : {}),
+      });
+    },
   );
 
   api.route(

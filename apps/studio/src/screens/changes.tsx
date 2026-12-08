@@ -12,6 +12,7 @@ import { plural, timeAgo } from '../format.ts';
 import { useWorkspace } from '../shell.tsx';
 import { useAction } from '../ui/action.ts';
 import { Button } from '../ui/button.tsx';
+import { Dialog } from '../ui/dialog.tsx';
 import { Diff } from '../ui/diff.tsx';
 import { Page } from '../ui/page.tsx';
 import { Callout, Empty, Loaded } from '../ui/states.tsx';
@@ -264,17 +265,25 @@ const STATUS = {
   rejected: { label: 'Rejected', badge: 'ds-badge' },
 } as const;
 
+/**
+ * The first words of a note from the leak guard. The server writes these notes, so this
+ * matches the wording in `leaks.ts` rather than a field the change does not have.
+ */
+const LEAK_NOTE_START = 'This change copies text from ';
+
 function Change({ change, open }: { change: AgentChange; open: boolean }) {
   const { project, can } = useProject();
   const author = useAuthor(change.actor);
   const toast = useToast();
+  const [confirming, setConfirming] = useState(false);
   const refresh = [[...keys.project(project.id), 'changes']];
   const url = `/projects/${project.id}/changes/${change.id}`;
-  const accept = useAction(() => api.post(`${url}/apply`, {}), {
+  const accept = useAction((body: { confirmLeak?: boolean }) => api.post(`${url}/apply`, body), {
     refresh,
     done: 'Pull request opened',
     inline: true,
   });
+  const leakNotes = change.notes.filter((note) => note.startsWith(LEAK_NOTE_START));
   const reject = useAction(() => api.post(`${url}/reject`, {}), { refresh, done: 'Change rejected' });
   const status = STATUS[change.status];
   const pip = change.status === 'applied' ? 'verified' : author.agent ? 'ai' : 'edited';
@@ -311,7 +320,11 @@ function Change({ change, open }: { change: AgentChange; open: boolean }) {
           <div className="st-actions">
             {change.status === 'proposed' && can('reviewer') && (
               <>
-                <Button variant="primary" busy={accept.busy} onClick={() => accept.run()}>
+                <Button
+                  variant="primary"
+                  busy={accept.busy}
+                  onClick={() => (leakNotes.length > 0 ? setConfirming(true) : accept.run({}))}
+                >
                   Accept and open pull request
                 </Button>
                 <Button variant="danger" busy={reject.busy} onClick={() => reject.run()}>
@@ -344,6 +357,27 @@ function Change({ change, open }: { change: AgentChange; open: boolean }) {
           </aside>
         )}
       </div>
+      {confirming && (
+        <Dialog
+          title="This change may share restricted text"
+          action="Accept anyway"
+          danger
+          busy={accept.busy}
+          onClose={() => setConfirming(false)}
+          onAction={() => {
+            setConfirming(false);
+            accept.run({ confirmLeak: true });
+          }}
+        >
+          <p>Some text in this change also appears in pages that only certain readers can see:</p>
+          <ul>
+            {leakNotes.map((note) => (
+              <li key={note}>{note}</li>
+            ))}
+          </ul>
+          <p>Accept only if everyone who can read the page it lands in may read that text.</p>
+        </Dialog>
+      )}
     </details>
   );
 }

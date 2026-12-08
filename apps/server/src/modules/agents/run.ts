@@ -17,7 +17,7 @@ import type { Audit } from './audit.ts';
 import type { AgentChanges } from './changes.ts';
 import type { Checkouts } from './checkouts.ts';
 import { allows } from './tokens.ts';
-import { documentationTools } from './tools.ts';
+import { createLeakLedger, documentationTools } from './tools.ts';
 
 export interface RunDependencies {
   changes: AgentChanges;
@@ -130,6 +130,8 @@ export async function* runDocumentationAgent(
     workspace,
     options,
     changes,
+    // One ledger for this run: the read tools fill it and the propose tools check it.
+    ledger: createLeakLedger(),
     proposed,
   });
   const allowed = allows(input.scopes, 'write') ? tools : tools.filter((entry) => !entry.writes);

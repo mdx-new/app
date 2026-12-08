@@ -11,13 +11,17 @@
 import { type AgentTool, tool } from '@mdxnew/agent-core';
 import {
   type AuthoringOptions,
+  addedText,
   type ChangeSet,
   coverageReport,
   createPageChange,
   deletePageChange,
   findPage,
+  leakNote,
+  leakSources,
   locatePage,
   movePageChange,
+  pageAudiences,
   readPage,
   setNavigationChange,
   stalePages,
@@ -28,6 +32,36 @@ import {
 import { z } from 'zod';
 import type { AgentChanges } from './changes.ts';
 
+/** Text one read returned, with who may read where it came from. */
+export interface ReadRecord {
+  route: string;
+  /** The access labels on the page. Empty means everyone may read it. */
+  audiences: string[];
+  /** The text the agent was shown. */
+  text: string;
+}
+
+/**
+ * What one run read, so a proposal can be checked for copied restricted text.
+ *
+ * It is made per run and handed to the tools of that run. Nothing is global: a read in one
+ * run can never flag a proposal in another.
+ */
+export interface LeakLedger {
+  readonly entries: ReadRecord[];
+  record(entry: ReadRecord): void;
+}
+
+export function createLeakLedger(): LeakLedger {
+  const entries: ReadRecord[] = [];
+  return {
+    entries,
+    record(entry) {
+      entries.push(entry);
+    },
+  };
+}
+
 export interface ToolDependencies {
   projectId: string;
   /** Who is asking: `agent:<token id>` or `user:<id>`. */
@@ -35,6 +69,8 @@ export interface ToolDependencies {
   workspace: Workspace;
   options: AuthoringOptions;
   changes: AgentChanges;
+  /** What this run read, shared by its read tools and its propose tools. */
+  ledger: LeakLedger;
   /** Filled in as the run proposes changes, so the caller can link to them. */
   proposed: { id: string; title: string }[];
 }
@@ -61,11 +97,47 @@ async function pagesOf(workspace: Workspace, options: AuthoringOptions) {
 }
 
 export function documentationTools(deps: ToolDependencies): AgentTool[] {
-  const { workspace, options, changes, projectId, actor, proposed } = deps;
+  const { workspace, options, changes, projectId, actor, ledger, proposed } = deps;
+
+  /**
+   * Notes for text a change copies out of a page with access labels into a more public one.
+   *
+   * The target's own audience decides whether it is more public: a page with no audience is
+   * public, and a page that keeps every label of the source is not more public at all.
+   */
+  const leakNotes = async (set: ChangeSet): Promise<string[]> => {
+    const before: Record<string, string> = {};
+    for (const operation of set.operations) {
+      if (operation.kind !== 'move') continue;
+      try {
+        before[operation.from] = (await workspace.read(operation.from)) ?? '';
+      } catch {
+        // A path the workspace refuses is reported, with a reason, when the change is checked.
+      }
+    }
+    const added = addedText(set, before);
+    const targetAudiences = new Map<string, string[]>();
+    for (const { path } of added) {
+      if (targetAudiences.has(path)) continue;
+      let text: string | null = null;
+      try {
+        text = await workspace.read(path);
+      } catch {
+        // A path the workspace refuses is reported, with a reason, when the change is checked.
+      }
+      if (text !== null) targetAudiences.set(path, pageAudiences(text));
+    }
+    return leakSources({
+      added,
+      read: ledger.entries,
+      targetAudiences: Object.fromEntries(targetAudiences),
+    }).map(leakNote);
+  };
 
   /** Stores a proposal and answers with what it would do. */
   const propose = async (set: ChangeSet): Promise<string> => {
-    const change = await changes.propose(projectId, set, actor);
+    const guarded: ChangeSet = { ...set, notes: [...set.notes, ...(await leakNotes(set))] };
+    const change = await changes.propose(projectId, guarded, actor);
     proposed.push({ id: change.id, title: change.title });
     const files = change.files.map((file) => `- ${file.operation} ${file.path}`).join('\n');
     const notes = change.notes.length ? `\nNotes:\n${change.notes.map((n) => `- ${n}`).join('\n')}` : '';
@@ -91,7 +163,9 @@ export function documentationTools(deps: ToolDependencies): AgentTool[] {
       run: async ({ route: wanted, version: wantedVersion }) => {
         const found = await findPage(workspace, options, wanted, wantedVersion);
         if (!found) return { text: `There is no page at ${wanted}.`, isError: true };
-        return (await workspace.read(found.path)) ?? '';
+        const text = (await workspace.read(found.path)) ?? '';
+        ledger.record({ route: found.route, audiences: pageAudiences(text), text });
+        return text;
       },
     }),
 
@@ -104,15 +178,21 @@ export function documentationTools(deps: ToolDependencies): AgentTool[] {
       },
       run: async ({ text, limit }) => {
         const wanted = text.toLowerCase();
+        const most = limit ?? 20;
         const matches: string[] = [];
         for (const page of await pagesOf(workspace, options)) {
-          if (matches.length >= (limit ?? 20)) break;
+          if (matches.length >= most) break;
           const body = (await workspace.read(page.path)) ?? '';
+          const found: string[] = [];
           for (const [index, line] of body.split('\n').entries()) {
             if (!line.toLowerCase().includes(wanted)) continue;
-            matches.push(`${page.route}:${index + 1}: ${line.trim().slice(0, 200)}`);
-            if (matches.length >= (limit ?? 20)) break;
+            found.push(`${page.route}:${index + 1}: ${line.trim().slice(0, 200)}`);
+            if (matches.length + found.length >= most) break;
           }
+          if (found.length === 0) continue;
+          // Only the lines the agent was shown are recorded, not the whole page.
+          ledger.record({ route: page.route, audiences: pageAudiences(body), text: found.join('\n') });
+          matches.push(...found);
         }
         return matches.length ? matches.join('\n') : `Nothing mentions "${text}".`;
       },

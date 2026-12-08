@@ -31,6 +31,19 @@ export {
 } from './drift.ts';
 export { type FrontMatter, readFrontMatter, writeFrontMatter } from './frontmatter.ts';
 export {
+  addedText,
+  isLeakNote,
+  LEAK_LINE,
+  LEAK_NOTE_START,
+  type LeakCheck,
+  type LeakSource,
+  leakNote,
+  leakSources,
+  normaliseLine,
+  pageAudiences,
+  type ReadMaterial,
+} from './leaks.ts';
+export {
   type Meta,
   metaPath,
   type NavOptions,
