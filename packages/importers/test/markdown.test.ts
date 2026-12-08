@@ -137,6 +137,17 @@ describe('other syntax', () => {
     expect(convert('{--old--} {++new++} {~~a~>b~~}').text).toBe(
       '<del>old</del> <ins>new</ins> <del>a</del><ins>b</ins>',
     );
+    expect(convert('before {~~one~>two~~} after').text).toBe('before <del>one</del><ins>two</ins> after');
+  });
+
+  it('reads a long run of critic markers quickly', () => {
+    const line = `{~~${'~>'.repeat(100_000)}`;
+    const started = performance.now();
+    const { text } = convert(line);
+    expect(performance.now() - started).toBeLessThan(2000);
+    // No closing marker, so nothing is read as a change.
+    expect(text).not.toContain('<del>');
+    expect(text).not.toContain('<ins>');
   });
 
   it('leaves admonitions and tabs inside an indented code block alone', () => {

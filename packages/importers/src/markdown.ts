@@ -148,6 +148,33 @@ function count(report: ImportReport, name: string): void {
   report.converted[name] = (report.converted[name] ?? 0) + 1;
 }
 
+/**
+ * pymdownx.critic's shown changes: `{~~old~>new~~}` becomes a deletion and an insertion.
+ * This is a hand-written scan, not a regex, because the lazy pattern restarted its search
+ * at every `~>`: a long run of `~>` with no closing `~~}` took time quadratic in its length.
+ */
+function criticChanges(text: string): string {
+  let out = '';
+  let at = 0;
+  while (at < text.length) {
+    if (!text.startsWith('{~~', at)) {
+      out += text[at]!;
+      at += 1;
+      continue;
+    }
+    const middle = text.indexOf('~>', at + 3);
+    const close = middle === -1 ? -1 : text.indexOf('~~}', middle + 2);
+    if (middle === -1 || close === -1) {
+      // No later opener can pair either: any `~~}` it needs would lie beyond this point.
+      out += text.slice(at);
+      break;
+    }
+    out += `<del>${text.slice(at + 3, middle)}</del><ins>${text.slice(middle + 2, close)}</ins>`;
+    at = close + 3;
+  }
+  return out;
+}
+
 /** One line that is not part of an admonition or a tab: translate what can be. */
 function convertLine(line: string, context: ConvertContext): string {
   const snippet = SNIPPET.exec(line);
@@ -222,11 +249,12 @@ function convertLine(line: string, context: ConvertContext): string {
   let shortcuts = false;
   // A code span keeps its text: `H~2~O` must not become `H<sub>2</sub>O`.
   out = outsideCode(out, (part) => {
-    const formatted = part
-      // pymdownx.critic, in its default "view" mode: changes are shown, not applied.
-      .replace(/\{--(.+?)--\}/g, '<del>$1</del>')
-      .replace(/\{\+\+(.+?)\+\+\}/g, '<ins>$1</ins>')
-      .replace(/\{~~(.+?)~>(.+?)~~\}/g, '<del>$1</del><ins>$2</ins>')
+    const formatted = criticChanges(
+      part
+        // pymdownx.critic, in its default "view" mode: changes are shown, not applied.
+        .replace(/\{--(.+?)--\}/g, '<del>$1</del>')
+        .replace(/\{\+\+(.+?)\+\+\}/g, '<ins>$1</ins>'),
+    )
       .replace(/\{==(.+?)==\}/g, '<mark>$1</mark>')
       // pymdownx.mark, caret, tilde. Pairs before the single-character forms.
       .replace(/==([^=\n]+)==/g, '<mark>$1</mark>')
