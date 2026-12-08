@@ -94,6 +94,8 @@ export const configSchema = z.strictObject({
     })
     .default({ copyPage: true, openIn: true }),
   assistant: z.boolean().default(false),
+  /** Write /print.html: every public page in one document, for paper or a PDF. */
+  print: z.boolean().default(false),
   plugins: z.array(z.string()).default([]),
   /** Whether code examples marked with "run" are run during the build. Off unless asked for. */
   code: z.strictObject({ run: z.boolean().default(false) }).default({ run: false }),

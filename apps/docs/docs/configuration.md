@@ -115,6 +115,7 @@ silently change who may read a page.
 | `analytics` | `plausible`, `ga4`, `posthog` or `segment`. Off unless you add one |
 | `agents` | `copyPage`, `openIn`, `mcpUrl`, `skill` |
 | `assistant` | `true` shows the Ask box on server sites |
+| `print` | `true` also writes `/print.html`: every public page in one document, for printing or saving as a PDF. Off by default |
 | `plugins` | Build plugins from your project |
 | `code.run` | `true` runs code examples marked with `run` during the build. Off by default |
 | `security.contact` | Published in `security.txt` |

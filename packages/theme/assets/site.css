@@ -429,8 +429,10 @@ a.ds-cmd-item { color: inherit; text-decoration: none; }
 /* ---------- Paper ---------- */
 @media print {
   .docs-codegroup .ds-code-head { display: none; }
-  .dx-top, .dx-side, .dx-toc, .dx-toc-inline, .dx-pager, .dx-bar, .dx-footer, .docs-code-actions, .docs-code-more, .dx-updated > a, .app-scrim, .ds-prose .anchor, .dx-note-ref { display: none !important; }
+  .dx-top, .dx-side, .dx-toc, .dx-toc-inline, .dx-pager, .dx-bar, .dx-footer, .dx-actions, .dx-menu, .dx-search-btn, .dx-check, .dx-updated > a, .docs-code-actions, .docs-code-more, .app-scrim, .ds-prose .anchor, .dx-note-ref, #search, #ask, #connect, .ds-toast-region, .docs-skip { display: none !important; }
+  /* Ink on paper: black text, white page, and underlined links that still read as links. */
   body, .dx { background: #fff; color: #000; }
+  a { color: #000; text-decoration: underline; }
   .dx-grid { display: block; padding: 0; }
   /* Margin notes become notes in the text. */
   .dx-note { display: block !important; position: static !important; width: auto !important; margin: var(--sp-2) 0 !important; padding-left: var(--sp-4) !important; border: 0 !important; border-left: 2px solid #999 !important; }
@@ -439,7 +441,21 @@ a.ds-cmd-item { color: inherit; text-decoration: none; }
   .docs-tabpanel[hidden] { display: block !important; }
   .docs-tabs > .ds-tabs { display: none; }
   .docs-tab-title { display: block; }
-  .ds-code, .ds-callout, .ds-table-wrap, .docs-card { break-inside: avoid; }
+  /* Keep a heading with what follows it, and a short block whole. */
+  h1, h2, h3, h4 { break-after: avoid; }
+  p, li { orphans: 3; widows: 3; }
+  .ds-code, .ds-callout, .ds-table-wrap, .docs-card, tr, img { break-inside: avoid; }
+}
+
+/* ---------- The print copy of the whole site (/print.html) ---------- */
+.print-doc { max-width: 74ch; margin: 0 auto; padding: var(--sp-8) var(--sp-5); }
+.print-page { padding-bottom: var(--sp-8); border-bottom: 1px solid var(--border); }
+.print-page + .print-page { padding-top: var(--sp-8); }
+.print-page:last-child { border-bottom: 0; }
+@media print {
+  .print-doc { max-width: none; padding: 0; }
+  .print-page { break-after: page; padding: 0; border: 0; }
+  .print-page:last-child { break-after: auto; }
 }
 
 @media (forced-colors: active) {

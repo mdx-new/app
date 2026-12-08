@@ -42,6 +42,7 @@ import { openContent } from './open.ts';
 import { diskOutput, type Output } from './output.ts';
 import { type PageRenderer, pageRenderer, type RenderedVariant, siteMapOf } from './pages.ts';
 import { loadPlugins } from './plugins.ts';
+import { printDocument, printOrder } from './print.ts';
 import { isInside, loadProject, type Project, sha256 } from './project.ts';
 import { loadComponent, type StaticComponent } from './repo-code.ts';
 import { contentSecurityPolicy, file, type OutputFile, siteAssets } from './site-assets.ts';
@@ -223,6 +224,9 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
 
   const manifestPages: ManifestPage[] = [];
   const publicPages: { page: PageEntry; markdown: string }[] = [];
+  // The print copy: one section per public page, kept as the loop draws it so
+  // that nothing is drawn twice. It is joined once, after the loop.
+  const printSections = new Map<string, { title: string; body: string }>();
   const indexed: IndexedPage[] = [];
   const siteMap = siteMapOf(content);
   // The same for every page, so it is serialised once rather than once per page.
@@ -264,6 +268,12 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
 
   for (const page of content.pages) {
     const { rendered } = await render(page);
+    // The print copy is a public document: only pages everyone may read, and only
+    // the copy of them that leaves out blocks for other audiences.
+    if (config.print && page.access.length === 0 && !page.hidden) {
+      const variant = rendered.variants.find((v) => v.label === 'public');
+      if (variant) printSections.set(page.route, { title: page.title, body: variant.body });
+    }
     // Worked out even when the page is reused, so its stylesheet is still written.
     const themeLink = themeHref(page);
     const variants: ManifestPage['variants'] = {};
@@ -360,6 +370,15 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
   const rootFiles = [
     ...agentFiles(project, content, publicNav, publicPages),
     ...discoveryFiles(project, content, publicPages),
+    ...(config.print
+      ? [
+          file(
+            '/print.html',
+            printCopy(site, printSections, content.versions, publicNav),
+            'text/html; charset=utf-8',
+          ),
+        ]
+      : []),
     ...plugins.plugins.flatMap((plugin) =>
       (plugin.files?.({ pages: publicPages.map((p) => pageInfo(p.page)) }) ?? []).map((f) =>
         file(f.path, f.content, f.type),
@@ -644,6 +663,29 @@ function assemblyKeyOf(input: AssemblyKeyInput): string {
       input.staticLabel,
     ]),
   );
+}
+
+/**
+ * The print copy of the site: the public pages in navigation order, then any
+ * public page the navigation does not list. Sections were kept as each page was
+ * drawn, so this only arranges and joins them.
+ */
+function printCopy(
+  site: SiteModel,
+  sections: Map<string, { title: string; body: string }>,
+  versions: { id: string }[],
+  nav: Record<string, NavItem[]>,
+): string {
+  const ordered: { title: string; body: string }[] = [];
+  const listed = new Set<string>();
+  for (const route of printOrder(nav, versions)) {
+    const section = sections.get(route);
+    if (!section) continue;
+    listed.add(route);
+    ordered.push(section);
+  }
+  for (const [route, section] of sections) if (!listed.has(route)) ordered.push(section);
+  return printDocument(site, ordered);
 }
 
 /** llms.txt, llms-full.txt and the agent skill files, holding only public pages. */

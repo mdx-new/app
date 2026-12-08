@@ -112,6 +112,24 @@ repository, not a signature: anyone who can edit the page can edit it.
 The **Aa** button at the top of every page lets each reader choose light or dark, text size and
 line spacing. The choice stays on their device.
 
+## Printing
+
+Every page can be printed or saved as a PDF from the browser. On paper there is no
+navigation, sidebar, search or "Copy page" button: just the text, in black on white, with links
+underlined. Code blocks and callouts are kept whole rather than split across two pages, and
+tabbed examples are printed with all their tabs open.
+
+To print the whole documentation at once, set `print` in `docs.config.json`:
+
+```json
+{ "print": true }
+```
+
+The build then also writes `/print.html`: every page everyone may read, in sidebar order,
+each with its title and starting on a new page. Open it and print it, or use "Save as PDF" in
+the print dialog. Pages behind an audience, and blocks written for one, are left out, so the
+file is always safe to share.
+
 ## Landing pages
 
 A home page can open with a `Hero` and link with `Button`, both written in the page with no
