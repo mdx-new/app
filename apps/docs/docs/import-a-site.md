@@ -1,13 +1,13 @@
 ---
-title: Import a MkDocs site
-description: Bring a MkDocs or Material for MkDocs project into MDX.new, and read the report of what changed.
+title: Import an existing site
+description: Bring a MkDocs, Material for MkDocs or Mintlify project into MDX.new, and read the report of what changed.
 pageType: how-to
 ---
 
-If your documentation is built with MkDocs or Material for MkDocs, one command reads your
-`mkdocs.yml` and your `docs` folder and writes a new MDX.new project. Material for MkDocs
-reaches end of life on **2027-05-05**, so this is the shortest way to move without rewriting
-pages by hand.
+If your documentation is built with MkDocs, Material for MkDocs or Mintlify, one command
+reads your project's settings and pages and writes a new MDX.new project. Material for
+MkDocs reaches end of life on **2027-05-05**, so this is the shortest way to move without
+rewriting pages by hand.
 
 Nothing in the source folder is changed or deleted. The result is a new project in another
 folder, which you can read, edit and publish.
@@ -16,6 +16,7 @@ folder, which you can read, edit and publish.
 
 ```bash
 docs import mkdocs path/to/your-site
+docs import mintlify path/to/your-site
 ```
 
 The new project is written to `path/to/your-site-mdxnew`, beside the source. To choose the
@@ -36,9 +37,9 @@ docs import mkdocs path/to/your-site --into path/to/new-docs
 > source code, run `pnpm cli import mkdocs ...` wherever this page says `docs import mkdocs`.
 
 > [!NOTE]
-> Only MkDocs can be imported for now. The command says so if you name another tool.
+> MkDocs and Mintlify can be imported. The command says so if you name another tool.
 
-## What it converts
+## What it converts from MkDocs
 
 | In MkDocs | In MDX.new |
 | --- | --- |
@@ -82,6 +83,27 @@ importer tries both, file first, and rewrites:
 
 When it cannot resolve a link, it leaves the link as it was and names it in the report.
 
+## What it converts from Mintlify
+
+It reads `docs.json` (or the older `mint.json`).
+
+| In Mintlify | In MDX.new |
+| --- | --- |
+| `<Note>`, `<Info>`, `<Tip>`, `<Check>`, `<Warning>`, `<Caution>`, `<Danger>` | Callouts (`> [!NOTE]` and the other kinds) |
+| `<Tabs>` and `<Tab>` | The same components |
+| `<CodeGroup>` and `<Code>` | A `Tabs` group |
+| `<Steps>` and `<Step>` | Numbered headings |
+| `<Accordion>`, `<Expandable>` | An open callout. It no longer folds |
+| `<Card>`, `<CardGroup>` | A plain list of links. The card layout is gone |
+| `<Snippet file="...">` | The included text |
+| `<Frame>`, `<Tooltip>`, `<Badge>`, `<Columns>`, `<ParamField>`, `<ResponseField>`, `<RequestExample>`, `<ResponseExample>` | Kept, because MDX.new has the same components |
+| Navigation, tabs, groups and anchors | `_meta.json` in each folder |
+| Logo, favicon, navbar and footer links | `docs.config.json`. The primary colour goes to `theme.json` |
+| `redirects` | `redirects.txt` |
+| OpenAPI specs | Copied to `openapi/` and named in the report; they are not drawn as an API reference yet |
+
+Any other component is removed but its content is kept, and the report names it.
+
 ## The report
 
 Every import writes `IMPORT-REPORT.md` in the new project. It counts the pages and other
@@ -98,8 +120,10 @@ brand colour in `theme.json` instead.
 
 ## Tried on real projects
 
-Six public MkDocs projects were imported with it. Four imported with no check errors, and
-the two that did not only had links that were already broken in their own repositories.
+Six public MkDocs projects (MkDocs itself, Material for MkDocs, FastAPI, HTTPX, Pydantic
+and Typer) were imported with it. Four imported with no check errors, and the two that did
+not only had links that were already broken in their own repositories. The Mintlify starter
+project imports with no check errors.
 
 ## After the import
 
