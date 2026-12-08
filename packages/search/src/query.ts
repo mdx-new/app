@@ -5,7 +5,7 @@
  * It is given only the partitions the reader may see, and never learns about others.
  */
 import type { PartitionMeta, SectionRecord, TermShard } from './format.ts';
-import { words } from './words.ts';
+import { words, written } from './words.ts';
 
 /** One partition the caller may see. `read` returns the parsed contents of one file. */
 export interface PartitionSource {
@@ -35,6 +35,16 @@ export interface Hit {
 const MAX_TERMS = 12;
 const MAX_EXPANSIONS = 40;
 const SNIPPET = 160;
+/**
+ * How much a section gains for holding the whole question as one phrase. It is added to
+ * every section with the phrase, so their order does not change, and it is small next
+ * to a title match (a title word counts ten times a body word). The value comes from the
+ * quality check: below it "webhook url" does not reach first, above about 1.6
+ * "docker compose" is pulled to a section that only mentions Docker Compose in passing.
+ */
+const PHRASE = 1.35;
+/** How many ranked sections are re-read to look for a phrase: enough to matter, not all. */
+const RERANK = 120;
 
 export async function search(
   sources: PartitionSource[],
@@ -106,29 +116,60 @@ export async function search(
     .map((s) => ({ ...s, score: s.score * (s.words / asked.length) ** 2 }))
     .sort((a, b) => b.score - a.score || a.part - b.part || a.id - b.id);
 
+  // Words typed next to each other, in order: a section that says "Webhook URL" should
+  // come before one that only lists GITHUB_WEBHOOK_SECRET and GITHUB_API_URL apart.
+  const pairs = asked.slice(0, -1).map((word, i) => [word.term, asked[i + 1]!.term] as const);
+
   const limit = options.limit ?? 20;
-  const hits = new Map<string, Hit>();
-  for (const { part, id, score } of ranked.slice(0, 400)) {
-    if (hits.size >= limit) break;
+  const chosen: Candidate[] = [];
+  const seen = new Set<string>();
+  for (const { part, id, score } of ranked.slice(0, RERANK)) {
     const { source, meta } = parts[part]!;
     const file = meta.sections[Math.floor(id / meta.perFile)]!;
     const record = ((await source.read(file)) as SectionRecord[])[id % meta.perFile]!;
     if (options.tag && !record.tags.includes(options.tag)) continue;
     // The same section can be in two partitions: its public text and its restricted text.
     const key = `${record.route}#${record.anchor}`;
-    if (hits.has(key)) continue;
-    hits.set(key, {
-      route: record.route,
-      anchor: record.anchor,
+    if (seen.has(key)) continue;
+    seen.add(key);
+    chosen.push({
+      part,
+      id,
       version: source.version,
-      title: record.title,
-      heading: record.heading,
-      tags: record.tags,
-      score,
-      ...snippet(record.text, matched, language),
+      score: score + (phrase(record, pairs, language) ? PHRASE : 0),
+      record,
     });
   }
-  return [...hits.values()];
+  chosen.sort((a, b) => b.score - a.score || a.part - b.part || a.id - b.id);
+
+  return chosen.slice(0, limit).map(({ version, score, record }) => ({
+    route: record.route,
+    anchor: record.anchor,
+    version,
+    title: record.title,
+    heading: record.heading,
+    tags: record.tags,
+    score,
+    ...snippet(record.text, matched, language),
+  }));
+}
+
+/** Whether the section holds the whole question, its words next to each other in order. */
+function phrase(
+  record: SectionRecord,
+  pairs: readonly (readonly [string, string])[],
+  language: string,
+): boolean {
+  if (!pairs.length) return false;
+  // The empty string between heading and text keeps a phrase from spanning the two.
+  const found = [...written(record.heading, language), '', ...written(record.text, language)];
+  for (let start = 0; start + pairs.length < found.length; start++) {
+    const held = pairs.every(
+      ([first, second], at) => found[start + at] === first && found[start + at + 1] === second,
+    );
+    if (held) return true;
+  }
+  return false;
 }
 
 interface Loaded {
@@ -141,6 +182,15 @@ interface Found {
   term: string;
   postings: number[];
   boost: number;
+}
+
+/** A section being considered for the results, with its score after the phrase bonus. */
+interface Candidate {
+  part: number;
+  id: number;
+  score: number;
+  version: string;
+  record: SectionRecord;
 }
 
 /** The sections holding a word, and with `prefix` the words that begin with it. */

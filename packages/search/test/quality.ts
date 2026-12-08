@@ -120,6 +120,7 @@ export const QUERIES: Query[] = [
   { query: 'cloudflare pages', expect: ['/hosting#cloudflare-pages'] },
   { query: 'retry schedule', expect: ['/webhooks/retries#the-schedule'] },
   { query: 'rotating my api key', expect: ['/get-started/authentication'] },
+  { query: 'rotate key', expect: ['/get-started/authentication'] },
   { query: 'too many requests', expect: ['/reference/errors', '/reference/limits'] },
   { query: 'run code examples', expect: ['/write-pages#examples-that-are-checked'] },
   { query: 'sign in with google', expect: ['/configuration#sign-in-providers'] },

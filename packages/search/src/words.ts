@@ -24,13 +24,38 @@ function segmenterFor(language: string): Intl.Segmenter {
 /** Lower case, without the accents of Latin letters, so "café" is found by "cafe". */
 const fold = (value: string) => value.normalize('NFKD').replace(/[̀-ͯ]/g, '').normalize('NFC').toLowerCase();
 
-/** Only the commonest English plural, so "retries" finds "retry" and "tokens" finds "token". */
-function singular(term: string, language: string): string {
+/**
+ * A light English stem: the common endings that hide the same word, folded the same way
+ * on both sides of the index. It is deliberately small - each rule is one a reader could
+ * explain - and it leaves short words and other languages alone, so "retries" finds
+ * "retry", "tokens" finds "token" and "rotating" finds "rotate".
+ */
+function stem(term: string, language: string): string {
   if (!language.startsWith('en') || term.length < 4 || !/^[a-z]+$/.test(term)) return term;
-  if (term.endsWith('ies')) return `${term.slice(0, -3)}y`;
-  if (/(ss|us|is)$/.test(term)) return term;
-  if (/(ches|shes|xes|sses)$/.test(term)) return term.slice(0, -2);
-  return term.endsWith('s') ? term.slice(0, -1) : term;
+
+  // Plurals and the third person.
+  if (term === 'news') return term; // not the plural of "new"
+  if (term.endsWith('ies') && term.length > 4) return `${term.slice(0, -3)}y`; // retries -> retry
+  if (term.endsWith('ied') && term.length > 4) return `${term.slice(0, -3)}y`; // tried -> try
+  if (/(ss|us|is)$/.test(term)) return term; // class, status, analysis
+  if (/(ch|sh|x|ss)es$/.test(term)) return term.slice(0, -2); // matches, boxes, classes
+  if (term.endsWith('s') && !term.endsWith('ss')) return term.slice(0, -1); // tokens -> token
+
+  // -ing and -ed.
+  for (const ending of ['ing', 'ed']) {
+    if (!term.endsWith(ending)) continue;
+    const base = term.slice(0, -ending.length);
+    if (base.length < 3) return term; // "doing" keeps its whole form
+    // A doubled consonant is one sound: "runn" -> "run", "stopp" -> "stop". "ll", "ss"
+    // and "zz" are really written twice in English, and a three-letter base ("add") is
+    // left alone so that "adding" still matches "add".
+    if (base.length >= 4 && /([bdfgmnprt])\1$/.test(base)) return base.slice(0, -1);
+    // English rarely writes these without the e: "rotat" is "rotate", "troubl" is
+    // "trouble", "siz" is "size".
+    if (/(at|bl|iz)$/.test(base)) return `${base}e`;
+    return base;
+  }
+  return term;
 }
 
 /** Developer words such as `sendEvent` or `invoice.paid` are also found by their parts. */
@@ -60,7 +85,7 @@ function* pieces(text: string, language: string): Generator<{ segment: string; i
 function forms(segment: string, language: string): Word[] {
   const found: Word[] = [];
   const add = (value: string, offset: number) => {
-    const term = singular(fold(value), language);
+    const term = stem(fold(value), language);
     if (term) found.push({ term, start: offset, end: offset + value.length });
   };
   add(segment, 0);
@@ -90,3 +115,17 @@ export function words(text: string, language = 'en'): Word[] {
 }
 
 export const terms = (text: string, language?: string) => words(text, language).map((w) => w.term);
+
+/**
+ * The words as they were written, without splitting developer names into their parts:
+ * `GITHUB_WEBHOOK_SECRET` is one word here, not `github`, `webhook` and `secret`.
+ * Phrases use this, because `webhook url` is only a phrase next to `Webhook URL`.
+ */
+export function written(text: string, language = 'en'): string[] {
+  const found: string[] = [];
+  for (const { segment } of pieces(text, language)) {
+    if (segment.length > 60) continue;
+    found.push(stem(fold(segment), language));
+  }
+  return found;
+}

@@ -73,6 +73,16 @@ describe('words', () => {
     expect(terms('invoice.paid')).toContain('invoice');
   });
 
+  it('folds common endings so one form of a word finds the others', () => {
+    expect(terms('rotate rotating rotated')).toEqual(['rotate', 'rotate', 'rotate']);
+    expect(terms('running runs')).toEqual(['run', 'run']);
+    // A doubled consonant is undone, but never down to two letters: "add" stays "add".
+    expect(terms('added adding add')).toEqual(['add', 'add', 'add']);
+    expect(terms('matches classes')).toEqual(['match', 'class']);
+    expect(terms('tried retries')).toEqual(['try', 'retry']);
+    expect(terms('news status')).toEqual(['news', 'status']);
+  });
+
   it('splits languages that do not use spaces', () => {
     expect(terms('ウェブフックの署名を検証する', 'ja').length).toBeGreaterThan(2);
   });
