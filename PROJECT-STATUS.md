@@ -270,6 +270,23 @@ Built from the owner's brand kit; it replaces the Marginalia look of milestone 1
   customer site has been tried.
 * **Waiting for the owner:** five teams willing to move a site over.
 
+## Security and correctness (2026-12-07)
+
+Found by a read-only audit of the server modules and fixed the same day:
+
+* **Request bodies on public paths are capped** (64 KB for a question, 256 KB for a form or a
+  sign-in request); an oversized one gets a 413 problem, not memory pressure.
+* **The feedback forms' `next` can no longer leave the site**, and the public board JSON no
+  longer carries internal author keys or counts of requests waiting for approval.
+* **Agent checkouts** are serialised per project and swapped in atomically (a reader never
+  sees a half-filled folder); accepting a change refreshes the checkout and refuses one
+  whose file changed since it was proposed; a checkout is deleted when the repository is
+  disconnected or the project deleted.
+* **Glob matching** (`packages/authoring`) and the **critic conversion** of the MkDocs
+  importer are linear-time; both had patterns that grew exponentially.
+* **Agent tokens** are now accepted as reader credentials (read scope, own project only),
+  and their last use is recorded; before this nothing on the server accepted one.
+
 ## Differences from the architecture
 
 | Topic | Architecture said | Built | Why |
