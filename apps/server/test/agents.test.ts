@@ -307,6 +307,48 @@ describe('proposals', () => {
     expect(actions(await audit())).toContain('change.proposed');
   });
 
+  it('notes a possible secret instead of refusing the proposal', async () => {
+    const key = 'AKIAIOSFODNN7EXAMPLE';
+    const change = await server.services.agents.changes.propose(
+      project.id,
+      changeSet({
+        title: 'Document the key format',
+        operations: [
+          {
+            kind: 'create',
+            path: 'docs/guide/keys.md',
+            content: `# Keys\n\nAn access key looks like ${key}.\n`,
+          },
+        ],
+        notes: [],
+      }),
+      'agent:test',
+    );
+    // Still proposed: a person decides, and the note is there for them.
+    expect(change.status).toBe('proposed');
+    const notes = change.notes.join('\n');
+    expect(notes).toContain('Possible secret (aws access key)');
+    expect(notes).toContain('[redacted]');
+    expect(notes).not.toContain(key);
+
+    const entry = (await audit()).find(
+      (item) => item.action === 'change.proposed' && item.subject === change.id,
+    );
+    expect(JSON.stringify(entry?.detail)).toContain('aws access key');
+    expect(JSON.stringify(entry?.detail)).not.toContain(key);
+  });
+
+  it('refuses a proposal that names a path outside the documentation folder', async () => {
+    const attempt = server.services.agents.changes.propose(
+      project.id,
+      changeSet({
+        operations: [{ kind: 'create', path: '../outside.md', content: '# No\n' }],
+      }),
+      'agent:test',
+    );
+    await expect(attempt).rejects.toThrow(/outside the documentation folder/);
+  });
+
   it('refuses a change that no longer applies, and says why', async () => {
     const change = await server.services.agents.changes.propose(
       project.id,

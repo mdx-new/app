@@ -18,6 +18,7 @@ import {
   type ChangeStatus,
   checkChanges,
   previewChanges,
+  scanSecrets,
   type Workspace,
 } from '@mdxnew/authoring';
 import type { Db } from '../../platform/db/index.ts';
@@ -90,6 +91,33 @@ async function withBase(space: Workspace, operations: ChangeOperation[]): Promis
     recorded.push(before === null ? operation : { ...operation, before });
   }
   return recorded;
+}
+
+/** A secret found in the text a change would add, with the file it is in. */
+interface AddedSecret {
+  path: string;
+  kind: string;
+  line: number;
+  excerpt: string;
+}
+
+/**
+ * Scans the text a change would add: a created file's content, or the new text of an
+ * update. A move or a delete adds nothing, so neither is scanned.
+ *
+ * This warns rather than refuses. An agent may have a real reason to write an example key
+ * in a page about configuration, and a person is the one who decides; a proposal that is
+ * silently dropped teaches nobody anything.
+ */
+function secretsIn(set: ChangeSet): AddedSecret[] {
+  const found: AddedSecret[] = [];
+  for (const operation of set.operations) {
+    if (operation.kind !== 'create' && operation.kind !== 'update') continue;
+    for (const finding of scanSecrets(operation.content)) {
+      found.push({ path: operation.path, ...finding });
+    }
+  }
+  return found;
 }
 
 export function createAgentChanges(deps: ChangeDependencies) {
@@ -175,9 +203,19 @@ export function createAgentChanges(deps: ChangeDependencies) {
     /** Stores a proposal. Nothing is written to the folder. */
     async propose(projectId: string, set: ChangeSet, actor: string): Promise<AgentChange> {
       const space = await workspace(projectId);
-      // Checked now so an agent learns immediately that its change cannot work.
+      // Checked now so an agent learns immediately that its change cannot work. Every path
+      // goes through the workspace, which refuses anything outside the content folder.
       await checkChanges(space, set);
       const operations = await withBase(space, set.operations);
+      // A possible secret is a note for the reviewer, not a refusal: the excerpt is already
+      // redacted, so the value never reaches the database or the audit log.
+      const secrets = secretsIn(set);
+      const notes = [
+        ...set.notes,
+        ...secrets.map(
+          (found) => `Possible secret (${found.kind}) in ${found.path}, line ${found.line}: ${found.excerpt}`,
+        ),
+      ];
       const id = newId();
       const now = Date.now();
       await db
@@ -188,7 +226,7 @@ export function createAgentChanges(deps: ChangeDependencies) {
           title: set.title,
           summary: set.summary,
           operations: JSON.stringify(operations),
-          notes: JSON.stringify(set.notes),
+          notes: JSON.stringify(notes),
           status: 'proposed',
           actor,
           created_at: now,
@@ -203,7 +241,11 @@ export function createAgentChanges(deps: ChangeDependencies) {
         actor,
         action: 'change.proposed',
         subject: id,
-        detail: { title: set.title, files: set.operations.length },
+        detail: {
+          title: set.title,
+          files: set.operations.length,
+          ...(secrets.length > 0 ? { secrets } : {}),
+        },
       });
       return present(projectId, await row(projectId, id));
     },

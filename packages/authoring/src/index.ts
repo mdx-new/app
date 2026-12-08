@@ -75,6 +75,7 @@ export {
   type PullRequestPort,
   planPullRequest,
 } from './pull-request.ts';
+export { type SecretFinding, scanSecrets } from './secrets.ts';
 export {
   type ChangeStatus,
   type ChangeStore,
