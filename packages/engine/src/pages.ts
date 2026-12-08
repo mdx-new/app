@@ -34,8 +34,10 @@ export type PageRenderer = (page: PageEntry) => Promise<{ rendered: RenderedPage
 
 const stampOf = (file: string) => {
   if (!existsSync(file)) return '';
-  const { size, mtimeMs } = statSync(file);
-  return `${size}:${mtimeMs}`;
+  // The change time is in it as well: a tool that restores a file's date (cp -p, a build
+  // cache) still leaves a new one behind on every write, so a replaced file is noticed.
+  const { size, mtimeMs, ctimeMs } = statSync(file);
+  return `${size}:${mtimeMs}:${ctimeMs}`;
 };
 
 export interface PageRendererOptions {
