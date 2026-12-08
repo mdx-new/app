@@ -1,0 +1,196 @@
+/**
+ * Block-level edits for the visual editor, and the metadata read from a page's
+ * front matter.
+ *
+ * An edit is a region of the document and what replaces it, not a whole new
+ * document. The caller can therefore write it through the browser's own
+ * editing command on the source textarea, which keeps undo, and a test can
+ * check that no byte outside the region changed.
+ */
+import { splitBlocks } from './markdown-blocks.ts';
+
+export interface Edit {
+  /** Offset of the first byte replaced. */
+  from: number;
+  /** Offset just past the last byte replaced. */
+  to: number;
+  /** What takes its place. */
+  text: string;
+  /** Offset of the block the action moved or made, for putting the caret back. */
+  focus?: number;
+  /** The selection to leave in the block at `focus`, when a placeholder is chosen. */
+  select?: [number, number];
+}
+
+/** The document with one region rewritten. */
+export function applyEdit(markdown: string, edit: Edit): string {
+  return markdown.slice(0, edit.from) + edit.text + markdown.slice(edit.to);
+}
+
+/**
+ * Moves a block past the next block in a direction, stepping over blank runs.
+ * The two blocks trade places and everything between them stays as it was.
+ * Returns null at the ends of the page, or when the neighbour is front matter.
+ */
+export function moveBlock(markdown: string, index: number, step: -1 | 1): Edit | null {
+  const blocks = splitBlocks(markdown);
+  const block = blocks[index];
+  if (!block || block.kind === 'frontmatter' || block.kind === 'blank') return null;
+  let at = index + step;
+  while (at >= 0 && at < blocks.length && blocks[at]!.kind === 'blank') at += step;
+  const other = blocks[at];
+  if (!other || other.kind === 'frontmatter') return null;
+
+  const [first, second] = step < 0 ? [other, block] : [block, other];
+  const middle = markdown.slice(first.end, second.start);
+  const text = second.text + middle + first.text;
+  // Where the moved block now begins: at the top of the region going up, after
+  // the neighbour (and the gap) going down.
+  const focus = step < 0 ? first.start : first.start + second.text.length + middle.length;
+  return { from: first.start, to: second.end, text, focus };
+}
+
+/**
+ * Removes a block, and the blank run beside it, so no double gap is left.
+ * The caret lands on the nearest block that is still shown.
+ */
+export function deleteBlock(markdown: string, index: number): Edit | null {
+  const blocks = splitBlocks(markdown);
+  const block = blocks[index];
+  if (!block || block.kind === 'frontmatter') return null;
+
+  let from = block.start;
+  let to = block.end;
+  if (block.kind !== 'blank') {
+    const next = blocks[index + 1];
+    const before = blocks[index - 1];
+    if (next?.kind === 'blank') to = next.end;
+    else if (before?.kind === 'blank') from = before.start;
+  }
+
+  const removed = to - from;
+  const later = blocks.find((item) => item.start >= to && item.kind !== 'blank');
+  const earlier = [...blocks].reverse().find((item) => item.end <= from && item.kind !== 'blank');
+  const focus = later ? later.start - removed : earlier ? earlier.end : 0;
+  return { from, to, text: '', focus };
+}
+
+/** The words in a paragraph the editor adds, chosen so typing replaces them. */
+export const NEW_PARAGRAPH = 'New paragraph';
+
+/** Adds a paragraph after a block, with blank lines on both sides. */
+export function insertParagraphAfter(markdown: string, index: number): Edit | null {
+  const blocks = splitBlocks(markdown);
+  const block = blocks[index];
+  if (!block || block.kind === 'frontmatter') return null;
+
+  const next = blocks[index + 1];
+  let at: number;
+  let before: string;
+  if (next?.kind === 'blank') {
+    // The gap is already there: the paragraph goes after all of it.
+    at = next.end;
+    before = '';
+  } else {
+    at = block.end;
+    before = block.text.endsWith('\n') ? '\n' : '\n\n';
+  }
+  // A blank line after too, unless the paragraph is the last thing on the page.
+  const after = markdown.slice(at).trim() === '' ? '' : '\n';
+  const text = `${before}${NEW_PARAGRAPH}\n${after}`;
+  const start = at + before.length;
+  return {
+    from: at,
+    to: at,
+    text,
+    focus: start,
+    select: [start, start + NEW_PARAGRAPH.length],
+  };
+}
+
+export interface FrontMatterFields {
+  title: string;
+  description: string;
+  tags: string;
+}
+
+/** A scalar as YAML would read it: bare, or quoted. */
+function unquote(value: string): string {
+  const text = value.trim();
+  if (text.length >= 2 && text.startsWith('"') && text.endsWith('"')) {
+    try {
+      return JSON.parse(text) as string;
+    } catch {
+      return text.slice(1, -1);
+    }
+  }
+  if (text.length >= 2 && text.startsWith("'") && text.endsWith("'")) {
+    return text.slice(1, -1).replace(/''/g, "'");
+  }
+  return text;
+}
+
+function asList(value: string): string[] {
+  return value
+    .split(',')
+    .map((item) => unquote(item))
+    .filter(Boolean);
+}
+
+/**
+ * Reads the title, description and tags from the front matter, for the
+ * metadata fields. Understands plain scalars, quoted strings, folded text
+ * (`|` or `>`), inline lists and block lists; anything else is ignored.
+ */
+export function readFrontMatter(markdown: string): FrontMatterFields {
+  const fields: FrontMatterFields = { title: '', description: '', tags: '' };
+  const first = splitBlocks(markdown)[0];
+  if (first?.kind !== 'frontmatter') return fields;
+
+  const lines = first.text
+    .replace(/\r?\n$/, '')
+    .split(/\r?\n/)
+    .slice(1, -1);
+  const listed: Record<string, string[]> = {};
+  const folded: Record<string, string[]> = {};
+  let open: string | null = null;
+
+  for (const line of lines) {
+    const item = /^\s*-\s+(.*)$/.exec(line);
+    if (item && open && !folded[open]) {
+      const items = listed[open] ?? [];
+      items.push(unquote(item[1]!));
+      listed[open] = items;
+      continue;
+    }
+    if (open && folded[open] && /^\s+\S/.test(line)) {
+      folded[open]!.push(line.trim());
+      continue;
+    }
+    const pair = /^([A-Za-z0-9_-]+)[ \t]*:[ \t]*(.*)$/.exec(line);
+    if (!pair) {
+      open = null;
+      continue;
+    }
+    const key = pair[1]!;
+    const value = pair[2]!.trim();
+    if (value === '|' || value === '>') {
+      folded[key] = [];
+      open = key;
+      continue;
+    }
+    open = value === '' ? key : null;
+    if (key === 'title') fields.title = unquote(value);
+    else if (key === 'description') fields.description = unquote(value);
+    else if (key === 'tags') {
+      if (value.startsWith('[') && value.endsWith(']')) fields.tags = asList(value.slice(1, -1)).join(', ');
+      else if (value !== '') fields.tags = asList(unquote(value)).join(', ');
+      else listed.tags = [];
+    }
+  }
+
+  if (folded.title?.length) fields.title = folded.title.join(' ');
+  if (folded.description?.length) fields.description = folded.description.join(' ');
+  if (listed.tags?.length) fields.tags = listed.tags.join(', ');
+  return fields;
+}

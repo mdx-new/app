@@ -511,6 +511,16 @@ function mergeFields(inner: Line[], fields: [string, string][], eol: string): st
     } else {
       const old = stripEol(out[at]!.text).eol;
       out[at] = { body, text: body + (old || eol) };
+      // A block list or folded value continues on the lines below, and those
+      // belong to the key: they go with it rather than being left orphaned.
+      let end = at + 1;
+      while (
+        end < out.length &&
+        (/^[ \t]+\S/.test(out[end]!.body) || /^[ \t]*-[ \t]+/.test(out[end]!.body))
+      ) {
+        end += 1;
+      }
+      out.splice(at + 1, end - at - 1);
     }
   }
   return out.map((line) => line.text);

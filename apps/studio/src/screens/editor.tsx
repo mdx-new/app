@@ -13,8 +13,10 @@ import { Button } from '../ui/button.tsx';
 import { Dialog } from '../ui/dialog.tsx';
 import { TextField } from '../ui/field.tsx';
 import { MarkdownToolbar } from '../ui/markdown.tsx';
+import type { Block } from '../ui/markdown-blocks.ts';
 import { Page } from '../ui/page.tsx';
 import { Callout, Empty, Loaded } from '../ui/states.tsx';
+import { VisualEditor } from '../ui/visual-editor.tsx';
 import { NeedsRole, useProject } from './project.tsx';
 
 export function EditorScreen() {
@@ -124,9 +126,30 @@ function Editor({ source }: { source: PageSource }) {
   const { project } = useProject();
   const draft = useDraft(draftKey(project.id, source), source.content);
   const dirty = draft.text !== source.content;
-  const [pane, setPane] = useState<'write' | 'preview'>('write');
+  const [pane, setPane] = useState<'write' | 'visual' | 'preview'>('write');
   const [proposing, setProposing] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
+  /** The block the Write pane should select, once it has been shown. */
+  const [jumpTo, setJumpTo] = useState<[number, number] | null>(null);
+
+  // A locked block in the Visual pane asks for the Write pane: show it, then select the block.
+  useEffect(() => {
+    if (!jumpTo) return;
+    const [start, end] = jumpTo;
+    setJumpTo(null);
+    const node = area.current;
+    if (!node) return;
+    node.focus();
+    node.setSelectionRange(start, end);
+    const line = draft.text.slice(0, start).split('\n').length;
+    const height = Number.parseFloat(getComputedStyle(node).lineHeight);
+    node.scrollTop = Math.max(0, (line - 4) * height);
+  }, [jumpTo, draft.text]);
+
+  const editAsText = (block: Block) => {
+    setPane('write');
+    setJumpTo([block.start, block.end]);
+  };
 
   const settled = useSettled(draft.text, 400);
   const preview = useQuery({
@@ -169,10 +192,10 @@ function Editor({ source }: { source: PageSource }) {
         <span className="ds-spacer" />
         <fieldset className="ds-segmented st-editor-switch">
           <legend className="ds-sr-only">Show</legend>
-          {(['write', 'preview'] as const).map((name) => (
+          {(['write', 'visual', 'preview'] as const).map((name) => (
             <label key={name}>
               <input type="radio" name="pane" checked={pane === name} onChange={() => setPane(name)} />
-              <span>{name === 'write' ? 'Write' : 'Preview'}</span>
+              <span>{name === 'write' ? 'Write' : name === 'visual' ? 'Visual' : 'Preview'}</span>
             </label>
           ))}
         </fieldset>
@@ -208,6 +231,9 @@ function Editor({ source }: { source: PageSource }) {
             onChange={(event) => draft.setText(event.target.value)}
           />
           <Checks problems={problems} area={area} />
+        </section>
+        <section className="st-editor-visual" aria-label="Visual">
+          <VisualEditor text={draft.text} onChange={draft.setText} onEditAsText={editAsText} source={area} />
         </section>
         <section className="st-editor-preview" aria-label="Preview">
           {preview.error ? (

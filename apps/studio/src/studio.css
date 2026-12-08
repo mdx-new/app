@@ -102,8 +102,9 @@ code, pre, kbd { font-family: var(--font-mono); }
 .st-editor-path { font-family: var(--font-mono); font-size: var(--fs-sm); font-weight: var(--fw-bold); overflow-wrap: anywhere; }
 .st-editor-switch { display: none; border: 0; margin: 0; }
 .st-editor-notice { padding: var(--sp-3) var(--sp-4) 0; }
-.st-editor-panes { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+.st-editor-panes { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); }
 .st-editor-write { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-right: 1px solid var(--border-strong); }
+.st-editor-visual { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-right: 1px solid var(--border-strong); }
 .st-editor-tools { display: flex; flex-wrap: wrap; gap: var(--sp-1); padding: var(--sp-1) var(--sp-3); border-bottom: 1px solid var(--border); }
 /* The formatting toolbar: related buttons sit together, groups are parted by a hairline. */
 .st-md-tools { align-items: center; gap: var(--sp-2); }
@@ -120,11 +121,30 @@ code, pre, kbd { font-family: var(--font-mono); }
 .st-editor-preview iframe { display: block; width: 100%; height: 100%; border: 0; }
 .st-editor-drawing { padding: var(--sp-4); }
 .st-why { height: auto; padding-block: var(--sp-2); resize: vertical; }
+
+/* The Visual pane: each block as a unit, with its own small tools. */
+.st-visual { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.st-visual-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: var(--sp-3) var(--sp-4); display: grid; gap: var(--sp-3); align-content: start; }
+.st-visual-meta { display: grid; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); }
+.st-visual-heading { font-size: var(--fs-xs); font-weight: var(--fw-semibold); letter-spacing: var(--tracking-ui); text-transform: uppercase; color: var(--text-3); }
+.st-visual-block { display: grid; gap: var(--sp-1); }
+.st-visual-top { display: flex; align-items: center; gap: var(--sp-2); min-height: 24px; }
+.st-visual-label { font-size: var(--fs-xs); font-weight: var(--fw-medium); color: var(--text-3); }
+.st-visual-actions { display: flex; gap: 2px; margin-left: auto; }
+.st-visual-area { width: 100%; min-height: 2.25rem; resize: none; overflow: hidden; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); color: var(--text); font-family: var(--font-mono); font-size: var(--fs-sm); line-height: 1.6; tab-size: 2; caret-color: var(--highlight); }
+.st-visual-area:focus-visible { outline: 2px solid var(--highlight); outline-offset: -2px; border-radius: var(--r-md); }
+.st-visual-locked { display: grid; gap: var(--sp-1); }
+.st-visual-source { margin: 0; padding: var(--sp-2) var(--sp-3); border: 1px dashed var(--border-strong); border-radius: var(--r-md); background: var(--code-bg); color: var(--text-2); font-size: var(--fs-sm); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.st-visual-link { justify-self: start; padding: 0; border: 0; background: none; color: var(--accent); font-size: var(--fs-xs); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.st-visual-link:hover { color: var(--accent-hover); }
+
 @media (max-width: 1023px) {
   .st-editor-switch { display: inline-grid; }
   .st-editor-panes { grid-template-columns: minmax(0, 1fr); }
-  .st-editor-write { border-right: 0; }
-  .st-editor[data-pane="write"] .st-editor-preview, .st-editor[data-pane="preview"] .st-editor-write { display: none; }
+  .st-editor-write, .st-editor-visual { border-right: 0; }
+  .st-editor[data-pane="write"] .st-editor-visual, .st-editor[data-pane="write"] .st-editor-preview,
+  .st-editor[data-pane="visual"] .st-editor-write, .st-editor[data-pane="visual"] .st-editor-preview,
+  .st-editor[data-pane="preview"] .st-editor-write, .st-editor[data-pane="preview"] .st-editor-visual { display: none; }
 }
 @media (max-width: 719px) {
   /* Below 16px, iPhones zoom the whole screen when the field is focused. */
