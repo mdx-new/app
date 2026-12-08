@@ -31,6 +31,8 @@ ordinary files in your own repository, so you can edit them with any tool and le
   holds, how to host the build anywhere, and how to leave with everything intact.
 - [Versions and stability](./versions.md): what the version numbers mean today and what to
   check before you upgrade.
+- [Write a plugin](./plugins.md): change pages, add pages or write extra files during the
+  build, from a small module in your project.
 
 This documentation is still being written. The command-line tool explains itself with
 `docs --help`.
