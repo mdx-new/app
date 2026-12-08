@@ -153,6 +153,12 @@ Two separate things decide what an agent may do.
 A token is shown once and only its hash is stored. Revoking it takes effect on the next call,
 because the check happens on every call rather than once at the start.
 
+A token is also accepted by the agent API, as far as its scope reaches: `read` lists the
+changes and the audit log, `write` runs the built-in agent, `apply` accepts or rejects a
+change, and `pull_request` opens a pull request for one. A token belongs to one project and
+can never create or revoke tokens, whatever its scope. When it acts, the audit log names it
+(`agent:<token id>`) rather than a person.
+
 **A person's role**, for the dashboard and the API:
 
 | Action | Needs |

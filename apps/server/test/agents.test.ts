@@ -23,7 +23,7 @@ import type { AgentChange, AgentRunEvent, AgentToken, AuditEntry, Project } from
 import type { PullRequestFile, PullRequestPort } from '@mdxnew/authoring';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { allows, createAgents } from '../src/modules/agents/index.ts';
-import { ADMIN } from './helpers/client.ts';
+import { ADMIN, createClient } from './helpers/client.ts';
 import { type Owner, setUpOwner, type TestServer, testServer } from './helpers/server.ts';
 
 let folder: string;
@@ -275,6 +275,57 @@ describe('tokens', () => {
     expect(revoked.body.revoked).toBe(true);
     expect(await server.services.agents.tokens.verify(header)).toBeNull();
     expect(actions(await audit())).toEqual(expect.arrayContaining(['token.created', 'token.revoked']));
+  });
+
+  it('lets a token do exactly what its scopes allow on the agent API', async () => {
+    const make = async (name: string, scopes: string[]) =>
+      (
+        await owner.client.json<{ token: string }>(api('/agent-tokens'), {
+          method: 'POST',
+          json: { name, scopes },
+        })
+      ).body.token;
+    const reader = await make('Reader', ['read']);
+    const decider = await make('Decider', ['apply']);
+    const client = createClient(server.app);
+    const as = (token: string) => ({ authorization: `Bearer ${token}` });
+
+    expect((await client.json(api('/changes'), { headers: as(reader) })).status).toBe(200);
+    expect((await client.json(api('/audit'), { headers: as(reader) })).status).toBe(200);
+    // A token never administers tokens, whatever its scope.
+    expect((await client.json(api('/agent-tokens'), { headers: as(decider) })).status).toBe(401);
+
+    const change = await server.services.agents.changes.propose(
+      project.id,
+      changeSet({
+        title: 'Document the scopes',
+        operations: [{ kind: 'create', path: 'docs/guide/scopes.md', content: '# Scopes\n' }],
+      }),
+      'agent:test',
+    );
+    const refused = await client.json(api(`/changes/${change.id}/apply`), {
+      method: 'POST',
+      headers: as(reader),
+      json: {},
+    });
+    expect(refused.status).toBe(403);
+    const allowed = await client.json(api(`/changes/${change.id}/apply`), {
+      method: 'POST',
+      headers: as(decider),
+      json: {},
+    });
+    // The scope was accepted; without a GitHub App it is the pull request that fails.
+    expect(allowed.status).not.toBe(403);
+
+    // A token speaks only for its own project: another one is answered as not existing.
+    const other = await owner.client.json<Project>(`${ADMIN}/api/v1/organizations/${owner.orgId}/projects`, {
+      method: 'POST',
+      json: { name: 'Other' },
+    });
+    const away = await client.json(`${ADMIN}/api/v1/projects/${other.body.id}/changes`, {
+      headers: as(reader),
+    });
+    expect(away.status).toBe(404);
   });
 
   it('treats apply as permission to write, and write as permission to read', () => {

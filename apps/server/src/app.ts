@@ -94,6 +94,11 @@ export async function createApp(platform: Platform) {
     acceptInvitations: (user) => services.organizations.acceptInvitations(user),
     project: (id) => services.projects.get(id),
     token: (header) => services.tokens.verify(header),
+    agentToken: async (header) => {
+      const agent = await services.agents.tokens.verify(header);
+      if (agent) await services.agents.tokens.touch(agent.tokenId);
+      return agent;
+    },
   });
   accountRoutes(api, services);
   projectRoutes(api, services);

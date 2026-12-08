@@ -17,8 +17,13 @@ const scope = z.enum(['read', 'write', 'apply', 'pull_request']);
 export function agentRoutes(api: Api, services: Services): void {
   const { agents } = services;
   const viewer = { kind: 'project', role: 'viewer' } as const;
-  const reviewer = { kind: 'project', role: 'reviewer' } as const;
   const admin = { kind: 'project', role: 'admin' } as const;
+  // These also take an agent token whose scope fits: a person needs the role, a token
+  // needs the scope, and a token can never administer other tokens.
+  const agentReader = { kind: 'project-agent', role: 'viewer', scope: 'read' } as const;
+  const agentWriter = { kind: 'project-agent', role: 'reviewer', scope: 'write' } as const;
+  const agentDecider = { kind: 'project-agent', role: 'reviewer', scope: 'apply' } as const;
+  const agentPuller = { kind: 'project-agent', role: 'reviewer', scope: 'pull_request' } as const;
 
   api.route(
     {
@@ -86,7 +91,7 @@ export function agentRoutes(api: Api, services: Services): void {
       method: 'get',
       path: '/projects/:projectId/changes',
       summary: 'Changes agents proposed, newest first',
-      policy: viewer,
+      policy: agentReader,
       query: z.object({ status: z.enum(['proposed', 'applied', 'rejected']).optional() }),
     },
     async ({ project, query }) => ({
@@ -99,7 +104,7 @@ export function agentRoutes(api: Api, services: Services): void {
       method: 'get',
       path: '/projects/:projectId/changes/:changeId',
       summary: 'One proposed change, with its diff',
-      policy: viewer,
+      policy: agentReader,
     },
     async ({ project, param }) => agents.changes.get(project.id, param('changeId')),
   );
@@ -109,9 +114,9 @@ export function agentRoutes(api: Api, services: Services): void {
       method: 'post',
       path: '/projects/:projectId/changes/:changeId/apply',
       summary: 'Accept a proposed change: commit it to a docs branch and open a pull request',
-      policy: reviewer,
+      policy: agentDecider,
     },
-    async ({ project, param, user }) => agents.accept(project.id, param('changeId'), `user:${user.id}`),
+    async ({ project, param, actor }) => agents.accept(project.id, param('changeId'), actor),
   );
 
   api.route(
@@ -119,10 +124,9 @@ export function agentRoutes(api: Api, services: Services): void {
       method: 'post',
       path: '/projects/:projectId/changes/:changeId/reject',
       summary: 'Throw a proposed change away',
-      policy: reviewer,
+      policy: agentDecider,
     },
-    async ({ project, param, user }) =>
-      agents.changes.reject(project.id, param('changeId'), `user:${user.id}`),
+    async ({ project, param, actor }) => agents.changes.reject(project.id, param('changeId'), actor),
   );
 
   api.route(
@@ -130,10 +134,10 @@ export function agentRoutes(api: Api, services: Services): void {
       method: 'post',
       path: '/projects/:projectId/changes/:changeId/pull-request',
       summary: 'Open a pull request for a proposed change without accepting it',
-      policy: reviewer,
+      policy: agentPuller,
     },
-    async ({ project, param, user }) => {
-      const opened = await agents.openPullRequest(project.id, param('changeId'), `user:${user.id}`);
+    async ({ project, param, actor }) => {
+      const opened = await agents.openPullRequest(project.id, param('changeId'), actor);
       return opened;
     },
   );
@@ -143,7 +147,7 @@ export function agentRoutes(api: Api, services: Services): void {
       method: 'get',
       path: '/projects/:projectId/audit',
       summary: 'What agents did, newest first',
-      policy: viewer,
+      policy: agentReader,
       query: z.object({ limit: z.coerce.number().int().min(1).max(200).optional() }),
     },
     async ({ project, query }) => ({
@@ -156,18 +160,18 @@ export function agentRoutes(api: Api, services: Services): void {
       method: 'post',
       path: '/projects/:projectId/agent',
       summary: 'Ask the built-in documentation agent to do something',
-      policy: reviewer,
+      policy: agentWriter,
       body: z.object({
         task: z.string().trim().min(1).max(4_000),
         /** Answer with one JSON object instead of a stream of events. */
         stream: z.boolean().optional(),
       }),
     },
-    async ({ project, body, user, c }) => {
+    async ({ project, body, actor, c }) => {
       const events = agents.run({
         projectId: project.id,
         task: body.task,
-        actor: `user:${user.id}`,
+        actor,
         scopes: ['read', 'write'],
         signal: c.req.raw.signal,
       });

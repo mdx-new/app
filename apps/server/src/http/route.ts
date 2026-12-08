@@ -4,8 +4,10 @@
  * definitions produce the OpenAPI document, so the documentation cannot drift.
  */
 import { type Role, roleAtLeast } from '@mdxnew/access-policy';
+import type { AgentTokenScope } from '@mdxnew/api-contract';
 import type { Context, Hono } from 'hono';
 import { z } from 'zod';
+import { type AgentPrincipal, allows } from '../modules/agents/index.ts';
 import type { TokenPrincipal, User } from '../modules/identity/index.ts';
 import type { Project } from '../modules/projects/index.ts';
 import { forbidden, invalid, notFound, Problem, unauthorized } from '../platform/http/errors.ts';
@@ -19,6 +21,11 @@ export type Policy =
   | { kind: 'org'; role: Role }
   /** A member of the organization that owns the project in the path. */
   | { kind: 'project'; role: Role }
+  /**
+   * The same, or an agent token of that project with the given scope. For routes an
+   * automation may use: a person still needs the role, a token needs the scope.
+   */
+  | { kind: 'project-agent'; role: Role; scope: AgentTokenScope }
   /** Uploading a build: a deploy token of this project, or a member who is at least a reviewer. */
   | { kind: 'deploy' };
 
@@ -29,6 +36,8 @@ export interface Guard {
   acceptInvitations(user: User): Promise<number>;
   project(projectId: string): Promise<Project | null>;
   token(header: string | undefined): Promise<TokenPrincipal | null>;
+  /** An agent token from the Authorization header, if it is one. */
+  agentToken(header: string | undefined): Promise<AgentPrincipal | null>;
 }
 
 type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';
@@ -50,7 +59,9 @@ type PolicyContext<P extends Policy> = P extends { kind: 'public' }
       ? { user: User; role: Role; orgId: string }
       : P extends { kind: 'project' }
         ? { user: User; role: Role; project: Project }
-        : { actor: string; project: Project };
+        : P extends { kind: 'project-agent' }
+          ? { user: User | null; role: Role | null; project: Project; actor: string }
+          : { actor: string; project: Project };
 
 export type Input<P extends Policy, B extends z.ZodType, Q extends z.ZodType> = PolicyContext<P> & {
   c: Context;
@@ -66,6 +77,7 @@ export function createApi(app: Hono, guard: Guard) {
 
   async function authorize(c: Context, policy: Policy): Promise<Record<string, unknown>> {
     if (policy.kind === 'deploy') return authorizeDeploy(c);
+    if (policy.kind === 'project-agent') return authorizeProjectAgent(c, policy);
     const user = await guard.userFor(c.req.raw.headers);
     if (policy.kind === 'public') return { user };
     if (!user) throw unauthorized();
@@ -84,6 +96,35 @@ export function createApi(app: Hono, guard: Guard) {
     if (!role) throw notFound(project ? 'That project' : 'That organization');
     if (!roleAtLeast(role, policy.role)) throw forbidden(`This needs the ${policy.role} role or higher.`);
     return { user, role, orgId, project };
+  }
+
+  /**
+   * A person with the role, or an agent token of this project with the scope. A token
+   * speaks only for its own project, and never for one it was not made for - which is
+   * answered as "no such project", like every other refusal.
+   */
+  async function authorizeProjectAgent(
+    c: Context,
+    policy: { role: Role; scope: AgentTokenScope },
+  ): Promise<Record<string, unknown>> {
+    const project = await projectFrom(c);
+    const user = await guard.userFor(c.req.raw.headers);
+    if (user) {
+      let role = await guard.orgRole(project.orgId, user.id);
+      if (!role) {
+        await guard.acceptInvitations(user);
+        role = await guard.orgRole(project.orgId, user.id);
+      }
+      if (!role) throw notFound('That project');
+      if (!roleAtLeast(role, policy.role)) throw forbidden(`This needs the ${policy.role} role or higher.`);
+      return { user, role, project, actor: `user:${user.id}` };
+    }
+    const agent = await guard.agentToken(c.req.header('authorization'));
+    if (!agent) throw unauthorized();
+    if (agent.projectId !== project.id) throw notFound('That project');
+    if (!allows(agent.scopes, policy.scope))
+      throw forbidden(`This token may not ${policy.scope.replaceAll('_', ' ')} here.`);
+    return { user: null, role: null, project, actor: `agent:${agent.tokenId}` };
   }
 
   async function projectFrom(c: Context): Promise<Project> {
