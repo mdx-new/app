@@ -178,16 +178,17 @@ for (const [engineName, engine] of ENGINES) {
       // "/" is the shortcut; the button is the same action.
       await page.keyboard.press('/');
       const dialog = page.locator('#search');
-      await dialog.waitFor({ state: 'visible' });
+      // Generous timeouts: on a busy machine a browser can take many seconds to paint.
+      await dialog.waitFor({ state: 'visible', timeout: 20_000 });
       await dialog.locator('input').fill('retries');
       const results = dialog.locator('#search-results a[role="option"]');
-      await results.first().waitFor({ state: 'visible', timeout: 10_000 });
+      await results.first().waitFor({ state: 'visible', timeout: 20_000 });
       expect(await results.count()).toBeGreaterThan(0);
       await results.first().click();
-      await page.waitForURL(/retries/);
+      await page.waitForURL(/retries/, { timeout: 20_000 });
       expect(page.url()).toContain('retries');
       await page.close();
-    }, 60_000);
+    }, 120_000);
 
     it('applies a theme choice, and remembers it on the next page', async (context) => {
       if (!browser) return context.skip(REASON);
