@@ -374,6 +374,17 @@ describe('checks on a real folder', () => {
     expect(matchesGlob('src/**/*.ts', 'src/deep/a.ts')).toBe(true);
     expect(matchesGlob('src/**/a.ts', 'src/a.ts')).toBe(true);
     expect(matchesGlob('src/a?.ts', 'src/ab.ts')).toBe(true);
+    expect(matchesGlob('src/**', 'src/deep/a.ts')).toBe(true);
+    expect(matchesGlob('src/*', 'src/deep/a.ts')).toBe(false);
+  });
+
+  it('matches a pattern with many folder wildcards quickly', () => {
+    const pattern = `${'**/'.repeat(10)}x`;
+    const started = performance.now();
+    // Ten `**/` used to backtrack for seconds against a short path.
+    expect(matchesGlob(pattern, `${'a/'.repeat(15)}a`)).toBe(false);
+    expect(matchesGlob(pattern, `${'a/'.repeat(5)}x`)).toBe(true);
+    expect(performance.now() - started).toBeLessThan(2000);
   });
 });
 

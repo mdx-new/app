@@ -21,33 +21,78 @@ export interface StalePage {
   changed: string[];
 }
 
-/** Turns a glob into a regular expression. `**` crosses folders, `*` and `?` do not. */
-export function globToRegExp(pattern: string): RegExp {
-  let out = '';
-  for (let index = 0; index < pattern.length; index++) {
-    const char = pattern[index]!;
-    if (char === '*') {
-      if (pattern[index + 1] === '*') {
-        // `**/` also matches no folder at all, so `src/**/a.ts` matches `src/a.ts`.
-        if (pattern[index + 2] === '/') {
-          out += '(?:.*/)?';
-          index += 2;
-        } else {
-          out += '.*';
-          index += 1;
-        }
-      } else {
-        out += '[^/]*';
-      }
-    } else if (char === '?') {
-      out += '[^/]';
-    } else if ('\\^$.|+()[]{}'.includes(char)) {
-      out += `\\${char}`;
+/** Matches one path segment against one glob segment: `*` is any run, `?` is one character. */
+function segmentMatches(glob: string, segment: string): boolean {
+  let at = 0;
+  let text = 0;
+  // Where the last `*` was, and how much of the segment it has taken so far. When a
+  // later character fails, the match backs up to that star and gives it one more
+  // character, which is the usual wildcard walk and never branches exponentially.
+  let star = -1;
+  let mark = 0;
+  while (text < segment.length) {
+    if (at < glob.length && (glob[at] === '?' || glob[at] === segment[text])) {
+      at += 1;
+      text += 1;
+    } else if (at < glob.length && glob[at] === '*') {
+      star = at;
+      mark = text;
+      at += 1;
+    } else if (star !== -1) {
+      at = star + 1;
+      mark += 1;
+      text = mark;
     } else {
-      out += char;
+      return false;
     }
   }
-  return new RegExp(`^${out}$`);
+  while (at < glob.length && glob[at] === '*') at += 1;
+  return at === glob.length;
+}
+
+/**
+ * Matches a path against a glob, one segment at a time. `**` matches any number of
+ * segments, so the work grows with the pattern and the path, never exponentially.
+ */
+function segmentsMatch(glob: string[], path: string[]): boolean {
+  // `previous[at]` is true when the glob so far matches the first `at` path segments.
+  let previous = new Array<boolean>(path.length + 1).fill(false);
+  previous[0] = true;
+  for (const segment of glob) {
+    const current = new Array<boolean>(path.length + 1).fill(false);
+    if (segment === '**') {
+      // Any number of segments, including none: stay put, or take one more.
+      current[0] = previous[0]!;
+      for (let at = 1; at <= path.length; at++) current[at] = previous[at]! || current[at - 1]!;
+    } else {
+      for (let at = 1; at <= path.length; at++) {
+        current[at] = previous[at - 1]! && segmentMatches(segment, path[at - 1]!);
+      }
+    }
+    previous = current;
+  }
+  return previous[path.length] ?? false;
+}
+
+/** A glob turned into a matcher: call it with a path, or use `.test` as before. */
+export interface GlobMatcher {
+  (path: string): boolean;
+  test(path: string): boolean;
+}
+
+/**
+ * Turns a glob into a matcher. `**` crosses folders, `*` and `?` do not.
+ *
+ * The name is kept for callers. This used to return a RegExp, and each `**` folder
+ * wildcard became an optional any-prefix group; several of those nested into exponential
+ * backtracking, so a page could hang the worker for seconds just by listing such a pattern
+ * in its `sources`.
+ */
+export function globToRegExp(pattern: string): GlobMatcher {
+  const segments = pattern.split('/');
+  const matcher = ((path: string) => segmentsMatch(segments, path.split('/'))) as GlobMatcher;
+  matcher.test = matcher;
+  return matcher;
 }
 
 export function matchesGlob(pattern: string, file: string): boolean {
