@@ -57,18 +57,86 @@ const FRONT_MATTER = /^---[ \t]*$/;
 
 /** Lowercase HTML tags that open a block, as in CommonMark. */
 const BLOCK_HTML = new Set([
-  'address', 'article', 'aside', 'base', 'basefont', 'blockquote', 'body', 'caption', 'center',
-  'col', 'colgroup', 'dd', 'details', 'dialog', 'dir', 'div', 'dl', 'dt', 'fieldset', 'figcaption',
-  'figure', 'footer', 'form', 'frame', 'frameset', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'head',
-  'header', 'hr', 'html', 'iframe', 'legend', 'li', 'link', 'main', 'menu', 'menuitem', 'nav',
-  'noframes', 'ol', 'optgroup', 'option', 'p', 'param', 'search', 'section', 'summary', 'table',
-  'tbody', 'td', 'tfoot', 'th', 'thead', 'title', 'tr', 'track', 'ul',
+  'address',
+  'article',
+  'aside',
+  'base',
+  'basefont',
+  'blockquote',
+  'body',
+  'caption',
+  'center',
+  'col',
+  'colgroup',
+  'dd',
+  'details',
+  'dialog',
+  'dir',
+  'div',
+  'dl',
+  'dt',
+  'fieldset',
+  'figcaption',
+  'figure',
+  'footer',
+  'form',
+  'frame',
+  'frameset',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'head',
+  'header',
+  'hr',
+  'html',
+  'iframe',
+  'legend',
+  'li',
+  'link',
+  'main',
+  'menu',
+  'menuitem',
+  'nav',
+  'noframes',
+  'ol',
+  'optgroup',
+  'option',
+  'p',
+  'param',
+  'search',
+  'section',
+  'summary',
+  'table',
+  'tbody',
+  'td',
+  'tfoot',
+  'th',
+  'thead',
+  'title',
+  'tr',
+  'track',
+  'ul',
 ]);
 
 /** Tags that end by themselves, so they never need a closing partner. */
 const VOID = new Set([
-  'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source',
-  'track', 'wbr',
+  'area',
+  'base',
+  'br',
+  'col',
+  'embed',
+  'hr',
+  'img',
+  'input',
+  'link',
+  'meta',
+  'param',
+  'source',
+  'track',
+  'wbr',
 ]);
 
 /** Cuts a document into lines, keeping each line ending exactly as it was. */
@@ -420,12 +488,7 @@ const NUMBER = /^[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?$/;
 
 /** Writes a value so YAML reads it back as the same string. */
 function yamlScalar(value: string): string {
-  if (
-    value === value.trim() &&
-    PLAIN.test(value) &&
-    !RESERVED.test(value) &&
-    !NUMBER.test(value)
-  ) {
+  if (value === value.trim() && PLAIN.test(value) && !RESERVED.test(value) && !NUMBER.test(value)) {
     return value;
   }
   // A JSON string is also a valid YAML double-quoted scalar.
@@ -469,7 +532,13 @@ export function setFrontMatter(markdown: string, fields: Record<string, string>)
     const closing = lines[lines.length - 1]!;
     const eol = stripEol(opening.text).eol || '\n';
     const merged = mergeFields(lines.slice(1, -1), entries, eol);
-    return markdown.slice(0, first.start) + opening.text + merged.join('') + closing.text + markdown.slice(first.end);
+    return (
+      markdown.slice(0, first.start) +
+      opening.text +
+      merged.join('') +
+      closing.text +
+      markdown.slice(first.end)
+    );
   }
 
   const eol = markdown.includes('\r\n') ? '\r\n' : '\n';
