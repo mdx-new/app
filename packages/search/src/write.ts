@@ -21,7 +21,7 @@ export interface IndexedPage {
 }
 
 /** How much a word counts depending on where it appears. */
-const WEIGHT = { title: 6, otherTitle: 1, heading: 4, tag: 3, description: 2, text: 1, code: 0.7 };
+const WEIGHT = { title: 10, otherTitle: 1, heading: 4, tag: 3, description: 2, text: 1, code: 0.7, route: 1 };
 const SECTIONS_PER_FILE = 100;
 const SHARD_BYTES = 48_000;
 const MAX_TEXT = 4_000;
@@ -66,6 +66,8 @@ function entry(page: IndexedPage, section: Section, language: string): Entry {
   };
   const first = section.anchor === '' && section.requires.length === 0;
   count(page.title, first ? WEIGHT.title : WEIGHT.otherTitle, false);
+  // The address is what a reader sees and remembers, even when the title says it differently.
+  count(page.route, WEIGHT.route, false);
   if (first) {
     count(page.description, WEIGHT.description, true);
     count(page.tags.join(' '), WEIGHT.tag, false);

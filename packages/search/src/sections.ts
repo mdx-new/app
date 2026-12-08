@@ -61,6 +61,16 @@ export function sectionsOf(tree: Root): Section[] {
       section(context);
       return;
     }
+    if (node.type === 'html') {
+      // Raw HTML is shown to the reader, so its words should be found too. Tags and
+      // attributes are dropped, and scripts are skipped: they are not text anyone reads.
+      const shown = node.value
+        .replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ')
+        .replace(/<[^>]*>/g, ' ')
+        .replace(/&[a-z]+;/gi, ' ');
+      add(context, shown);
+      return;
+    }
     if (node.type === 'code') {
       const target = section(context);
       target.code += `${node.lang === 'mermaid' ? diagramLabels(node.value) : node.value}\n`;
