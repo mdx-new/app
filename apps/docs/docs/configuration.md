@@ -64,9 +64,10 @@ OpenID Connect provider, point `OIDC_PROVIDERS_FILE` at a JSON file:
 ]
 ```
 
-Register `<ADMIN_URL>/_auth/callback/<id>` with the provider as the redirect address. A
-provider with the id `github` uses GitHub sign-in; it still needs a `discoveryUrl` line, which
-is not used.
+Register `<ADMIN_URL>/_auth/callback/<id>` and `<DOCS_URL>/_auth/callback/<id>` with the
+provider as the redirect addresses: the dashboard signs in on the admin address, while a
+reader signs in on the documentation address. A provider with the id `github` uses GitHub
+sign-in; it still needs a `discoveryUrl` line, which is not used.
 
 ### Building from GitHub
 
