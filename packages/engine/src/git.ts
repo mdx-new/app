@@ -12,6 +12,9 @@ export interface FileHistory {
   authors: Author[];
 }
 
+/** The UTC day of a moment as YYYY-MM-DD, to compare with a check date. */
+export const dayOf = (time: number): string => new Date(time).toISOString().slice(0, 10);
+
 export interface GitInfo {
   commit: string;
   branch: string;

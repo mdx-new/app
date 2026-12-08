@@ -193,6 +193,71 @@ describe('a build', () => {
   });
 });
 
+describe('who checked a page', () => {
+  /** Git in a fixture, with every commit on one known day. */
+  const gitAt = (root: string, date: string, ...args: string[]) =>
+    execFileSync(
+      'git',
+      ['-C', root, '-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgsign=false', ...args],
+      {
+        env: {
+          ...process.env,
+          GIT_AUTHOR_NAME: 'Maya Reyes',
+          GIT_AUTHOR_EMAIL: 'maya@kestrel.example',
+          GIT_COMMITTER_NAME: 'Maya Reyes',
+          GIT_COMMITTER_EMAIL: 'maya@kestrel.example',
+          GIT_AUTHOR_DATE: date,
+          GIT_COMMITTER_DATE: date,
+        },
+        stdio: 'ignore',
+      },
+    );
+
+  it('shows a verified mark, a stale mark, and nothing for an unchecked page', async () => {
+    const site = fixture({
+      'docs.config.json': { name: 'Kestrel' },
+      'docs/checked.md': '---\nchecked:\n  by: Maya Reyes\n  at: 2026-03-10\n---\n# Checked\n',
+      'docs/stale.md': '---\nchecked:\n  by: Maya Reyes\n  at: 2026-03-01\n---\n# Stale\n',
+      'docs/plain.md': '# Plain\n',
+    });
+    try {
+      gitAt(site.root, '2026-03-04T10:00:00Z', 'init', '--initial-branch=main');
+      gitAt(site.root, '2026-03-04T10:00:00Z', 'add', '.');
+      gitAt(site.root, '2026-03-04T10:00:00Z', 'commit', '-m', 'docs: pages');
+      const result = await build({ root: site.root });
+      const html = (file: string) => readFileSync(path.join(site.root, 'dist/site', file), 'utf8');
+
+      expect(html('checked/index.html')).toContain('ds-pip--verified');
+      expect(html('checked/index.html')).toContain('Checked by Maya Reyes on Mar 10, 2026.');
+
+      expect(html('stale/index.html')).toContain('ds-pip--stale');
+      expect(html('stale/index.html')).toContain('Not checked since it changed.');
+
+      expect(html('plain/index.html')).not.toContain('dx-check');
+      expect(result.diagnostics).toContainEqual(
+        expect.objectContaining({ code: 'stale-check', severity: 'warning', file: 'docs/stale.md' }),
+      );
+    } finally {
+      site.dispose();
+    }
+  });
+
+  it('shows no mark when there is no Git history to judge the check against', async () => {
+    const site = fixture({
+      'docs.config.json': { name: 'Kestrel' },
+      'docs/a.md': '---\nchecked:\n  by: Maya Reyes\n  at: 2026-03-01\n---\n# A\n',
+    });
+    try {
+      const result = await build({ root: site.root });
+      const html = readFileSync(path.join(site.root, 'dist/site/a/index.html'), 'utf8');
+      expect(html).not.toContain('dx-check');
+      expect(result.diagnostics.some((d) => d.code === 'stale-check')).toBe(false);
+    } finally {
+      site.dispose();
+    }
+  });
+});
+
 describe('an incremental build', () => {
   const pages = {
     'docs/index.md': '# Home\n\nStart here.\n',

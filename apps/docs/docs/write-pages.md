@@ -76,6 +76,30 @@ This checks examples for mistakes; it is not a sandbox. An example runs as the s
 as the build, and can reach the network and files that user can. That is why it is off by
 default, and why a server build never runs examples, even when the setting is on.
 
+## Who checked a page
+
+A page can record that a person read it and found it right, and on which day:
+
+```yaml
+---
+checked:
+  by: Maya Reyes
+  at: 2026-12-01
+---
+```
+
+Under the title, a small pip then shows whether that claim still holds. A solid pip with a
+tick means **Checked by Maya Reyes on Dec 1, 2026**. If the page has changed in Git since that
+day, the pip becomes a warning ring labelled **Not checked since it changed**, and the build
+prints a warning naming the file. Both carry the full sentence for screen readers, and the
+same text as a tooltip.
+
+The date must be a real day, written as `YYYY-MM-DD`, and cannot be in the future. A check is
+only shown when the page has Git history to compare it with: in a project without Git, or a
+shallow clone, nothing is claimed either way. A check covers the whole day it names, so a
+change made later on that same day is not flagged. The check is a claim written in the
+repository, not a signature: anyone who can edit the page can edit it.
+
 ## Keyboard shortcuts for readers
 
 | Key | What it does |

@@ -116,6 +116,25 @@ export const pageThemeSchema = z.strictObject({
 });
 export type PageTheme = z.output<typeof pageThemeSchema>;
 
+/**
+ * A person's claim that they read a page and it was right on a given day. A check cannot
+ * be dated in the future, and the day must be a real calendar date.
+ */
+const check = z.strictObject({
+  by: z.string().min(1, 'Name the person who checked the page.'),
+  at: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a date like 2026-12-01.')
+    .refine((value) => {
+      const date = new Date(`${value}T00:00:00Z`);
+      return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+    }, 'That date does not exist.')
+    .refine(
+      (value) => value <= new Date().toISOString().slice(0, 10),
+      'A check cannot be dated in the future.',
+    ),
+});
+
 export const frontMatterSchema = z.strictObject({
   title: z.string().min(1).optional(),
   description: z.string().optional(),
@@ -135,6 +154,8 @@ export const frontMatterSchema = z.strictObject({
   pageType: z.enum(['tutorial', 'how-to', 'reference', 'explanation']).optional(),
   owner: z.string().optional(),
   sources: z.array(z.string()).optional(),
+  /** Who read this page and found it right, and on which day. */
+  checked: check.optional(),
   /** `false` keeps this page's examples from being run, whatever the project setting says. */
   run: z.boolean().optional(),
   /** What a reader sees first on this page: the device's choice, light or dark. */

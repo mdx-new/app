@@ -35,6 +35,7 @@ import { type AssemblyEntry, readAssemblyCache } from './assembly.ts';
 import { sanitizeSvg } from './assets.ts';
 import { type Content, differsBetween, type FileRecord, type PageEntry } from './content.ts';
 import { runExamples } from './examples.ts';
+import { dayOf } from './git.ts';
 import { type OptimizedImage, optimizeImage } from './images.ts';
 import { withBase } from './links.ts';
 import { openContent } from './open.ts';
@@ -516,6 +517,14 @@ function pageModel(
         : `${config.editUrl.replace(/\/$/, '')}/${page.source}`
       : undefined;
 
+  // A check is only shown against real history: without it the claim could not be judged.
+  const check = page.record.frontMatter.checked;
+  const updatedAt = page.history?.updatedAt;
+  const checked =
+    check && updatedAt !== undefined
+      ? { by: check.by, at: check.at, stale: dayOf(updatedAt) > check.at }
+      : undefined;
+
   return {
     route: page.route,
     version: page.version,
@@ -525,8 +534,9 @@ function pageModel(
     headings: variant.headings,
     toc: page.toc,
     layout: page.layout,
-    updatedAt: page.history?.updatedAt,
+    updatedAt,
     authors: page.history?.authors ?? [],
+    checked,
     words: page.words,
     editUrl,
     versions:

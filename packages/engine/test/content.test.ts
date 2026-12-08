@@ -241,6 +241,38 @@ describe('a theme in a folder', () => {
   });
 });
 
+describe('a check written in front matter', () => {
+  it('is read when it names a person and a real past day', () => {
+    const content = load({
+      'docs/index.md': '# Home',
+      'docs/a.md': '---\nchecked:\n  by: Maya Reyes\n  at: 2026-01-05\n---\n# A',
+    });
+    expect(content.diagnostics.filter((d) => d.code.startsWith('front-matter'))).toEqual([]);
+    expect(content.find('latest', 'a')?.record.frontMatter.checked).toEqual({
+      by: 'Maya Reyes',
+      at: '2026-01-05',
+    });
+  });
+
+  it('explains a day that does not exist, a future day and a check with no name', () => {
+    const bad = load({
+      'docs/index.md': '# Home',
+      'docs/a.md': '---\nchecked:\n  by: Maya\n  at: 2026-02-31\n---\n# A',
+      'docs/b.md': '---\nchecked:\n  by: Maya\n  at: 2999-01-01\n---\n# B',
+      'docs/c.md': '---\nchecked:\n  at: 2026-01-05\n---\n# C',
+    });
+    const messages = bad.diagnostics.map((d) => d.message).join('\n');
+    expect(bad.diagnostics).toContainEqual(
+      expect.objectContaining({ code: 'front-matter-value', file: 'docs/a.md' }),
+    );
+    expect(messages).toContain('That date does not exist.');
+    expect(messages).toContain('A check cannot be dated in the future.');
+    expect(bad.diagnostics).toContainEqual(
+      expect.objectContaining({ code: 'front-matter-value', file: 'docs/c.md' }),
+    );
+  });
+});
+
 describe('links and files', () => {
   const files = {
     'docs/index.mdx':

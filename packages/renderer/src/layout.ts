@@ -66,6 +66,8 @@ export interface PageModel {
   layout: 'docs' | 'wide' | 'plain';
   updatedAt?: number;
   authors: { name: string; avatar?: string }[];
+  /** Who said the page was right, on which day, and whether it changed since. */
+  checked?: { by: string; at: string; stale: boolean };
   words: number;
   editUrl?: string;
   versions: VersionLink[];
@@ -359,7 +361,25 @@ function byline(page: PageModel): string {
   const updated = date
     ? `<span>Updated <time datetime="${date.toISOString()}">${shortDate(date)}</time></span>`
     : '';
-  return `<p class="dx-byline">${updated}<span>${minutes} min read</span></p>`;
+  return `<p class="dx-byline">${updated}${checkMark(page.checked)}<span>${minutes} min read</span></p>`;
+}
+
+/** A pip for a page's check: solid with a tick when it still holds, a warning ring when not. */
+function checkMark(checked: PageModel['checked']): string {
+  if (!checked) return '';
+  const day = shortDate(new Date(`${checked.at}T00:00:00Z`));
+  const label = checked.stale
+    ? `Not checked since it changed. Last checked by ${checked.by} on ${day}.`
+    : `Checked by ${checked.by} on ${day}.`;
+  const pip = checked.stale ? 'stale' : 'verified';
+  const short = checked.stale ? 'Needs re-check' : 'Checked';
+  return (
+    `<span class="dx-check" title="${escapeHtml(label)}">` +
+    `<span class="ds-pip ds-pip--${pip}" aria-hidden="true"></span>` +
+    `<span aria-hidden="true">${short}</span>` +
+    `<span class="ds-sr-only">${escapeHtml(label)}</span>` +
+    '</span>'
+  );
 }
 
 const tocLinks = (headings: Heading[]) => {

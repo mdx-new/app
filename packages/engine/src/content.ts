@@ -24,7 +24,7 @@ import {
 import { accentProblems } from '@mdxnew/theme';
 import { AssetRegistry } from './assets.ts';
 import { discover, type Layer, type SourceFile } from './files.ts';
-import { type FileHistory, type GitInfo, readGit } from './git.ts';
+import { dayOf, type FileHistory, type GitInfo, readGit } from './git.ts';
 import { rewriteLinks } from './links.ts';
 import { buildNavigation, type NavPage, titleFromName } from './navigation.ts';
 import { isInside, type Project, sha256, validate } from './project.ts';
@@ -330,6 +330,20 @@ export function loadContent(project: Project, options: LoadOptions = {}): Conten
 
       const title = record.title ?? (key ? titleFromName(key.split('/').at(-1)!) : config.name);
       const source = show(file.absolute);
+      const history = git.files.get(source);
+      // A check only speaks for the day it names: a change on a later day retires it.
+      const checked = front.checked;
+      if (checked && history) {
+        const changed = dayOf(history.updatedAt);
+        if (changed > checked.at)
+          diagnostics.push({
+            severity: 'warning',
+            code: 'stale-check',
+            file: source,
+            message: `This page was checked on ${checked.at}, but changed on ${changed}.`,
+            hint: 'Read it again, then update or remove "checked".',
+          });
+      }
       const folder = path.posix.dirname(file.path);
       const theme = themeOf(file, front);
       if (front.theme?.accent)
@@ -356,7 +370,7 @@ export function loadContent(project: Project, options: LoadOptions = {}): Conten
         layout: front.layout ?? 'docs',
         toc: front.toc === false ? null : typeof front.toc === 'object' ? front.toc : { min: 2, max: 3 },
         words: record.words,
-        history: git.files.get(source),
+        history,
         record,
         theme,
         themeKey: sha256(JSON.stringify(theme)),
