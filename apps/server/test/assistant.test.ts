@@ -6,7 +6,7 @@
  * refuses to store.
  */
 import path from 'node:path';
-import { scriptedProvider } from '@mdxnew/agent-core';
+import { type ModelEvent, type ModelPort, type ModelRequest, scriptedProvider } from '@mdxnew/agent-core';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { type Fixture, fixture } from '../../../packages/engine/test/fixture.ts';
 import { deploy } from '../../cli/src/commands/deploy.ts';
@@ -31,17 +31,51 @@ let site: Fixture;
 
 const settings = () => createAssistantSettings(server.platform.database.db, server.platform.secrets);
 
-/** An assistant whose model answers from a script, sharing the real database and view. */
-function assistantWith(replies: string[]) {
-  const port = scriptedProvider(replies);
-  const assistant = createAssistant({
+/** An assistant over one model port, sharing the real database and view. */
+function assistantOn(port: ModelPort) {
+  return createAssistant({
     platform: server.platform,
     view: server.services.view,
     settings: settings(),
     hit: async (key, max, windowMs) => (await hit(server.platform.database.db, key, max, windowMs)).allowed,
     provider: () => port,
   });
-  return { assistant, port };
+}
+
+/** An assistant whose model answers from a script, sharing the real database and view. */
+function assistantWith(replies: string[]) {
+  const port = scriptedProvider(replies);
+  return { assistant: assistantOn(port), port };
+}
+
+/**
+ * A model that plays a script of turns, so a tool call can be scripted.
+ *
+ * Each turn is one model call: some text, some tool calls, or both. The last turn
+ * repeats when the script runs out, which is what a model that keeps calling a tool does.
+ */
+function scriptedTurns(script: { text?: string; calls?: { name: string; arguments: unknown }[] }[]) {
+  const calls: ModelRequest[] = [];
+  let turn = 0;
+  const port: ModelPort & { calls: ModelRequest[] } = {
+    provider: 'Scripted',
+    model: 'scripted-1',
+    calls,
+    async *stream(request: ModelRequest): AsyncGenerator<ModelEvent> {
+      calls.push(request);
+      const step = script[Math.min(turn++, script.length - 1)] ?? {};
+      if (step.text) yield { type: 'text', text: step.text };
+      for (const [index, call] of (step.calls ?? []).entries()) {
+        yield {
+          type: 'tool_call',
+          call: { id: `call_${turn}_${index}`, name: call.name, arguments: call.arguments },
+        };
+      }
+      yield { type: 'done', stopReason: step.calls?.length ? 'tool_use' : 'end_turn' };
+      yield { type: 'usage', inputTokens: 20, outputTokens: 10 };
+    },
+  };
+  return port;
 }
 
 const reader = { all: false, audiences: [] as string[], member: false, identified: false };
@@ -64,6 +98,21 @@ async function ask(
     events.push(event);
   }
   return { events, port };
+}
+
+/** The same question, against a port the test scripted itself. */
+async function askPort(port: ModelPort, question: string) {
+  const events = [];
+  for await (const event of assistantOn(port).ask({
+    projectId: project.id,
+    environment: 'production',
+    reader,
+    question,
+    address: '203.0.113.9',
+  })) {
+    events.push(event);
+  }
+  return events;
 }
 
 const text = (events: { type: string; text?: string }[]) =>
@@ -100,6 +149,8 @@ beforeAll(async () => {
       '# Guide\n\n## Rolling back\n\nOn version two, run `kestrel rollback --legacy`.\n',
     'docs/team/_meta.json': { title: 'Team', audience: 'staff' },
     'docs/team/runbook.md': `---\ntitle: ${PRIVATE_TITLE}\n---\n\nRestart ${PRIVATE_WORD} first.\n`,
+    // Many matching lines, each far longer than a grep result may be.
+    'docs/many.md': `# Many\n\n${Array.from({ length: 30 }, (_, i) => `haystack ${i} ${'x'.repeat(400)}`).join('\n')}\n`,
   });
   const code = await deploy({
     root: site.root,
@@ -208,6 +259,80 @@ describe('answering', () => {
     // With nothing to read, it refuses without calling the model at all.
     expect(port.calls).toHaveLength(0);
     expect(events[0]).toMatchObject({ type: 'abstain' });
+  });
+
+  it('offers grep_docs while choosing pages and reads what it finds', async () => {
+    const port = scriptedTurns([
+      { calls: [{ name: 'grep_docs', arguments: { pattern: 'kestrel rollback' } }] },
+      { text: '1' },
+      { text: 'Run `kestrel rollback` [1].' },
+    ]);
+    const events = await askPort(port, 'how do I roll back?');
+
+    expect(port.calls).toHaveLength(3);
+    expect(port.calls[0]!.tools?.map((entry) => entry.name)).toEqual(['grep_docs']);
+    // The answer is written from the chosen pages, with no tools.
+    expect(port.calls[2]!.tools).toBeUndefined();
+    const result = port.calls[1]!.messages.find((message) => message.role === 'tool');
+    expect(result?.content).toContain('/guide:');
+    expect(result?.content).toContain('kestrel rollback');
+    expect(events.at(-1)).toMatchObject({ type: 'done', outcome: 'answered' });
+  });
+
+  it('cannot grep a page the reader may not open', async () => {
+    const port = scriptedTurns([
+      { calls: [{ name: 'grep_docs', arguments: { pattern: 'Restart' } }] },
+      { text: '1' },
+      { text: 'Answer [1].' },
+    ]);
+    await askPort(port, 'how do I roll back?');
+
+    // The private runbook says "Restart quokka first", so a match would be a leak.
+    const result = port.calls[1]!.messages.find((message) => message.role === 'tool');
+    expect(result?.content).toContain('No page contains');
+    expect(result?.content).not.toContain(PRIVATE_WORD);
+    expect(result?.content).not.toContain(PRIVATE_TITLE);
+  });
+
+  it('bounds how much one grep can return', async () => {
+    const port = scriptedTurns([
+      { calls: [{ name: 'grep_docs', arguments: { pattern: 'haystack' } }] },
+      { text: '1' },
+      { text: 'Answer [1].' },
+    ]);
+    await askPort(port, 'how do I roll back?');
+
+    const result = port.calls[1]!.messages.find((message) => message.role === 'tool')?.content ?? '';
+    const matches = result.split('\n').filter((line) => line.startsWith('/many:'));
+    expect(matches).toHaveLength(20);
+    for (const match of matches) {
+      const line = match.replace(/^[^:]+:\d+: /, '');
+      expect(line.length).toBeLessThanOrEqual(240);
+      expect(line.endsWith('…')).toBe(true);
+    }
+  });
+
+  it('counts grep calls against the step budget', async () => {
+    const port = scriptedTurns([{ calls: [{ name: 'grep_docs', arguments: { pattern: 'kestrel' } }] }]);
+    const events = await askPort(port, 'how do I roll back?');
+
+    // The default ceiling is four steps, and every step asked for the tool again.
+    expect(port.calls).toHaveLength(4);
+    expect(events.at(-1)).toMatchObject({ type: 'done', outcome: 'abstained', reason: 'steps' });
+  });
+
+  it('reports a bad pattern instead of failing the run', async () => {
+    const port = scriptedTurns([
+      { calls: [{ name: 'grep_docs', arguments: { pattern: '([' } }] },
+      { text: '1' },
+      { text: 'Answer [1].' },
+    ]);
+    const events = await askPort(port, 'how do I roll back?');
+
+    const result = port.calls[1]!.messages.find((message) => message.role === 'tool');
+    expect(result).toMatchObject({ isError: true });
+    expect(result?.content).toContain('not a valid pattern');
+    expect(events.at(-1)).toMatchObject({ type: 'done', outcome: 'answered' });
   });
 
   it('refuses when the model cannot name a page', async () => {

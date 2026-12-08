@@ -1,7 +1,7 @@
 /**
  * The reader assistant: one question in, a stream of events out.
  *
- * It makes two model calls, never more:
+ * Its shape is two model calls:
  *
  *   1. a short one that names which of the retrieved pages it will use;
  *   2. the answer itself, given only those pages.
@@ -11,11 +11,15 @@
  * instead of a confident invention. If it names a page we did not retrieve, the answer
  * is thrown away.
  *
+ * When it is given tools, the first call may ask to run one and is then asked again with
+ * the result. Each of those calls is a step, so a tool round is paid for out of the same
+ * budget as any other call.
+ *
  * Every run has a ceiling on calls, tokens and time. A question that would exceed one is
  * cut off rather than allowed to run up a bill.
  */
 
-import type { ModelPort } from './model.ts';
+import type { ModelMessage, ModelPort, ToolCall } from './model.ts';
 import {
   abstainMessage,
   answerPrompt,
@@ -27,9 +31,14 @@ import {
   sanitizeAnswer,
   systemPrompt,
 } from './prompt.ts';
+import type { AgentTool, ToolContext, Toolset } from './tools.ts';
+import { toolset } from './tools.ts';
 
 export interface AssistantLimits {
-  /** Model calls allowed for one question. Two is the design; the ceiling is a guard. */
+  /**
+   * Model calls allowed for one question. Two is the design without tools; the spare
+   * steps let a tool round happen without eating the answer's call. The ceiling is a guard.
+   */
   maxSteps: number;
   /** Tokens for the whole run, input and output together. */
   maxTokens: number;
@@ -41,7 +50,7 @@ export interface AssistantLimits {
 }
 
 export const DEFAULT_LIMITS: AssistantLimits = {
-  maxSteps: 2,
+  maxSteps: 4,
   maxTokens: 12_000,
   maxOutputTokens: 700,
   timeoutMs: 30_000,
@@ -80,6 +89,11 @@ export type AssistantEvent =
 
 export interface AssistantOptions {
   site: SiteIdentity;
+  /**
+   * Tools the model may use while choosing pages. They are offered to the first call
+   * only; the answer is written from the pages it named, with no tools.
+   */
+  tools?: AgentTool[] | Toolset;
   limits?: Partial<AssistantLimits>;
   /** Cancels the run when the reader closes the panel or the request is aborted. */
   signal?: AbortSignal;
@@ -93,6 +107,11 @@ export async function* runAssistant(
 ): AsyncGenerator<AssistantEvent> {
   const limits = { ...DEFAULT_LIMITS, ...options.limits };
   const site = options.site;
+  const set = options.tools
+    ? Array.isArray(options.tools)
+      ? toolset(options.tools)
+      : options.tools
+    : undefined;
   const deadline = Date.now() + limits.timeoutMs;
   const controller = new AbortController();
   const stop = () => controller.abort();
@@ -142,37 +161,91 @@ export async function* runAssistant(
       return;
     }
 
-    // Step 5a: which pages will you use?
-    steps += 1;
+    // Step 5a: which pages will you use? With tools, the model may look something up
+    // first; every call, tool round or not, is one step of the same budget.
+    const context: ToolContext = { signal: controller.signal };
+    const messages: ModelMessage[] = [{ role: 'user', content: planPrompt(input.question, input.sources) }];
     let plan = '';
-    for await (const event of port.stream({
-      system: systemPrompt(site),
-      messages: [{ role: 'user', content: planPrompt(input.question, input.sources) }],
-      maxOutputTokens: 64,
-      temperature: 0,
-      signal: controller.signal,
-    })) {
-      if (event.type === 'text') plan += event.text;
-      else if (event.type === 'usage') {
-        inputTokens += event.inputTokens;
-        outputTokens += event.outputTokens;
-      }
-      const stopped = stopReason();
-      if (stopped) break;
-    }
-
-    const stopped = stopReason();
-    if (stopped) {
-      reason = stopped;
-      // Running out of budget is a refusal to spend, not a broken provider, so the reader
-      // gets the same honest "I could not answer" as any other abstention.
-      if (stopped === 'cancelled') {
-        yield finish('failed');
+    for (;;) {
+      // A tool round may have used up the budget, so check it before every call.
+      const cut = stopReason() ?? (steps >= limits.maxSteps ? 'steps' : undefined);
+      if (cut) {
+        reason = cut;
+        if (cut === 'cancelled') {
+          yield finish('failed');
+          return;
+        }
+        yield abstain();
+        yield finish('abstained');
         return;
       }
-      yield abstain();
-      yield finish('abstained');
-      return;
+      steps += 1;
+
+      let reply = '';
+      const calls: ToolCall[] = [];
+      for await (const event of port.stream({
+        system: systemPrompt(site),
+        messages,
+        // A tool call is longer than a list of numbers, so it gets a little more room.
+        maxOutputTokens: set ? 128 : 64,
+        temperature: 0,
+        ...(set?.definitions.length ? { tools: set.definitions } : {}),
+        signal: controller.signal,
+      })) {
+        if (event.type === 'text') reply += event.text;
+        else if (event.type === 'tool_call') calls.push(event.call);
+        else if (event.type === 'usage') {
+          inputTokens += event.inputTokens;
+          outputTokens += event.outputTokens;
+        }
+        const stopped = stopReason();
+        if (stopped) break;
+      }
+
+      const stopped = stopReason();
+      if (stopped) {
+        reason = stopped;
+        // Running out of budget is a refusal to spend, not a broken provider, so the
+        // reader gets the same honest "I could not answer" as any other abstention.
+        if (stopped === 'cancelled') {
+          yield finish('failed');
+          return;
+        }
+        yield abstain();
+        yield finish('abstained');
+        return;
+      }
+
+      if (!calls.length) {
+        plan = reply;
+        break;
+      }
+
+      // A tool round: what the model asked for and what came back are added to the
+      // conversation, then it is asked again to name its pages.
+      messages.push({ role: 'assistant', content: reply, toolCalls: calls });
+      for (const call of calls) {
+        const found = set?.find(call.name);
+        let result: { text: string; isError?: boolean };
+        if (!found) {
+          result = { text: `There is no tool called ${call.name}.`, isError: true };
+        } else {
+          try {
+            result = await found.run(call.arguments, context);
+          } catch (error) {
+            result = {
+              text: `The tool failed: ${error instanceof Error ? error.message : 'unknown error'}`,
+              isError: true,
+            };
+          }
+        }
+        messages.push({
+          role: 'tool',
+          toolCallId: call.id,
+          content: result.text,
+          ...(result.isError ? { isError: true } : {}),
+        });
+      }
     }
 
     const chosen = chooseSources(plan, input.sources);

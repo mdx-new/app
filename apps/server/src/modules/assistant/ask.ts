@@ -14,13 +14,22 @@
  *   8 record      usage always; the question itself only if the operator turned it on
  */
 
-import { createProvider, type ModelPort, runAssistant, type SourceDoc } from '@mdxnew/agent-core';
+import {
+  type AgentTool,
+  createProvider,
+  type ModelPort,
+  runAssistant,
+  type SourceDoc,
+  tool,
+} from '@mdxnew/agent-core';
 import type { AssistantEvent, AssistantSettings, AssistantSource } from '@mdxnew/api-contract';
 import type { Hit } from '@mdxnew/search';
+import { z } from 'zod';
 import { newId } from '../../platform/ids.ts';
 import type { Platform } from '../../platform/index.ts';
 import type { ReadingAccess } from '../access/index.ts';
 import type { Reading, SiteView } from '../delivery/index.ts';
+import { createRetrieval } from '../retrieval/index.ts';
 import type { AssistantSettingsStore } from './settings.ts';
 
 /** How many pages are offered to the model, and how much of each. */
@@ -35,6 +44,9 @@ const PER_ADDRESS = 20;
 const PER_PROJECT = 200;
 /** Answers being written at once for one project. */
 const CONCURRENT = 4;
+/** The most matching lines the assistant's grep returns, and the longest each may be. */
+const MAX_GREP_LINES = 20;
+const MAX_GREP_LINE_CHARS = 240;
 
 export interface AskInput {
   projectId: string;
@@ -85,6 +97,51 @@ export function sectionText(markdown: string, heading: string): string {
     }
   }
   return lines.slice(start, end).join('\n').trim();
+}
+
+/** Cuts a long line so one match cannot fill the answer budget. */
+function shorten(line: string): string {
+  return line.length > MAX_GREP_LINE_CHARS ? `${line.slice(0, MAX_GREP_LINE_CHARS - 1)}…` : line;
+}
+
+/**
+ * The grep_docs tool, over the same reader-scoped source the MCP server uses.
+ *
+ * The source is built from `published`, which already holds only the pages this reader
+ * may open, so a private page cannot appear even when a pattern matches it. The output
+ * is bounded twice - a fixed number of matching lines, and a fixed length for each -
+ * so a broad pattern cannot spend the answer budget on one tool result. The version is
+ * fixed to the one the reader is reading, so the tool cannot look somewhere the answer
+ * would not come from.
+ */
+function grepTool(published: SiteView, origin: string, version: string): AgentTool {
+  const source = createRetrieval(published, origin);
+  return tool({
+    name: 'grep_docs',
+    description: `Find a regular expression in the text of ${source.name}. Returns the page route, the line number and the line, at most ${MAX_GREP_LINES} lines. Useful for exact names, flags and error messages.`,
+    parameters: {
+      pattern: z.string().min(1).describe('A regular expression, for example "API_KEY|token".'),
+      ignoreCase: z.boolean().optional().describe('Ignore letter case. Default true.'),
+    },
+    async run({ pattern, ignoreCase }) {
+      let matches: Awaited<ReturnType<typeof source.grep>>;
+      try {
+        matches = await source.grep(pattern, {
+          version,
+          limit: MAX_GREP_LINES,
+          ignoreCase: ignoreCase ?? true,
+        });
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : String(error);
+        return { text: `"${pattern}" is not a valid pattern: ${reason}`, isError: true };
+      }
+      if (!matches.length) return `No page contains "${pattern}".`;
+      return [
+        `${matches.length} matching line${matches.length === 1 ? '' : 's'} for "${pattern}" (at most ${MAX_GREP_LINES} are shown):`,
+        ...matches.map((match) => `${match.route}:${match.line}: ${shorten(match.text.trim())}`),
+      ].join('\n');
+    },
+  });
 }
 
 /** Turns search results into the numbered pages the model is given. */
@@ -242,6 +299,8 @@ export function createAssistant(deps: AskDependencies) {
         { question, sources, suggested },
         {
           site: { name: published.manifest.name, origin },
+          // The same source the MCP server reads from, so the access rules cannot drift.
+          tools: [grepTool(published, origin, version)],
           ...(input.signal ? { signal: input.signal } : {}),
         },
       )) {
