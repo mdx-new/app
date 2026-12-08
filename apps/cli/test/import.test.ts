@@ -51,8 +51,23 @@ describe('docs import mkdocs', () => {
     expect(await run(['import', 'mkdocs', 'site', '--into', 'out', '--force'])).toBe(0);
   });
 
-  it('only knows mkdocs, and says so', async () => {
-    await expect(run(['import', 'docusaurus', 'site'])).rejects.toThrow(/mkdocs/i);
-    await expect(run(['import'])).rejects.toThrow(/mkdocs/i);
+  it('imports a Mintlify project too', async () => {
+    const source = path.join(folder, 'mint');
+    const target = path.join(folder, 'mint-out');
+    mkdirSync(source, { recursive: true });
+    writeFileSync(
+      path.join(source, 'docs.json'),
+      JSON.stringify({ name: 'Kestrel', navigation: { pages: ['index'] } }),
+    );
+    writeFileSync(path.join(source, 'index.mdx'), '# Welcome\n\n<Note>Hello.</Note>\n');
+    expect(await run(['import', 'mintlify', 'mint', '--into', 'mint-out'])).toBe(0);
+    const page = readFileSync(path.join(target, 'docs/index.mdx'), 'utf8');
+    expect(page).toContain('> [!NOTE]');
+    expect(JSON.parse(readFileSync(path.join(target, 'docs.config.json'), 'utf8')).name).toBe('Kestrel');
+  });
+
+  it('only knows mkdocs and mintlify, and says so', async () => {
+    await expect(run(['import', 'docusaurus', 'site'])).rejects.toThrow(/mkdocs and mintlify/i);
+    await expect(run(['import'])).rejects.toThrow(/mkdocs and mintlify/i);
   });
 });

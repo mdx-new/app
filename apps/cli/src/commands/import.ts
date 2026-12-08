@@ -3,10 +3,10 @@
  * only read; the new project is written somewhere else, with a report of what changed.
  */
 import path from 'node:path';
-import { type ImportNote, type ImportResult, importMkdocs } from '@mdxnew/importers';
+import { type ImportNote, type ImportResult, importMintlify, importMkdocs } from '@mdxnew/importers';
 import { bold, dim, shortPath, summary, UsageError } from '../report.ts';
 
-const USAGE = 'Usage: docs import mkdocs <folder> --into <folder>';
+const USAGE = 'Usage: docs import <mkdocs|mintlify> <folder> --into <folder>';
 
 export interface ImportCommandOptions {
   /** Where to write the new project. Defaults to `<folder>-mdxnew` beside the source. */
@@ -22,9 +22,10 @@ export function importCommand(
   folder: string | undefined,
   options: ImportCommandOptions,
 ): number {
-  if (tool !== 'mkdocs') {
+  const importer = tool === 'mkdocs' ? importMkdocs : tool === 'mintlify' ? importMintlify : undefined;
+  if (!importer) {
     const which = tool ? `"${tool}" is not supported` : 'No tool was given';
-    throw new UsageError(`${USAGE}\n${which}: only mkdocs can be imported for now.`);
+    throw new UsageError(`${USAGE}\n${which}: only mkdocs and mintlify can be imported.`);
   }
   if (!folder) throw new UsageError(USAGE);
 
@@ -33,7 +34,7 @@ export function importCommand(
 
   let result: ImportResult;
   try {
-    result = importMkdocs({ root: source, out: target, force: options.force });
+    result = importer({ root: source, out: target, force: options.force });
   } catch (error) {
     // The importer explains what went wrong in plain words; show it without a stack trace.
     if (!(error instanceof Error)) throw error;

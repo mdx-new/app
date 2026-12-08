@@ -1,0 +1,253 @@
+/** A whole Mintlify project in, an MDX.new project out. */
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { importMintlify } from '../src/mintlify.ts';
+
+const made: string[] = [];
+afterEach(() => {
+  for (const folder of made.splice(0)) rmSync(folder, { recursive: true, force: true });
+});
+
+function project(files: Record<string, string>): string {
+  const root = mkdtempSync(path.join(tmpdir(), 'mintlify-import-'));
+  made.push(root);
+  for (const [name, content] of Object.entries(files)) {
+    mkdirSync(path.dirname(path.join(root, name)), { recursive: true });
+    writeFileSync(path.join(root, name), content);
+  }
+  return root;
+}
+
+const SAMPLE = {
+  'docs.json': JSON.stringify(
+    {
+      name: 'Kestrel Docs',
+      description: 'Send webhooks that arrive.',
+      logo: { light: 'logo/light.svg', dark: 'logo/dark.svg' },
+      favicon: 'favicon.svg',
+      colors: { primary: '#0896D4' },
+      navbar: {
+        links: [{ label: 'Blog', href: 'https://blog.kestrel.example' }],
+        primary: { label: 'Sign up', href: 'https://kestrel.example/signup' },
+      },
+      footer: { socials: { github: 'https://github.com/kestrel' } },
+      navigation: {
+        groups: [{ group: 'Guide', pages: ['guide/start', 'guide/more'] }],
+        pages: ['index'],
+      },
+      redirects: [{ source: '/old', destination: '/guide/start' }],
+      openapi: ['api/openapi.json'],
+    },
+    null,
+    2,
+  ),
+  'index.mdx': ['---', 'title: Welcome', '---', '', 'Start with the [guide](guide/start).'].join('\n'),
+  'guide/start.mdx': [
+    '# Start',
+    '',
+    '<Note>Read this first.</Note>',
+    '',
+    '<Snippet file="snippets/install.mdx" />',
+    '',
+    '<Tabs>',
+    '<Tab title="npm">',
+    '',
+    '```bash',
+    'npm install kestrel',
+    '```',
+    '',
+    '</Tab>',
+    '</Tabs>',
+  ].join('\n'),
+  'guide/more.mdx': [
+    '<CardGroup cols={2}>',
+    '<Card title="API" href="/api">The reference.</Card>',
+    '</CardGroup>',
+    '',
+    '<Banner>Big news</Banner>',
+  ].join('\n'),
+  'snippets/install.mdx': 'Install it first.',
+  'logo/light.svg': '<svg xmlns="http://www.w3.org/2000/svg"></svg>',
+  'logo/dark.svg': '<svg xmlns="http://www.w3.org/2000/svg"></svg>',
+  'favicon.svg': '<svg xmlns="http://www.w3.org/2000/svg"></svg>',
+  'api/openapi.json': '{"openapi":"3.0.0"}',
+};
+
+function read(root: string, name: string): string {
+  return readFileSync(path.join(root, name), 'utf8');
+}
+
+/** Imports a fixture project, and hands back where it went and what was said. */
+function run(files: Record<string, string>) {
+  const root = project(files);
+  const out = path.join(root, 'imported');
+  const result = importMintlify({ root, out });
+  return { root, out, result };
+}
+
+/** Every warning of an import, as one searchable text. */
+function warnings(result: ReturnType<typeof importMintlify>): string {
+  return result.report.warnings.map((entry) => entry.message).join('\n');
+}
+
+/** Everything left out of an import, as one searchable text. */
+function skipped(result: ReturnType<typeof importMintlify>): string {
+  return result.report.skipped.map((entry) => entry.message).join('\n');
+}
+
+describe('importing a Mintlify project', () => {
+  it('writes an MDX.new project beside the settings, pages and assets', () => {
+    const root = project(SAMPLE);
+    const out = path.join(root, 'imported');
+    const { report, files } = importMintlify({ root, out });
+
+    expect(report.pages).toBe(3);
+    expect(report.assets).toBe(3);
+    expect(files).toContain('docs/index.mdx');
+    expect(files).toContain('docs/guide/start.mdx');
+    expect(files).toContain('docs/logo/light.svg');
+    expect(files).toContain('openapi/api/openapi.json');
+    expect(files).not.toContain('docs/docs.json');
+    expect(files).not.toContain('docs/snippets/install.mdx');
+    expect(existsSync(path.join(out, 'IMPORT-REPORT.md'))).toBe(true);
+  });
+
+  it('carries the docs.json settings over', () => {
+    const root = project(SAMPLE);
+    const out = path.join(root, 'imported');
+    importMintlify({ root, out });
+    const config = JSON.parse(read(out, 'docs.config.json'));
+    expect(config.name).toBe('Kestrel Docs');
+    expect(config.description).toBe('Send webhooks that arrive.');
+    expect(config.logo).toEqual({ light: 'docs/logo/light.svg', dark: 'docs/logo/dark.svg' });
+    expect(config.favicon).toBe('docs/favicon.svg');
+    expect(config.navbar).toEqual({
+      links: [{ label: 'Blog', href: 'https://blog.kestrel.example' }],
+      primary: { label: 'Sign up', href: 'https://kestrel.example/signup' },
+    });
+    expect(config.footer).toEqual({ links: [{ label: 'Github', href: 'https://github.com/kestrel' }] });
+    // The primary colour is a theme setting, so it goes to theme.json.
+    expect(JSON.parse(read(out, 'theme.json'))).toEqual({ brand: '#0896D4' });
+  });
+
+  it('turns the navigation into _meta.json, with the section title', () => {
+    const root = project(SAMPLE);
+    const out = path.join(root, 'imported');
+    importMintlify({ root, out });
+    expect(JSON.parse(read(out, 'docs/_meta.json')).order).toEqual(['guide']);
+    expect(JSON.parse(read(out, 'docs/guide/_meta.json'))).toEqual({
+      title: 'Guide',
+      order: ['start', 'more'],
+    });
+  });
+
+  it('converts the pages: callouts, tabs, snippets, and links to page addresses', () => {
+    const root = project(SAMPLE);
+    const out = path.join(root, 'imported');
+    importMintlify({ root, out });
+    const start = read(out, 'docs/guide/start.mdx');
+    expect(start).toContain('title: Start');
+    expect(start).not.toMatch(/^# Start$/m);
+    expect(start).toContain('> [!NOTE]');
+    expect(start).toContain('> Read this first.');
+    expect(start).toContain('Install it first.');
+    expect(start).toContain('<Tabs>');
+    expect(start).toContain('<Tab title="npm">');
+    expect(read(out, 'docs/index.mdx')).toContain('[guide](/guide/start/)');
+  });
+
+  it('flattens cards into a list and reports a component it cannot translate', () => {
+    const root = project(SAMPLE);
+    const out = path.join(root, 'imported');
+    const result = importMintlify({ root, out });
+    const more = read(out, 'docs/guide/more.mdx');
+    expect(more).toContain('- [API](/api): The reference.');
+    expect(more).toContain('Big news');
+    expect(skipped(result)).toMatch(/<Banner> has no equivalent/);
+    expect(warnings(result)).toMatch(/card became a plain list entry/);
+  });
+
+  it('writes redirects from the redirects list', () => {
+    const root = project(SAMPLE);
+    const out = path.join(root, 'imported');
+    importMintlify({ root, out });
+    expect(read(out, 'redirects.txt')).toBe('/old /guide/start\n');
+  });
+
+  it('reads the older mint.json format too', () => {
+    const { out } = run({
+      'mint.json': JSON.stringify({
+        name: 'Old Mint',
+        colors: { primary: '#123456' },
+        navigation: [{ group: 'Getting started', pages: ['index'] }],
+        topbarLinks: [{ name: 'Support', url: 'https://support.example' }],
+        topbarCtaButton: { name: 'Sign in', url: 'https://app.example' },
+        footerSocials: { x: 'https://x.example/kestrel' },
+        openapi: 'spec.json',
+        redirects: [{ source: '/home', destination: '/' }],
+      }),
+      'index.mdx': '# Home\n\nHello.',
+      'spec.json': '{"openapi":"3.0.0"}',
+    });
+    const config = JSON.parse(read(out, 'docs.config.json'));
+    expect(config.name).toBe('Old Mint');
+    expect(config.navbar.links).toEqual([{ label: 'Support', href: 'https://support.example' }]);
+    expect(config.navbar.primary).toEqual({ label: 'Sign in', href: 'https://app.example' });
+    expect(config.footer.links).toEqual([{ label: 'X', href: 'https://x.example/kestrel' }]);
+    expect(JSON.parse(read(out, 'theme.json'))).toEqual({ brand: '#123456' });
+    expect(existsSync(path.join(out, 'openapi/spec.json'))).toBe(true);
+    expect(read(out, 'redirects.txt')).toBe('/home /\n');
+  });
+
+  it('reports a missing snippet and leaves a marker where it was', () => {
+    const { out, result } = run({
+      'docs.json': JSON.stringify({ name: 'Docs', navigation: { pages: ['index'] } }),
+      'index.mdx': 'Before.\n\n<Snippet file="snippets/gone.mdx" />\n\nAfter.',
+    });
+    expect(read(out, 'docs/index.mdx')).toContain('missing snippet: snippets/gone.mdx');
+    expect(skipped(result)).toMatch(/snippet include of "snippets\/gone.mdx" was left out/);
+  });
+
+  it('turns an accordion into an open callout, and says it no longer folds', () => {
+    const { out, result } = run({
+      'docs.json': JSON.stringify({ name: 'Docs', navigation: { pages: ['index'] } }),
+      'index.mdx': '<Accordion title="Why?">\nBecause.\n</Accordion>',
+    });
+    const page = read(out, 'docs/index.mdx');
+    expect(page).toContain('> [!NOTE]');
+    expect(page).toContain('> **Why?**');
+    expect(page).toContain('> Because.');
+    expect(warnings(result)).toMatch(/no longer folds/);
+  });
+
+  it('refuses a folder that already has something in it, unless forced', () => {
+    const root = project(SAMPLE);
+    const out = path.join(root, 'imported');
+    mkdirSync(out);
+    writeFileSync(path.join(out, 'keep.txt'), 'mine');
+    expect(() => importMintlify({ root, out })).toThrow(/not empty/);
+    expect(() => importMintlify({ root, out, force: true })).not.toThrow();
+    expect(existsSync(path.join(out, 'keep.txt'))).toBe(true);
+  });
+
+  it('says plainly when there is no docs.json or mint.json', () => {
+    const root = project({ 'index.mdx': 'Hi.' });
+    expect(() => importMintlify({ root, out: path.join(root, 'out') })).toThrow(/docs\.json or mint\.json/);
+  });
+
+  it('says plainly when the settings file is not valid JSON', () => {
+    const root = project({ 'docs.json': '{ not json', 'index.mdx': 'Hi.' });
+    expect(() => importMintlify({ root, out: path.join(root, 'out') })).toThrow(/could not be read/);
+  });
+
+  it('drops a front matter key this project does not know, and names it', () => {
+    const { out, result } = run({
+      'docs.json': JSON.stringify({ name: 'Docs', navigation: { pages: ['index'] } }),
+      'index.mdx': ['---', 'title: Home', 'og:image: /card.png', '---', '', 'Body.'].join('\n'),
+    });
+    expect(read(out, 'docs/index.mdx')).not.toContain('og:image');
+    expect(warnings(result)).toMatch(/front matter key "og:image" has no meaning here/);
+  });
+});
