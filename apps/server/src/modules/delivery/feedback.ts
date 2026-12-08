@@ -28,7 +28,7 @@ import type { Platform } from '../../platform/index.ts';
 import type { Feedback } from '../feedback/index.ts';
 import type { Identity, User } from '../identity/index.ts';
 import type { PageLook } from './gate.ts';
-import type { Visit } from './serve.ts';
+import { localPath, type Visit } from './serve.ts';
 import type { Site } from './sites.ts';
 
 /** Underscore paths can never be documentation pages, so this cannot collide. */
@@ -36,6 +36,26 @@ export const FEEDBACK_PATH = '/_feedback';
 
 const VOTER_COOKIE = 'docs_voter';
 const VOTER_DAYS = 365;
+
+/**
+ * Where a form goes afterwards: the reader's own page, or the board if the address is not on
+ * this site. The same rule as the sign-in forms, so "next" can never point elsewhere.
+ */
+function nextPath(value: string): string {
+  const path = localPath(value);
+  // localPath answers "/" for anything else; the board is the friendlier place to land.
+  return path === '/' && value !== '/' ? FEEDBACK_PATH : path;
+}
+
+/**
+ * A request as a reader may see it. The internal author key (`user:<id>`, `reader:<uuid>`)
+ * stays on the dashboard: the public board already shows the display name.
+ */
+function publicPost(post: FeedbackPost): Omit<FeedbackPost, 'author'> {
+  const copy: Partial<FeedbackPost> = { ...post };
+  delete copy.author;
+  return copy as Omit<FeedbackPost, 'author'>;
+}
 
 export interface FeedbackRouteDependencies {
   platform: Platform;
@@ -520,6 +540,8 @@ export function feedbackRoute(app: Hono, deps: FeedbackRouteDependencies) {
       ...(kind ? { kind } : {}),
       ...(statusParam ? { status: [statusParam as FeedbackStatus] } : {}),
     });
+    // A reader is not shown totals that include a request waiting for approval.
+    board.counts = await feedback.posts.counts(projectId, { public: true });
     return c.html(
       page(
         shell,
@@ -545,10 +567,19 @@ export function feedbackRoute(app: Hono, deps: FeedbackRouteDependencies) {
     if (!settings.enabled) return c.json({ title: 'not_found', status: 404 }, 404);
     const voter = voterFor(c, await platformUser(c));
     c.header('cache-control', 'private, no-store');
+    const board = await feedback.board(projectId, { voter: voter.key });
+    board.counts = await feedback.posts.counts(projectId, { public: true });
+    const roadmap = await feedback.roadmap.view(projectId, { voter: voter.key });
     return c.json({
-      board: await feedback.board(projectId, { voter: voter.key }),
-      roadmap: await feedback.roadmap.view(projectId, { voter: voter.key }),
-      changelog: await feedback.changelog.list(projectId, { status: 'published', limit: 50 }),
+      board: { ...board, posts: board.posts.map(publicPost) },
+      roadmap: {
+        columns: roadmap.columns.map((column) => ({ ...column, posts: column.posts.map(publicPost) })),
+        shipped: roadmap.shipped.map(publicPost),
+      },
+      // The author key stays on the dashboard, as on the posts above.
+      changelog: (await feedback.changelog.list(projectId, { status: 'published', limit: 50 })).map(
+        ({ createdBy: _createdBy, ...entry }) => entry,
+      ),
     });
   });
 
@@ -568,7 +599,7 @@ export function feedbackRoute(app: Hono, deps: FeedbackRouteDependencies) {
     const title = field('title').trim();
     const body = field('body').trim();
     const name = field('name').trim() || voter.name;
-    const next = field('next') || FEEDBACK_PATH;
+    const next = nextPath(field('next'));
     const projectId = current.site.project.id;
 
     if (title.length < 4) return c.text('Give the request a title of at least 4 characters.', 400);
@@ -611,7 +642,7 @@ export function feedbackRoute(app: Hono, deps: FeedbackRouteDependencies) {
     }
     const voter = voterFor(c, await platformUser(c));
     const postId = field('post');
-    const next = field('next') || FEEDBACK_PATH;
+    const next = nextPath(field('next'));
     try {
       await feedback.votes.toggle(current.site.project.id, postId, voter.key);
     } catch {
@@ -631,7 +662,7 @@ export function feedbackRoute(app: Hono, deps: FeedbackRouteDependencies) {
     if (!user && !settings.allowAnonymous) return c.redirect(`${FEEDBACK_PATH}?signin=1`, 303);
     const voter = voterFor(c, user);
     const postId = field('post');
-    const next = field('next') || FEEDBACK_PATH;
+    const next = nextPath(field('next'));
     try {
       await feedback.comments.add({
         projectId: current.site.project.id,

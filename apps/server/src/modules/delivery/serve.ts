@@ -15,6 +15,7 @@ import type { Platform } from '../../platform/index.ts';
 import { hit } from '../../platform/ratelimit.ts';
 import { checkPassword } from '../../platform/secrets.ts';
 import type { Access, ReadingAccess } from '../access/index.ts';
+import { type AgentTokens, allows } from '../agents/index.ts';
 import type { Assistant } from '../assistant/index.ts';
 import type { Feedback } from '../feedback/index.ts';
 import type { Identity, Tokens } from '../identity/index.ts';
@@ -40,6 +41,8 @@ export interface DeliveryDependencies {
   view: Reading;
   assistant: Assistant;
   feedback: Feedback;
+  /** The tokens agents use, so an MCP client can read with one instead of a cookie. */
+  agentTokens: AgentTokens;
 }
 
 export interface Visit {
@@ -48,7 +51,8 @@ export interface Visit {
 }
 
 export function createDelivery(deps: DeliveryDependencies) {
-  const { platform, identity, tokens, access, projects, siteFor, view, assistant, feedback } = deps;
+  const { platform, identity, tokens, access, projects, siteFor, view, assistant, feedback, agentTokens } =
+    deps;
   const { config, secrets, database } = platform;
   const secure = config.docsUrl.startsWith('https:');
   let defaultCss: string | undefined;
@@ -60,9 +64,22 @@ export function createDelivery(deps: DeliveryDependencies) {
     if (!site) return 'unknown-site';
     const authorization = c.req.header('authorization');
     let token = null;
+    let agent = null;
     if (authorization?.startsWith('Bearer ')) {
+      // Two kinds of machine credential: a project's deploy/read token, or an agent's.
       token = await tokens.verify(authorization);
-      if (!token) return 'bad-token';
+      if (!token) agent = await agentTokens.verify(authorization);
+      if (!token && !agent) return 'bad-token';
+    }
+    // An agent token speaks only for its own project. It was made by that project's
+    // admin, so with the read scope it reads everything, like a member would.
+    if (agent) {
+      const allowed = agent.projectId === site.project.id && allows(agent.scopes, 'read');
+      await agentTokens.touch(agent.tokenId);
+      return {
+        site,
+        reader: { all: allowed, audiences: [], identified: allowed, member: allowed },
+      };
     }
     const reader = await access.readerFor(site.project, {
       token,

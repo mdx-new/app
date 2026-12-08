@@ -252,6 +252,40 @@ describe('requests, votes and comments', () => {
     expect((await board()).posts[0]!.votes).toBe(1);
   });
 
+  it('keeps the return address on this site', async () => {
+    const client = reader();
+    const offSite = await postForm(client, '/_feedback/vote', {
+      post: first.id,
+      next: 'https://evil.example',
+    });
+    expect(offSite.status).toBe(303);
+    expect(offSite.headers.get('location')).toBe('/_feedback');
+
+    const onSite = await postForm(client, '/_feedback/vote', {
+      post: first.id,
+      next: '/_feedback?post=abc',
+    });
+    expect(onSite.headers.get('location')).toBe('/_feedback?post=abc');
+  });
+
+  it('refuses an oversized form but accepts a long real one', async () => {
+    const huge = await postForm(reader(), '/_feedback/request', {
+      kind: 'feature',
+      title: 'A request with a giant body',
+      body: 'x'.repeat(300 * 1024),
+    });
+    expect(huge.status).toBe(413);
+    expect(await huge.json()).toMatchObject({ status: 413 });
+
+    const ok = await postForm(reader(), '/_feedback/request', {
+      kind: 'feature',
+      title: 'A long but real request',
+      body: 'y'.repeat(19_000),
+      name: 'Ada',
+    });
+    expect(ok.status).toBe(303);
+  });
+
   it('lets a reader forget the browser without losing the vote', async () => {
     const client = reader();
     await postForm(client, '/_feedback/vote', { post: first.id, next: '/_feedback' });
@@ -598,11 +632,15 @@ describe('GitHub issues', () => {
 describe('moderation', () => {
   it('keeps a new request out of sight until the team lets it through', async () => {
     await settings({ moderation: true });
+    const before = (await reader().json<{ board: FeedbackBoard }>(`${DOCS}/_feedback.json`)).body.board
+      .counts;
     const waiting = await submit('Something that needs a look first');
     expect(waiting.visible).toBe(false);
 
     const publicBoard = await reader().json<{ board: FeedbackBoard }>(`${DOCS}/_feedback.json`);
     expect(publicBoard.body.board.posts.some((p) => p.id === waiting.id)).toBe(false);
+    // The totals do not count the request either: a reader is told nothing about the queue.
+    expect(publicBoard.body.board.counts).toEqual(before);
 
     const queue = await board('?waiting=true');
     expect(queue.posts.some((p) => p.id === waiting.id)).toBe(true);
@@ -637,6 +675,15 @@ describe('who may see the board', () => {
     expect(response.body.board.posts.length).toBeGreaterThan(0);
     expect(response.body.roadmap.columns.map((c) => c.id)).toEqual(['now', 'next', 'later']);
     expect(response.body.changelog[0]!.title).toBe('December update');
+    // The internal author key stays on the dashboard; a reader gets the display name only.
+    const everyPost = [
+      ...response.body.board.posts,
+      ...response.body.roadmap.shipped,
+      ...response.body.roadmap.columns.flatMap((column) => column.posts),
+    ];
+    expect(everyPost.length).toBeGreaterThan(0);
+    for (const post of everyPost) expect(post).not.toHaveProperty('author');
+    for (const entry of response.body.changelog) expect(entry).not.toHaveProperty('createdBy');
   });
 
   it('refuses a form posted from another site', async () => {

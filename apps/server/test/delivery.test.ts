@@ -242,6 +242,56 @@ describe('readers with access', () => {
     });
     expect(found).toContain('/team/runbook');
   });
+
+  it('an agent token reads its own project, and only while it lives', async () => {
+    const { body } = await owner.client.json<{ id: string; token: string }>(api('/agent-tokens'), {
+      method: 'POST',
+      json: { name: 'MCP client', scopes: ['read'] },
+    });
+    const client = createClient(server.app);
+    const response = await client.request(`${DOCS}/team/runbook.md`, {
+      headers: { authorization: `Bearer ${body.token}` },
+    });
+    expect(await response.text()).toContain(PAGE_SECRET);
+    // Using it is recorded, so an unused token can be spotted in the dashboard.
+    const list = await owner.client.json<{ tokens: { lastUsedAt: number | null }[] }>(api('/agent-tokens'));
+    expect(list.body.tokens[0]!.lastUsedAt).not.toBeNull();
+
+    // Revoked: from now on it is refused like any other bad credential.
+    await owner.client.json(api(`/agent-tokens/${body.id}`), { method: 'DELETE' });
+    const after = await client.request(`${DOCS}/team/runbook.md`, {
+      headers: { authorization: `Bearer ${body.token}` },
+    });
+    expect(after.status).toBe(401);
+  });
+});
+
+describe('request body limits', () => {
+  it('refuses an oversized question with a problem, not a crash', async () => {
+    const response = await createClient(server.app).request(`${DOCS}/_ask`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ question: 'x'.repeat(70 * 1024) }),
+    });
+    expect(response.status).toBe(413);
+    expect(await response.json()).toMatchObject({ status: 413, code: 'too_large' });
+  });
+
+  it('refuses an oversized sign-in form and still accepts a normal one', async () => {
+    const client = createClient(server.app);
+    const form = (fields: Record<string, string>) =>
+      client.request(`${DOCS}/_docs/auth/link`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams(fields).toString(),
+      });
+
+    const huge = await form({ email: 'sam@example.com', next: '/', pad: 'x'.repeat(300 * 1024) });
+    expect(huge.status).toBe(413);
+
+    const normal = await form({ email: 'sam@example.com', next: '/' });
+    expect(normal.status).toBe(200);
+  });
 });
 
 describe('previews and static output', () => {

@@ -12,9 +12,11 @@ import { projectRoutes } from './http/api/projects.ts';
 import { repositoryRoutes, WEBHOOK_PATH, webhookRoute } from './http/api/repositories.ts';
 import { createBaseApp } from './http/base.ts';
 import { API_PREFIX, createApi } from './http/route.ts';
+import { ASK_PATH } from './modules/delivery/ask.ts';
+import { FEEDBACK_PATH } from './modules/delivery/feedback.ts';
 import { AUTH_PATH } from './modules/identity/auth.ts';
 import { withClientIp } from './platform/http/client-ip.ts';
-import { forbidden, Problem } from './platform/http/errors.ts';
+import { forbidden, Problem, problemResponse } from './platform/http/errors.ts';
 import { STUDIO_PATH, serveStudio } from './platform/http/studio.ts';
 import type { Platform } from './platform/index.ts';
 import { createServices } from './services.ts';
@@ -26,6 +28,25 @@ export async function createApp(platform: Platform) {
   const services = await createServices(platform);
   const app = createBaseApp(platform);
   const adminHost = new URL(config.adminUrl).host;
+
+  // These public paths read a request body before any settings check or rate limit, so each
+  // gets a ceiling here, in front of everything that parses it. The sizes are generous beside
+  // what the forms allow: a request is at most 20,000 characters, a question 1,000.
+  const publicLimits: [string, number, string][] = [
+    [ASK_PATH, 64 * 1024, 'That question is too long.'],
+    [`${FEEDBACK_PATH}/*`, 256 * 1024, 'That form is too large.'],
+    ['/_docs/auth/*', 256 * 1024, 'That form is too large.'],
+    [`${AUTH_PATH}/*`, 256 * 1024, 'That sign-in request is too large.'],
+  ];
+  for (const [path, maxSize, message] of publicLimits) {
+    app.use(
+      path,
+      bodyLimit({
+        maxSize,
+        onError: (c) => problemResponse(c, new Problem(413, 'too_large', message)),
+      }),
+    );
+  }
 
   // Every address except the admin one serves documentation. When both share one address,
   // the management paths (which all start with names no page can have) come first.

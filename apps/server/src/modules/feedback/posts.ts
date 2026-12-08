@@ -205,14 +205,21 @@ export function createPosts(db: Db) {
       return rows.map((r) => toPost(r, voted.has(r.id)));
     },
 
-    /** The numbers the board shows above the list. */
-    async counts(projectId: string) {
+    /**
+     * The numbers the board shows above the list. With `public`, only what a reader may see
+     * is counted: an approved request with a status the public board lists. A request
+     * waiting for approval is a team number, so a reader is told none are waiting.
+     */
+    async counts(projectId: string, options: { public?: boolean } = {}) {
       const rows = await db
         .selectFrom('feedback_post')
         .select(['kind', 'status', 'visible'])
         .where('project_id', '=', projectId)
         .execute();
-      const count = (test: (row: (typeof rows)[number]) => boolean) => rows.filter(test).length;
+      const shown = options.public
+        ? rows.filter((r) => r.visible === 1 && PUBLIC_STATUSES.includes(r.status))
+        : rows;
+      const count = (test: (row: (typeof rows)[number]) => boolean) => shown.filter(test).length;
       return {
         feature: count((r) => r.kind === 'feature'),
         bug: count((r) => r.kind === 'bug'),
@@ -221,7 +228,7 @@ export function createPosts(db: Db) {
         inProgress: count((r) => r.status === 'in_progress'),
         shipped: count((r) => r.status === 'shipped'),
         declined: count((r) => r.status === 'declined'),
-        waiting: count((r) => r.visible === 0),
+        waiting: options.public ? 0 : count((r) => r.visible === 0),
       };
     },
 

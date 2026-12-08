@@ -95,22 +95,10 @@ export async function createServices(platform: Platform): Promise<Services> {
   });
   issueHooks.onIssue = (event) => feedback.syncIssue(event.projectId, event);
 
-  // Delivery serves the pages and the public board, so it is built after both exist.
-  const delivery = createDelivery({
-    platform,
-    identity,
-    tokens,
-    access,
-    projects,
-    siteFor: createSites(projects, platform.config.docsUrl),
-    view,
-    assistant,
-    feedback,
-  });
-
   // The built-in agent uses the same model settings as the reader assistant, so a project
   // configures a model once. It is only offered when the assistant is turned on and has a
-  // key, because an agent that cannot call a model would fail on every run.
+  // key, because an agent that cannot call a model would fail on every run. It is built
+  // before delivery, which accepts an agent token as a reader credential.
   const agents = createAgents({
     platform,
     repositories,
@@ -126,6 +114,20 @@ export async function createServices(platform: Platform): Promise<Services> {
         ...(settings.baseUrl ? { baseUrl: settings.baseUrl } : {}),
       });
     },
+  });
+
+  // Delivery serves the pages and the public board, so it is built after both exist.
+  const delivery = createDelivery({
+    platform,
+    identity,
+    tokens,
+    access,
+    projects,
+    siteFor: createSites(projects, platform.config.docsUrl),
+    view,
+    assistant,
+    feedback,
+    agentTokens: agents.tokens,
   });
 
   return {
