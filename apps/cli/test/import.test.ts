@@ -81,8 +81,33 @@ describe('docs import mkdocs', () => {
     expect(page).toContain('Kestrel sends webhooks.');
   });
 
-  it('only knows mkdocs, mintlify and gitbook, and says so', async () => {
-    await expect(run(['import', 'docusaurus', 'site'])).rejects.toThrow(/mkdocs.*mintlify.*gitbook/i);
+  it('imports a Docusaurus project too', async () => {
+    const source = path.join(folder, 'docusaurus');
+    const target = path.join(folder, 'docusaurus-out');
+    mkdirSync(path.join(source, 'docs'), { recursive: true });
+    writeFileSync(
+      path.join(source, 'docusaurus.config.js'),
+      [
+        'module.exports = {',
+        "  title: 'Kestrel Docs',",
+        "  url: 'https://docs.kestrel.example',",
+        "  baseUrl: '/',",
+        '};',
+      ].join('\n'),
+    );
+    writeFileSync(
+      path.join(source, 'docs/index.md'),
+      ['# Welcome', '', ':::note', 'Kestrel sends webhooks.', ':::'].join('\n'),
+    );
+    expect(await run(['import', 'docusaurus', 'docusaurus', '--into', 'docusaurus-out'])).toBe(0);
+    const page = readFileSync(path.join(target, 'docs/index.md'), 'utf8');
+    expect(page).toContain('> [!NOTE]');
+    expect(page).toContain('Kestrel sends webhooks.');
+    expect(JSON.parse(readFileSync(path.join(target, 'docs.config.json'), 'utf8')).name).toBe('Kestrel Docs');
+  });
+
+  it('only knows mkdocs, mintlify, gitbook and docusaurus, and says so', async () => {
+    await expect(run(['import', 'hugo', 'site'])).rejects.toThrow(/mkdocs.*mintlify.*gitbook/i);
     await expect(run(['import'])).rejects.toThrow(/mkdocs.*mintlify.*gitbook/i);
   });
 });

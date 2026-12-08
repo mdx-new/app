@@ -45,6 +45,7 @@ const HELP = `docs: build and publish documentation from Markdown files
   docs import mkdocs <folder>     bring a MkDocs project over    --into <folder> --force
   docs import mintlify <folder>   bring a Mintlify project over
   docs import gitbook <folder>    bring a GitBook space over
+  docs import docusaurus <folder> bring a Docusaurus site over
                                   the new project goes to <folder>-mdxnew unless --into is given
   docs dev                        preview with live reload       --port
   docs check                      find broken links and mistakes --strict --json

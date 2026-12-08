@@ -1,4 +1,5 @@
 /** Moving a site from another documentation tool into MDX.new. */
+export { type DocusaurusOptions, importDocusaurus } from './docusaurus.ts';
 export { type GitbookOptions, importGitbook } from './gitbook.ts';
 export { importMintlify, type MintlifyOptions } from './mintlify.ts';
 export { type ImportResult, importMkdocs, type MkdocsOptions } from './mkdocs.ts';

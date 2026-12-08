@@ -1,13 +1,13 @@
 ---
 title: Import an existing site
-description: Bring a MkDocs, Material for MkDocs, Mintlify or GitBook project into MDX.new, and read the report of what changed.
+description: Bring a MkDocs, Material for MkDocs, Mintlify, GitBook or Docusaurus project into MDX.new, and read the report of what changed.
 pageType: how-to
 ---
 
-If your documentation is built with MkDocs, Material for MkDocs, Mintlify or GitBook, one
-command reads your project's settings and pages and writes a new MDX.new project. Material
-for MkDocs reaches end of life on **2027-05-05**, so this is the shortest way to move
-without rewriting pages by hand.
+If your documentation is built with MkDocs, Material for MkDocs, Mintlify, GitBook or
+Docusaurus, one command reads your project's settings and pages and writes a new MDX.new
+project. Material for MkDocs reaches end of life on **2027-05-05**, so this is the shortest
+way to move without rewriting pages by hand.
 
 Nothing in the source folder is changed or deleted. The result is a new project in another
 folder, which you can read, edit and publish.
@@ -18,6 +18,7 @@ folder, which you can read, edit and publish.
 docs import mkdocs path/to/your-site
 docs import mintlify path/to/your-site
 docs import gitbook path/to/your-space
+docs import docusaurus path/to/your-site
 ```
 
 The new project is written to `path/to/your-site-mdxnew`, beside the source. To choose the
@@ -38,8 +39,8 @@ docs import mkdocs path/to/your-site --into path/to/new-docs
 > source code, run `pnpm cli import mkdocs ...` wherever this page says `docs import mkdocs`.
 
 > [!NOTE]
-> MkDocs, Mintlify and GitBook can be imported. The command says so if you name another
-> tool.
+> MkDocs, Mintlify, GitBook and Docusaurus can be imported. The command says so if you
+> name another tool.
 
 ## What it converts from MkDocs
 
@@ -133,6 +134,36 @@ It reads `docs.json` (or the older `mint.json`).
 | OpenAPI specs | Copied to `openapi/` and named in the report; they are not drawn as an API reference yet |
 
 Any other component is removed but its content is kept, and the report names it.
+
+## What it converts from Docusaurus
+
+`docusaurus.config.js` (or `.ts`, `.mjs`) is JavaScript, and the importer never runs it. It
+is read as text: when `title`, `tagline`, `url` and `baseUrl` are written plainly they are
+carried over, and a setting built by a function or a variable is named in the report instead
+of guessed at.
+
+| In Docusaurus | In MDX.new |
+| --- | --- |
+| `:::note`, `:::tip`, `:::info`, `:::warning`, `:::danger`, `:::caution` | Callouts, keeping an optional title |
+| `<Tabs>` and `<TabItem value="..." label="...">` | A `Tabs` component. A page that uses it is saved as `.mdx`. A tab without a label is named by its value |
+| `<CodeBlock title="...">` | The code inside, with the title as a bold line above it |
+| `<DocCardList />` | Removed: the list of child pages is not generated. The report names it |
+| `<Hero>`, `<BrowserWindow>` and your own components | Their content is kept, the component is removed, and the report names it |
+| `<details>`, and the components MDX.new has | Kept as they are |
+| `import ... from '@theme/...'` | Removed: `Tabs` and `TabItem` are built in |
+| `sidebars.js` | `_meta.json` in each folder, with the category titles and the page order |
+| `sidebar_position` and `_category_.json` | The page order, when the sidebar is not a plain list |
+| `slug` in the front matter | The page's address: the file moves to the slug's path, and links to the page follow |
+| `static/` and the images in `docs/` | Copied unchanged. A file in `static/img/logo.png` stays at `/img/logo.png` |
+| `redirects` in the client-redirects plugin | `redirects.txt` |
+
+Front matter keeps `title`, `description` and `tags` (a tag written as an object keeps its
+label). Docusaurus-only keys such as `id`, `slug`, `sidebar_label`, `sidebar_position`,
+`sidebar_class_name` and `draft` are dropped and named in the report. A page marked
+`draft: true` is imported like any other, with a note: Docusaurus would not publish it.
+
+The blog, `src/` (custom pages, components and theme overrides), versioned documentation and
+translations are left out on purpose, and the report names them.
 
 ## The report
 
