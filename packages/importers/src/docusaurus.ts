@@ -28,6 +28,7 @@ import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
 import { anchorMap, type LinkFixer, rewriteLinks, routeOf } from './links.ts';
 import { closesFence, fenceOf, toMdx } from './markdown.ts';
 import type { ImportResult } from './mkdocs.ts';
+import { inside } from './paths.ts';
 import { type ImportReport, note, reportMarkdown } from './report.ts';
 
 export interface DocusaurusOptions {
@@ -62,8 +63,18 @@ const SIDEBAR_FILES = ['sidebars.js', 'sidebars.ts', 'sidebars.mjs', 'sidebars.c
 function walk(folder: string, skip: string, report: ImportReport): string[] {
   const found: string[] = [];
   const seen = new Set<string>();
+  // The folder as the file system really has it, so a link's target can be compared.
+  const start = realpathSync(folder);
   const visit = (current: string) => {
     const real = realpathSync(current);
+    if (!inside(start, real)) {
+      note(
+        report.warnings,
+        path.relative(folder, current),
+        'A link points outside the project, so it was not followed.',
+      );
+      return;
+    }
     if (seen.has(real)) return; // a symlink that points back at a folder already read
     seen.add(real);
     for (const entry of readdirSync(current, { withFileTypes: true })) {
@@ -74,8 +85,11 @@ function walk(folder: string, skip: string, report: ImportReport): string[] {
       try {
         const info = statSync(full); // follows a symlink to its target
         if (info.isDirectory()) visit(full);
-        else if (info.isFile()) found.push(relative);
-        else note(report.warnings, relative, 'The entry is neither a file nor a folder, so it was skipped.');
+        else if (info.isFile()) {
+          if (inside(start, realpathSync(full))) found.push(relative);
+          else note(report.warnings, relative, 'A link points outside the project, so it was not copied.');
+        } else
+          note(report.warnings, relative, 'The entry is neither a file nor a folder, so it was skipped.');
       } catch {
         note(
           report.warnings,
@@ -1015,6 +1029,9 @@ export function importDocusaurus(options: DocusaurusOptions): ImportResult {
     if (found) routeBasePath = found[1]!;
   }
   const docsDir = path.resolve(root, docsPath);
+  // The path comes from the repository's own config, so it is not trusted to stay inside.
+  if (!inside(root, docsDir))
+    throw new Error(`The docs path "${docsPath}" is outside the project, so it was not read.`);
   if (!existsSync(docsDir) || !statSync(docsDir).isDirectory())
     throw new Error(`There is no documentation folder at ${docsDir} (docs.path).`);
 
@@ -1226,9 +1243,16 @@ export function importDocusaurus(options: DocusaurusOptions): ImportResult {
     sidebarName = path.basename(sidebarFile);
   } else {
     const referenced = /\bsidebarPath\s*:\s*(?:require\.resolve\()?\s*['"]([^'"]+)['"]/.exec(configText);
-    if (referenced && existsSync(path.resolve(root, referenced[1]!))) {
-      sidebarText = readFileSync(path.resolve(root, referenced[1]!), 'utf8');
-      sidebarName = referenced[1]!;
+    const referencedPath = referenced ? path.resolve(root, referenced[1]!) : null;
+    if (referencedPath && !inside(root, referencedPath))
+      note(
+        report.warnings,
+        'docusaurus.config',
+        `The sidebar file "${referenced![1]}" is outside the project, so it was not read.`,
+      );
+    else if (referencedPath && existsSync(referencedPath)) {
+      sidebarText = readFileSync(referencedPath, 'utf8');
+      sidebarName = referenced![1]!;
     }
   }
   let sidebarValue: JsValue | undefined;
@@ -1545,6 +1569,14 @@ export function importDocusaurus(options: DocusaurusOptions): ImportResult {
     : ['static'];
   for (const dir of staticDirs) {
     const full = path.resolve(root, dir);
+    if (!inside(root, full)) {
+      note(
+        report.warnings,
+        'docusaurus.config',
+        `The static folder "${dir}" is outside the project, so it was not copied.`,
+      );
+      continue;
+    }
     if (!existsSync(full) || !statSync(full).isDirectory()) continue;
     for (const file of walk(full, out, report)) staticPaths.push(`${dir.replace(/\/$/, '')}/${file}`);
   }

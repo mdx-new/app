@@ -22,6 +22,7 @@ import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
 import { anchorMap, type LinkFixer, rewriteLinks, routeOf } from './links.ts';
 import { closesFence, fenceOf, toMdx } from './markdown.ts';
 import type { ImportResult } from './mkdocs.ts';
+import { inside } from './paths.ts';
 import { type ImportReport, note, reportMarkdown } from './report.ts';
 
 export interface MintlifyOptions {
@@ -58,8 +59,18 @@ const stepMarker = (line: string): string | null => {
 function walk(folder: string, skip: string, report: ImportReport): string[] {
   const found: string[] = [];
   const seen = new Set<string>();
+  // The folder as the file system really has it, so a link's target can be compared.
+  const start = realpathSync(folder);
   const visit = (current: string) => {
     const real = realpathSync(current);
+    if (!inside(start, real)) {
+      note(
+        report.warnings,
+        path.relative(folder, current),
+        'A link points outside the project, so it was not followed.',
+      );
+      return;
+    }
     if (seen.has(real)) return; // a symlink that points back at a folder already read
     seen.add(real);
     for (const entry of readdirSync(current, { withFileTypes: true })) {
@@ -70,8 +81,11 @@ function walk(folder: string, skip: string, report: ImportReport): string[] {
       try {
         const info = statSync(full); // follows a symlink to its target
         if (info.isDirectory()) visit(full);
-        else if (info.isFile()) found.push(relative);
-        else note(report.warnings, relative, 'The entry is neither a file nor a folder, so it was skipped.');
+        else if (info.isFile()) {
+          if (inside(start, realpathSync(full))) found.push(relative);
+          else note(report.warnings, relative, 'A link points outside the project, so it was not copied.');
+        } else
+          note(report.warnings, relative, 'The entry is neither a file nor a folder, so it was skipped.');
       } catch {
         note(
           report.warnings,
@@ -155,6 +169,170 @@ function indentLines(lines: string[], indent: string): string[] {
 
 function count(report: ImportReport, name: string): void {
   report.converted[name] = (report.converted[name] ?? 0) + 1;
+}
+
+// ---- module lines -----------------------------------------------------------------------
+
+/**
+ * An import or export line, in the ESM shapes a Mintlify page uses. Prose or example code
+ * that merely starts with the word ("import requests") is not one.
+ */
+const MODULE_LINE =
+  /^[ \t]*(?:import\b[^;\n]*\bfrom\b[^;\n]*;?|import\s+["'][^"']+["'];?|export\s+(?:const|let|var|function|async|class|default|\{))/;
+
+/**
+ * The last line of the block that starts at `start`, counting brackets outside strings.
+ * A function or object written over several lines ends where its brackets balance. Null
+ * when they never do (or not within a sensible number of lines), so nothing is lost.
+ */
+function blockEnd(lines: string[], start: number): number | null {
+  let depth = 0;
+  let quote: string | null = null;
+  for (let at = start; at < lines.length && at - start < 500; at += 1) {
+    const line = lines[at]!;
+    for (let index = 0; index < line.length; index += 1) {
+      const character = line[index]!;
+      if (quote) {
+        if (character === '\\') index += 1;
+        else if (character === quote) quote = null;
+        continue;
+      }
+      if (character === '"' || character === "'" || character === '`') {
+        quote = character;
+        continue;
+      }
+      if (character === '{' || character === '(' || character === '[') depth += 1;
+      else if (character === '}' || character === ')' || character === ']') depth -= 1;
+    }
+    if (depth <= 0) return at;
+    // An unbalanced quote would swallow every later line, so it ends with its line.
+    quote = null;
+  }
+  return null;
+}
+
+/**
+ * Removes attributes whose value is an element written as code (`icon={<svg … />}`), which
+ * a page cannot run. Braces are matched across lines and around strings, so a long icon goes
+ * whole. Removing them before the components are read also lets a tag they broke pair up
+ * again. Code blocks are left alone.
+ */
+function dropCodeAttributes(text: string, context: ConvertContext): string {
+  const lines = text.split('\n');
+  const starts: number[] = [];
+  let offset = 0;
+  for (const line of lines) {
+    starts.push(offset);
+    offset += line.length + 1;
+  }
+  const code = new Set<number>();
+  let fence: string | null = null;
+  lines.forEach((line, at) => {
+    const marker = fenceOf(line);
+    if (fence) {
+      code.add(at);
+      if (closesFence(marker, fence)) fence = null;
+    } else if (marker) {
+      fence = marker;
+      code.add(at);
+    }
+  });
+  const lineAt = (position: number): number => {
+    let low = 0;
+    let high = starts.length - 1;
+    while (low < high) {
+      const middle = Math.ceil((low + high) / 2);
+      if (starts[middle]! <= position) low = middle;
+      else high = middle - 1;
+    }
+    return low;
+  };
+
+  const spans: { start: number; end: number }[] = [];
+  const expression = /(\s[A-Za-z][\w-]*)\s*=\s*\{/g;
+  for (let found = expression.exec(text); found; found = expression.exec(text)) {
+    if (code.has(lineAt(found.index))) continue;
+    const open = found.index + found[0].length - 1;
+    let depth = 0;
+    let quote: string | null = null;
+    let end = -1;
+    for (let at = open; at < text.length; at += 1) {
+      const character = text[at]!;
+      if (quote) {
+        if (character === '\\') at += 1;
+        else if (character === quote) quote = null;
+        continue;
+      }
+      if (character === '"' || character === "'" || character === '`') {
+        quote = character;
+        continue;
+      }
+      if (character === '{') depth += 1;
+      else if (character === '}') {
+        depth -= 1;
+        if (depth === 0) {
+          end = at;
+          break;
+        }
+      }
+    }
+    if (end === -1) continue;
+    // A plain value (`cols={2}`) is not code; an element is.
+    if (!/<[A-Za-z/]/.test(text.slice(open + 1, end))) continue;
+    spans.push({ start: found.index, end: end + 1 });
+    expression.lastIndex = end + 1;
+  }
+  if (!spans.length) return text;
+  note(
+    context.report.warnings,
+    context.file,
+    `${spans.length === 1 ? 'One attribute holds' : `${spans.length} attributes hold`} code (a JSX element), so ${spans.length === 1 ? 'it was' : 'they were'} left out: a page does not run code.`,
+  );
+  let out = text;
+  for (const span of spans.reverse()) out = out.slice(0, span.start) + out.slice(span.end);
+  return out;
+}
+
+/**
+ * Removes import and export lines, which this project never runs in a page. The names they
+ * bring in are still handled by name: a known component is converted, and an unknown one is
+ * removed with its content kept. A line inside a code fence is an example and stays.
+ */
+function dropModuleLines(lines: string[], context: ConvertContext): string[] {
+  const out: string[] = [];
+  let fence: string | null = null;
+  let at = 0;
+  while (at < lines.length) {
+    const line = lines[at]!;
+    const marker = fenceOf(line);
+    if (fence) {
+      out.push(line);
+      if (closesFence(marker, fence)) fence = null;
+      at += 1;
+      continue;
+    }
+    if (marker) {
+      fence = marker;
+      out.push(line);
+      at += 1;
+      continue;
+    }
+    if (!MODULE_LINE.test(line)) {
+      out.push(line);
+      at += 1;
+      continue;
+    }
+    const end = blockEnd(lines, at);
+    const kind = /^[ \t]*(\w+)/.exec(line)?.[1] ?? 'module';
+    note(
+      context.report.skipped,
+      context.file,
+      `An ${kind} line was left out: this project does not run code in pages.`,
+    );
+    // Without a known end, only the line itself goes, so the rest of the page survives.
+    at = end === null ? at + 1 : end + 1;
+  }
+  return out;
 }
 
 // ---- front matter -----------------------------------------------------------------------
@@ -310,13 +488,14 @@ const NATIVE = new Set([
   'ResponseExample',
 ]);
 
+// A component name may hold a dot (`<Tree.File>`), which is how Mintlify nests some.
 const ATTRS = String.raw`((?:\s+(?:[^>"']|"[^"]*"|'[^']*')*)?)`;
-const OPEN_SELF = new RegExp(`^([ \\t]*)<([A-Z][A-Za-z0-9]*)${ATTRS}\\/>\\s*$`);
-const OPEN = new RegExp(`^([ \\t]*)<([A-Z][A-Za-z0-9]*)${ATTRS}>\\s*$`);
-const CLOSE = /^([ \t]*)<\/([A-Z][A-Za-z0-9]*)>\s*$/;
-const PAIRED = new RegExp(`^([ \\t]*)<([A-Z][A-Za-z0-9]*)${ATTRS}>(.*)<\\/\\2>\\s*$`);
+const OPEN_SELF = new RegExp(`^([ \\t]*)<([A-Z][A-Za-z0-9.]*)${ATTRS}\\/>\\s*$`);
+const OPEN = new RegExp(`^([ \\t]*)<([A-Z][A-Za-z0-9.]*)${ATTRS}>\\s*$`);
+const CLOSE = /^([ \t]*)<\/([A-Z][A-Za-z0-9.]*)>\s*$/;
+const PAIRED = new RegExp(`^([ \\t]*)<([A-Z][A-Za-z0-9.]*)${ATTRS}>(.*)<\\/\\2>\\s*$`);
 const INLINE = new RegExp(
-  String.raw`<([A-Z][A-Za-z0-9]*)${ATTRS}\/>|<([A-Z][A-Za-z0-9]*)${ATTRS}>([\s\S]*?)<\/\3>`,
+  String.raw`<([A-Z][A-Za-z0-9.]*)${ATTRS}\/>|<([A-Z][A-Za-z0-9.]*)${ATTRS}>([\s\S]*?)<\/\3>`,
   'g',
 );
 
@@ -326,6 +505,19 @@ function attribute(attrs: string, name: string): string | undefined {
     attrs,
   );
   return found ? (found[1] ?? found[2] ?? found[3]) : undefined;
+}
+
+/**
+ * The value of one attribute, only when it is plain text: `name="text"`, `name='text'`, or
+ * a literal inside braces (`{2}`, `{true}`, `{"text"}`). An attribute that holds code
+ * (`href={href}`) has no value yet, so it is not an address.
+ */
+function textAttribute(attrs: string, name: string): string | undefined {
+  const found = new RegExp(
+    String.raw`(?:^|\s)${name}\s*=\s*(?:"([^"]*)"|'([^']*)'|\{\s*(?:"([^"]*)"|'([^']*)'|(-?\d+(?:\.\d+)?|true|false))\s*\})`,
+  ).exec(attrs);
+  if (!found) return undefined;
+  return found[1] ?? found[2] ?? found[3] ?? found[4] ?? found[5];
 }
 
 function escapeAttribute(value: string): string {
@@ -425,7 +617,9 @@ function render(tag: string, attrs: string, body: string[], context: ConvertCont
     case 'Card': {
       count(report, 'cards');
       note(report.warnings, file, 'A card became a plain list entry; the card layout is gone.');
-      const href = attribute(attrs, 'href');
+      const href = textAttribute(attrs, 'href');
+      if (href === undefined && /\bhref\s*=/.test(attrs))
+        note(report.warnings, file, 'A card link is code, not text, so the card became plain text.');
       const description = convertBody(dedent(body), context)
         .map((line) => line.trim())
         .filter(Boolean)
@@ -632,7 +826,7 @@ function hasComponents(text: string): boolean {
       fence = marker;
       continue;
     }
-    if (/<[A-Z][A-Za-z0-9]*\b/.test(line)) return true;
+    if (/<[A-Z][A-Za-z0-9.]*[\s/>]/.test(line)) return true;
   }
   return false;
 }
@@ -884,12 +1078,22 @@ export function importMintlify(options: MintlifyOptions): ImportResult {
       note(report.skipped, configName, `The OpenAPI spec "${raw}" is a web address; it was not downloaded.`);
       continue;
     }
-    const clean = raw.replace(/^\.?\//, '');
-    if (!existsSync(path.join(root, clean))) {
+    // An absolute path is read where it says, a relative one under the project.
+    const full = path.isAbsolute(raw) ? path.resolve(raw) : path.resolve(root, raw);
+    // The path comes from the repository's config, so it is not trusted to stay inside.
+    if (!inside(root, full)) {
+      note(
+        report.warnings,
+        configName,
+        `The OpenAPI spec "${raw}" is outside the project, so it was not copied.`,
+      );
+      continue;
+    }
+    if (!existsSync(full)) {
       note(report.warnings, configName, `The OpenAPI spec "${raw}" was not found, so it was not copied.`);
       continue;
     }
-    specSet.add(clean);
+    specSet.add(path.relative(root, full).split(path.sep).join('/'));
   }
 
   // ---- pages and other files
@@ -952,7 +1156,10 @@ export function importMintlify(options: MintlifyOptions): ImportResult {
         'ParamField is kept, but the OpenAPI reference it belongs to was only copied as a spec file. Check this page.',
       );
 
-    let converted = normaliseProps(convertBody(body.split('\n'), { file, report, read }).join('\n'));
+    const context: ConvertContext = { file, report, read };
+    const modulesGone = dropModuleLines(body.split('\n'), context).join('\n');
+    const codeGone = dropCodeAttributes(modulesGone, context);
+    let converted = normaliseProps(convertBody(codeGone.split('\n'), context).join('\n'));
     // The front matter is cleaned before the page is checked as MDX, because a key this
     // project does not know is an error to the parser.
     converted = setFrontMatter(converted, title ? { title } : {}, {
@@ -1183,12 +1390,32 @@ export function importMintlify(options: MintlifyOptions): ImportResult {
     let address = cut[1]!;
     const suffix = cut[2]!;
     const clean = address.replace(/^\.?\//, '').replace(/\/$/, '');
-    const file = target ? resolvePage(clean) : undefined;
+    // A destination may name the page with its file extension ("/guide/start.md"), which
+    // is the page's address only after the extension is dropped.
+    const file = target ? (resolvePage(clean) ?? resolvePage(clean.replace(PAGE, ''))) : undefined;
     if (file) address = addressOf(file);
     else address = clean ? `/${clean}` : '/';
     return `${address}${suffix}`;
   };
-  const redirectsSetting = settings.redirects;
+  // A settings file may keep its redirects in another file, as { "$ref": "./redirects.json" }.
+  let redirectsSetting: unknown = settings.redirects;
+  for (
+    let hops = 0;
+    hops < 5 && isMapping(redirectsSetting) && typeof redirectsSetting.$ref === 'string';
+    hops += 1
+  ) {
+    const reference = redirectsSetting.$ref;
+    try {
+      redirectsSetting = JSON.parse(readFileSync(path.resolve(root, reference), 'utf8'));
+    } catch {
+      note(
+        report.warnings,
+        configName,
+        `The redirects file "${reference}" could not be read, so no redirects were written.`,
+      );
+      redirectsSetting = undefined;
+    }
+  }
   const redirectPairs: { from: unknown; to: unknown }[] = [];
   if (Array.isArray(redirectsSetting)) {
     for (const entry of redirectsSetting) {
@@ -1202,10 +1429,30 @@ export function importMintlify(options: MintlifyOptions): ImportResult {
   } else if (isMapping(redirectsSetting)) {
     for (const [from, to] of Object.entries(redirectsSetting)) redirectPairs.push({ from, to });
   }
-  for (const { from, to } of redirectPairs) {
-    if (typeof from !== 'string' || typeof to !== 'string') {
+  for (const { from: rawFrom, to: rawTo } of redirectPairs) {
+    if (typeof rawFrom !== 'string' || typeof rawTo !== 'string') {
       note(report.warnings, configName, 'A redirect without both a source and a target was not written.');
       continue;
+    }
+    let from = rawFrom;
+    let to = rawTo;
+    // Mintlify writes a moving section as "/agent/workflows/:page" → "/automations/:page";
+    // this project writes the same move as a trailing "*" on both sides.
+    const placeholder = /\/:([\w-]+)$/;
+    const fromName = placeholder.exec(from)?.[1];
+    const toName = placeholder.exec(to)?.[1];
+    if (fromName || toName) {
+      if (fromName && fromName === toName) {
+        from = from.replace(placeholder, '/*');
+        to = to.replace(placeholder, '/*');
+      } else {
+        note(
+          report.warnings,
+          configName,
+          `The redirect "${from}" to "${to}" uses a placeholder this project cannot write, so it was left out.`,
+        );
+        continue;
+      }
     }
     redirects.push(`${redirectAddress(from, false)} ${redirectAddress(to, true)}`);
   }

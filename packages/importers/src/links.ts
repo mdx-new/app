@@ -240,6 +240,9 @@ export function rewriteLinks(
       out = out.replace(
         /^((?:[ \t]*>[ \t]?)*[ \t]*\[[^\]]+\]:[ \t]*)(\S+)/,
         (whole, start: string, target: string) => {
+          // A footnote definition ("[^1]: text") is not a link: the text after the colon
+          // is the note itself, not an address.
+          if (/\[\^[^\]]*\]/.test(start)) return whole;
           if (UNSAFE.test(target)) {
             fixer.unsafe?.(file, target);
             return '';

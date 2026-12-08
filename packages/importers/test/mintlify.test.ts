@@ -250,4 +250,116 @@ describe('importing a Mintlify project', () => {
     expect(read(out, 'docs/index.mdx')).not.toContain('og:image');
     expect(warnings(result)).toMatch(/front matter key "og:image" has no meaning here/);
   });
+
+  it('points a redirect at a page named with its extension, and moves a placeholder section', () => {
+    const { out } = run({
+      'docs.json': JSON.stringify({
+        name: 'Docs',
+        navigation: { pages: ['guide/start'] },
+        redirects: [
+          { source: '/old-start', destination: '/guide/start.md' },
+          { source: '/agent/:page', destination: '/automations/:page' },
+          { source: '/mixed/:page', destination: '/automations/fixed' },
+        ],
+      }),
+      'guide/start.mdx': '# Start',
+    });
+    expect(read(out, 'redirects.txt')).toBe('/old-start /guide/start\n/agent/* /automations/*\n');
+  });
+
+  it('leaves out an attribute that holds JSX code, like an svg icon', () => {
+    const { out, result } = run({
+      'docs.json': JSON.stringify({ name: 'Docs', navigation: { pages: ['index'] } }),
+      'index.mdx': '<Card title="One" icon={<svg width="1" />}>Text.</Card>',
+    });
+    const page = read(out, 'docs/index.mdx');
+    expect(page).not.toContain('<svg');
+    expect(page).toContain('- **One**: Text.');
+    expect(warnings(result)).toMatch(/holds code/);
+  });
+
+  it('reads redirects from the file a $ref points at', () => {
+    const { out, result } = run({
+      'docs.json': JSON.stringify({
+        name: 'Docs',
+        navigation: { pages: ['index'] },
+        redirects: { $ref: './redirects.json' },
+      }),
+      'redirects.json': JSON.stringify([{ source: '/old', destination: '/new' }]),
+      'index.mdx': '# Home\n\nBody.',
+    });
+    expect(read(out, 'redirects.txt')).toBe('/old /new\n');
+    expect(warnings(result)).not.toMatch(/redirects/);
+  });
+
+  it('does not turn a card whose link is code into a broken link', () => {
+    const { out, result } = run({
+      'docs.json': JSON.stringify({ name: 'Docs', navigation: { pages: ['index'] } }),
+      'index.mdx': '<Card title="API" href={href}>The reference.</Card>',
+    });
+    const page = read(out, 'docs/index.mdx');
+    expect(page).toContain('- **API**: The reference.');
+    expect(page).not.toContain('](href)');
+    expect(warnings(result)).toMatch(/card link is code, not text/);
+  });
+
+  it('leaves out import and export lines, which this project does not run', () => {
+    const { out, result } = run({
+      'docs.json': JSON.stringify({ name: 'Docs', navigation: { pages: ['index'] } }),
+      'index.mdx': [
+        'import { Thing } from "./thing.jsx";',
+        '',
+        'export const Counter = () => {',
+        '  return <button>1</button>;',
+        '};',
+        '',
+        'Body.',
+      ].join('\n'),
+    });
+    const page = read(out, 'docs/index.mdx');
+    expect(page).not.toContain('import { Thing }');
+    expect(page).not.toContain('Counter');
+    expect(page).not.toContain('<button>');
+    expect(page).toContain('Body.');
+    expect(skipped(result)).toMatch(/does not run code in pages/);
+  });
+
+  it('reads component names with a dot, like <Tree.File>', () => {
+    const { out, result } = run({
+      'docs.json': JSON.stringify({ name: 'Docs', navigation: { pages: ['index'] } }),
+      'index.mdx': [
+        '<Tree>',
+        '  <Tree.Folder name="app">',
+        '    <Tree.File name="page.tsx" />',
+        '  </Tree.Folder>',
+        '</Tree>',
+      ].join('\n'),
+    });
+    const page = read(out, 'docs/index.mdx');
+    expect(page).not.toContain('<Tree.File');
+    expect(page).not.toContain('<Tree.Folder');
+    expect(skipped(result)).toMatch(/<Tree\.File> has no equivalent/);
+  });
+});
+
+describe('staying inside the project', () => {
+  it('does not copy an OpenAPI spec from outside the project', () => {
+    const outside = mkdtempSync(path.join(tmpdir(), 'mintlify-outside-'));
+    try {
+      writeFileSync(path.join(outside, 'spec.json'), '{"openapi":"3.1.0"}');
+      const root = project({
+        'docs.json': JSON.stringify({
+          name: 'Docs',
+          openapi: [path.join(outside, 'spec.json')],
+        }),
+        'index.mdx': '# Home\n',
+      });
+      const out = path.join(root, 'imported');
+      const result = importMintlify({ root, out });
+      expect(existsSync(path.join(out, 'openapi'))).toBe(false);
+      expect(result.report.warnings.map((one) => one.message).join()).toMatch(/outside the project/);
+    } finally {
+      rmSync(outside, { recursive: true, force: true });
+    }
+  });
 });

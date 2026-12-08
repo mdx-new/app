@@ -247,6 +247,46 @@ describe('importing a Nextra project', () => {
     expect(warnings(result)).toMatch(/dynamic route/);
   });
 
+  it('finds the pages in src/content, not the app router beside it', () => {
+    const { out, result } = run({
+      'src/content/index.mdx': '# Home\n\nHello.',
+      'src/content/guide/start.mdx': '# Start\n\nGo.',
+      'src/app/layout.jsx': 'export default function Layout() {}',
+      'src/app/page.jsx': 'export default function Page() {}',
+    });
+    expect(result.report.pages).toBe(2);
+    expect(existsSync(path.join(out, 'docs/index.mdx'))).toBe(true);
+    expect(existsSync(path.join(out, 'docs/guide/start.mdx'))).toBe(true);
+    // The app router is named, but not imported.
+    expect(warnings(result)).toMatch(/more than one pages folder/);
+  });
+
+  it('removes a multi-line export whole, so its body is not left behind', () => {
+    const { out, result } = run({
+      'pages/index.mdx': [
+        '# Demo',
+        '',
+        'export async function Demo() {',
+        '  const mdx = `',
+        '    <Callout>',
+        '      Inside a template.',
+        '    </Callout>`',
+        '  return mdx',
+        '}',
+        '',
+        '<Demo />',
+        '',
+        'After the demo.',
+      ].join('\n'),
+    });
+    const page = read(out, 'docs/index.mdx');
+    expect(page).not.toContain('Inside a template.');
+    expect(page).not.toContain('const mdx');
+    expect(page).toContain('After the demo.');
+    expect(warnings(result)).toMatch(/export was removed/);
+    expect(warnings(result)).not.toMatch(/never closed/);
+  });
+
   it('refuses a folder that already has something in it, unless forced', () => {
     const root = project(SAMPLE);
     const out = path.join(root, 'imported');

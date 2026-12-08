@@ -21,6 +21,7 @@ import { frontMatterSchema } from '@mdxnew/content-model';
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
 import { anchorMap, type LinkFixer, rewriteLinks, routeOf } from './links.ts';
 import { closesFence, convertMarkdown, fenceOf, needsMdx, toMdx } from './markdown.ts';
+import { inside } from './paths.ts';
 import { type ImportReport, note, reportMarkdown } from './report.ts';
 
 export interface MkdocsOptions {
@@ -44,14 +45,25 @@ const EXTERNAL = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i;
 
 /**
  * Every file under `folder`, as paths relative to it with forward slashes. Hidden files are
- * included, as MkDocs copies them too, and a symlink is followed to what it points at. A
- * broken link, or one that loops back to a folder already read, is reported or skipped.
+ * included, as MkDocs copies them too, and a symlink is followed to what it points at,
+ * but only while that stays inside the project: a link to the rest of the machine is
+ * reported, not read. A broken link, or one that loops back, is reported or skipped.
  */
 function walk(folder: string, report: ImportReport): string[] {
   const found: string[] = [];
   const seen = new Set<string>();
+  // The folder as the file system really has it, so a link's target can be compared.
+  const start = realpathSync(folder);
   const visit = (current: string) => {
     const real = realpathSync(current);
+    if (!inside(start, real)) {
+      note(
+        report.warnings,
+        path.relative(folder, current),
+        'A link points outside the project, so it was not followed.',
+      );
+      return;
+    }
     if (seen.has(real)) return; // a symlink that points back at a folder already read
     seen.add(real);
     for (const entry of readdirSync(current, { withFileTypes: true })) {
@@ -60,8 +72,11 @@ function walk(folder: string, report: ImportReport): string[] {
       try {
         const info = statSync(full); // follows a symlink to its target
         if (info.isDirectory()) visit(full);
-        else if (info.isFile()) found.push(relative);
-        else note(report.warnings, relative, 'The entry is neither a file nor a folder, so it was skipped.');
+        else if (info.isFile()) {
+          if (inside(start, realpathSync(full))) found.push(relative);
+          else note(report.warnings, relative, 'A link points outside the project, so it was not copied.');
+        } else
+          note(report.warnings, relative, 'The entry is neither a file nor a folder, so it was skipped.');
       } catch {
         note(
           report.warnings,

@@ -27,6 +27,7 @@ import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
 import { anchorMap, type LinkFixer, rewriteLinks, routeOf } from './links.ts';
 import { closesFence, fenceOf, toMdx } from './markdown.ts';
 import type { ImportResult } from './mkdocs.ts';
+import { inside } from './paths.ts';
 import { type ImportReport, note, reportMarkdown } from './report.ts';
 
 export interface NextraOptions {
@@ -57,8 +58,18 @@ const NEXT_CONFIG = ['next.config.js', 'next.config.mjs', 'next.config.ts', 'nex
 function walk(folder: string, skip: string, report: ImportReport): string[] {
   const found: string[] = [];
   const seen = new Set<string>();
+  // The folder as the file system really has it, so a link's target can be compared.
+  const start = realpathSync(folder);
   const visit = (current: string) => {
     const real = realpathSync(current);
+    if (!inside(start, real)) {
+      note(
+        report.warnings,
+        path.relative(folder, current),
+        'A link points outside the project, so it was not followed.',
+      );
+      return;
+    }
     if (seen.has(real)) return; // a symlink that points back at a folder already read
     seen.add(real);
     for (const entry of readdirSync(current, { withFileTypes: true })) {
@@ -69,8 +80,11 @@ function walk(folder: string, skip: string, report: ImportReport): string[] {
       try {
         const info = statSync(full); // follows a symlink to its target
         if (info.isDirectory()) visit(full);
-        else if (info.isFile()) found.push(relative);
-        else note(report.warnings, relative, 'The entry is neither a file nor a folder, so it was skipped.');
+        else if (info.isFile()) {
+          if (inside(start, realpathSync(full))) found.push(relative);
+          else note(report.warnings, relative, 'A link points outside the project, so it was not copied.');
+        } else
+          note(report.warnings, relative, 'The entry is neither a file nor a folder, so it was skipped.');
       } catch {
         note(
           report.warnings,
@@ -811,6 +825,46 @@ function convertInline(line: string, context: ConvertContext): string {
 }
 
 /**
+ * The last line of the statement that starts at `start`. An export can be a multi-line
+ * function or object, so its brackets are counted until they are all closed again, with
+ * strings, template literals and comments read as text rather than code.
+ */
+function statementEnd(lines: string[], start: number): number {
+  let depth = 0;
+  let quote: string | null = null;
+  let block = false;
+  for (let at = start; at < lines.length; at += 1) {
+    const line = lines[at]!;
+    for (let index = 0; index < line.length; index += 1) {
+      const character = line[index]!;
+      if (block) {
+        if (character === '*' && line[index + 1] === '/') {
+          block = false;
+          index += 1;
+        }
+        continue;
+      }
+      if (quote) {
+        if (character === '\\') index += 1;
+        else if (character === quote) quote = null;
+        continue;
+      }
+      if (character === '/' && line[index + 1] === '/') break;
+      if (character === '/' && line[index + 1] === '*') {
+        block = true;
+        index += 1;
+        continue;
+      }
+      if (character === '"' || character === "'" || character === '`') quote = character;
+      else if (character === '{' || character === '[' || character === '(') depth += 1;
+      else if (character === '}' || character === ']' || character === ')') depth -= 1;
+    }
+    if (depth <= 0 && quote === null && !block) return at;
+  }
+  return lines.length - 1;
+}
+
+/**
  * Translates the components of a page, line by line. A component on lines of its own is
  * paired with its closing tag (same-name tags nest) and its body is converted in turn; a
  * component written inside a line is translated in place. Code blocks are left alone.
@@ -858,12 +912,15 @@ function convertBody(lines: string[], context: ConvertContext): string[] {
       continue;
     }
     if (/^\s*export\s+/.test(line)) {
+      // The whole statement goes, not just its first line: half a function would leave its
+      // body behind, where a template literal can look like an unclosed component.
+      const end = statementEnd(lines, at);
       note(
         context.report.warnings,
         context.file,
-        'An export line was removed; anything it defined is not available to this page.',
+        'An export was removed; anything it defined is not available to this page.',
       );
-      at += 1;
+      at = end + 1;
       continue;
     }
 
@@ -999,7 +1056,9 @@ export function importNextra(options: NextraOptions): ImportResult {
   const outDocs = path.join(out, 'docs');
 
   // ---- where the pages are
-  const CONTENT_DIRS = ['content', 'pages', 'src/pages', 'app', 'src/app'];
+  // Content folders come before app folders: a Nextra 4 project with src/content keeps
+  // its pages there, and src/app only holds the layout that serves them.
+  const CONTENT_DIRS = ['content', 'src/content', 'pages', 'src/pages', 'app', 'src/app'];
   const found = CONTENT_DIRS.filter((dir) => {
     const full = path.resolve(root, dir);
     return existsSync(full) && statSync(full).isDirectory();

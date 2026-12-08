@@ -213,6 +213,12 @@ describe('rewriteLinks', () => {
     expect(text).toBe('[transports]: /advanced/transports/');
   });
 
+  it('leaves a footnote definition alone', () => {
+    const { text, missing } = rewrite('[^1]: Install it first.', 'async.md');
+    expect(text).toBe('[^1]: Install it first.');
+    expect(missing).toEqual([]);
+  });
+
   it('rewrites a reference-style definition inside a blockquote', () => {
     const { text } = rewrite('> [instant]: ../advanced/transports.md#x', 'async.md');
     expect(text).toBe('> [instant]: /advanced/transports/#x');

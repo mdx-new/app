@@ -1,5 +1,13 @@
 /** A whole Docusaurus project in, an MDX.new project out. */
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -346,5 +354,50 @@ describe('importing a Docusaurus site', () => {
   it('says plainly when there is no Docusaurus settings file', () => {
     const root = project({ 'docs/index.md': '# Home' });
     expect(() => importDocusaurus({ root, out: path.join(root, 'out') })).toThrow(/docusaurus\.config/);
+  });
+});
+
+describe('staying inside the project', () => {
+  it('refuses a docs path outside the project', () => {
+    const root = project({
+      'docusaurus.config.js': "module.exports = { title: 'T', docs: { path: '../outside' } };",
+    });
+    expect(() => importDocusaurus({ root, out: path.join(root, 'imported') })).toThrow(/outside the project/);
+  });
+
+  it('does not follow a link out of the project', () => {
+    const outside = mkdtempSync(path.join(tmpdir(), 'docusaurus-outside-'));
+    try {
+      writeFileSync(path.join(outside, 'secret.md'), '# Secret\n');
+      const root = project({
+        'docusaurus.config.js': "module.exports = { title: 'T' };",
+        'docs/index.md': '# Home\n',
+      });
+      symlinkSync(outside, path.join(root, 'docs/linked'));
+      const out = path.join(root, 'imported');
+      const result = importDocusaurus({ root, out });
+      expect(existsSync(path.join(out, 'docs/linked'))).toBe(false);
+      expect(existsSync(path.join(out, 'docs/linked/secret.md'))).toBe(false);
+      expect(warnings(result)).toMatch(/outside the project/);
+    } finally {
+      rmSync(outside, { recursive: true, force: true });
+    }
+  });
+
+  it('does not copy a static folder outside the project', () => {
+    const outside = mkdtempSync(path.join(tmpdir(), 'docusaurus-static-'));
+    try {
+      writeFileSync(path.join(outside, 'x.png'), 'png');
+      const root = project({
+        'docusaurus.config.js': `module.exports = { title: 'T', staticDirectories: [${JSON.stringify(outside)}] };`,
+        'docs/index.md': '# Home\n',
+      });
+      const out = path.join(root, 'imported');
+      const result = importDocusaurus({ root, out });
+      expect(existsSync(path.join(out, 'docs/x.png'))).toBe(false);
+      expect(warnings(result)).toMatch(/outside the project/);
+    } finally {
+      rmSync(outside, { recursive: true, force: true });
+    }
   });
 });
