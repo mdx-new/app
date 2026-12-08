@@ -244,6 +244,9 @@ Built from the owner's brand kit; it replaces the Marginalia look of milestone 1
   CI job that knows the path. It is part of the cache fingerprint, so pages are not reused
   from a build with different addresses. A `docs-pages` workflow publishes this documentation
   with MDX.new itself; it cannot run until the repository exists.
+* **A printable copy (2026-12-07).** With `print: true`, the build also writes `/print.html`:
+  every public page in navigation order, one document to print or save as PDF, with no scripts
+  or navigation. Ordinary pages get print styles too (tabs all shown, controls hidden).
 * **Waiting for the owner:** the GitHub repository, accounts for publishing the command and the
   image, real service accounts (GitHub App, email, sign-in, S3, an AI model), a demo address and
   screen-reader testing. The list is in `launch/NEEDS-ME.md`, which is not in Git.
@@ -280,6 +283,10 @@ Built from the owner's brand kit; it replaces the Marginalia look of milestone 1
   the project's for that folder and below (nested wins key by key), and front matter can set
   `appearance` and a few `theme` tokens. Pages that share a look share one small stylesheet;
   pages without one load nothing extra.
+* **Nextra importer (2026-12-07).** `docs import nextra <folder> --into <folder>` reads a Nextra
+  project (`_meta.json`/`_meta.js` navigation, Callout, Tabs, Steps, Cards, FileTree), copies
+  `public/` assets, rewrites links, reads `theme.config.jsx` and `next.config.js` as text
+  (never runs them), and reports what it cannot read. Tried on fixtures only.
 * **Waiting for the owner:** five teams willing to move a site over.
 
 ## Security and correctness (2026-12-07)
