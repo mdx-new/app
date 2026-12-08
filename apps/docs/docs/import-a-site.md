@@ -209,8 +209,8 @@ brand colour in `theme.json` instead.
 
 ## Tried on real projects
 
-Six public MkDocs projects (MkDocs itself, Material for MkDocs, FastAPI, HTTPX, Pydantic
-and Typer) were imported with it. Four imported with no check errors, and the two that did
+Seven public MkDocs projects (MkDocs itself, Material for MkDocs, FastAPI, HTTPX, Pydantic,
+Typer and SQLModel) were imported with it. Four imported with no check errors, and the two that did
 not only had links that were already broken in their own repositories. The Mintlify starter
 project imports with no check errors, Mintlify's own documentation imports with only links
 to pages missing from it, and HonKit's documentation (a GitBook space) imports with four

@@ -24,7 +24,14 @@ finished page on the right. Saving never publishes: it creates a change for some
 5. Choose **Propose change**, or press `⌘S` (`Ctrl+S` on Windows and Linux). Give it a title
    and, if it helps the reviewer, say why.
 
-On a phone or a small window, use **Write** and **Preview** to switch between the two sides.
+On a phone or a small window, use **Write**, **Visual** and **Preview** to switch between the
+three views.
+
+**Visual** shows the page as blocks. Each heading, paragraph, list, quote or table is a box
+you edit directly, the front matter is a small form above them, and each block has buttons to
+move it, delete it, or add a paragraph after it. Code, components and raw HTML are shown as
+source with **Edit as text** a click away, because changing them in a plain box is safer than
+guessing. A block you do not touch is saved exactly as it was.
 
 What you type is kept in your browser until you propose or discard it, so closing the tab loses
 nothing. If the file changes in the repository in the meantime, the editor warns you.

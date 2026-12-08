@@ -258,8 +258,8 @@ Built from the owner's brand kit; it replaces the Marginalia look of milestone 1
   content tabs to Tabs (saved as `.mdx`, with a fallback when a page cannot be MDX), collapsible
   blocks, snippets, navigation to `_meta.json`, logo, favicon, extra CSS/JS, redirects, keyboard
   shortcuts and critic marks, plus `IMPORT-REPORT.md` naming everything left out. Links are
-  rewritten from MkDocs's mixed file/address meanings, with anchors remapped. Tested against six
-  real public projects (MkDocs, Material for MkDocs, FastAPI, HTTPX, Pydantic, Typer): four import
+  rewritten from MkDocs's mixed file/address meanings, with anchors remapped. Tested against seven
+  real public projects (MkDocs, Material for MkDocs, FastAPI, HTTPX, Pydantic, Typer, SQLModel): four import
   with no check errors, and the other two only have links that were already broken in their own
   repositories (MkDocs links a favicon its repository does not contain; FastAPI's banner needs a
   Jinja macro). Material's own site first took over ten minutes on a single table rule, because a
@@ -326,10 +326,11 @@ Found by a read-only audit of the server modules and fixed the same day:
   (`checked: { by, at }`); the byline shows a verified pip, or a warning ring when the page
   changed after the check, with a build warning. No mark is shown without Git history, and
   no agent-draft or edited state is claimed, because nothing records them yet.
-* **Search quality measured (2026-12-07).** A 78-query evaluation over this documentation
-  and the sample site scores ranking (MRR 0.949, 91% first result, 100% in the top five,
-  from 0.911). The page address and the text of raw HTML are now indexed, and the title
-  weight was raised; a test guards against a large regression. No phrase matching yet.
+* **Search quality measured (2026-12-07, 08).** A 79-query evaluation over this documentation
+  and the sample site scores ranking: MRR 0.965, 94% first result, 99% in the top three, 100%
+  in the top five (from 0.911). The page address, raw HTML text and whole phrases are scored,
+  the title weight is higher, an exact heading or page title gets a bonus, and word endings
+  are folded lightly. A test guards against a large regression.
 * **Dashboard agent workspace (2026-12-07).** The Changes screen can run the built-in agent:
   a task box, streamed text and tool lines, Stop, the outcome, and links to the changes it
   proposed. Verified by type check and build only; a run against a real model was not tried
@@ -343,7 +344,13 @@ Found by a read-only audit of the server modules and fixed the same day:
   selection through the browser's undo stack. Three older editor bugs were fixed with it:
   drafts were keyed without the version (two versions collided), the preview's scroll
   listener accumulated, and ⌘S could reopen the propose dialog under itself. Verified by
-  type check and build only; the visual editor is still to come.
+  type check and build only.
+* **Visual mode (2026-12-08).** Beside Write and Preview, the editor shows each block of the
+  page as a unit to edit (headings, paragraphs, lists, quotes, tables), with metadata fields
+  for the front matter and move/insert/delete actions; code, components and HTML stay as
+  source one click away. Every edit goes through the block model, so a block nobody touched
+  is byte-identical. Undo, caret placement and auto-growing text were only checked by type
+  check, build and unit tests, not in a browser.
 
 ## Differences from the architecture
 
@@ -414,7 +421,7 @@ Status values: **Done** (works and is tested), **Partial** (works with the gaps 
 | PERF-04 | Static HTML with islands | Done | No framework in the browser |
 | PERF-05 | Image optimization | Done | |
 | PERF-07 | Public benchmark suite vs Docusaurus, Starlight, Fumadocs, Zensical, run in CI | Partial | `pnpm benchmark:compare` builds the same 1,000-page site with all five tools. MDX.new 1.47 s and 267 MB peak, against 4.3-15.5 s and 451-2,695 MB for the others (median of 3, one laptop). Not run in CI |
-| SRCH-01 | Local-first full-text search out of the box | Done | Ranking judged on this repository's documentation (78 queries, `packages/search/test/quality.ts`): MRR 0.949, hits@1 91%, hits@3 99%, hits@5 100% |
+| SRCH-01 | Local-first full-text search out of the box | Done | Ranking judged on this repository's documentation (79 queries, `packages/search/test/quality.ts`): MRR 0.965, hits@1 94%, hits@3 99%, hits@5 100% |
 | SRCH-02 | Filters and facets | Partial | Version and tag; audiences apply automatically; no product filter |
 | SRCH-03 | Exclude pages from search; index generated/dynamic routes | Done | |
 | SRCH-04 | Command palette search (Cmd-K) with keyboard navigation and recents | Done | |
