@@ -216,6 +216,10 @@ Before adding one, ask:
 one means editing that list, which is the point: it makes the decision visible in the diff
 instead of buried in a lockfile.
 
+`pnpm run sbom` writes a CycloneDX bill of materials for the whole dependency tree to
+`dist/sbom.cdx.json` (or a path you give it). It reads `pnpm-lock.yaml`, needs no network,
+and is sorted with no timestamp, so two runs give the same bytes and you can diff it.
+
 ## Changing the documentation
 
 The documentation is a MDX.new site in [`apps/docs/docs`](apps/docs/docs). To change it:

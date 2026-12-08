@@ -17,7 +17,8 @@
     "dev": "tsx tooling/dev.ts",
     "cli": "tsx apps/cli/src/main.ts",
     "benchmark": "tsx tooling/benchmark.ts",
-    "benchmark:compare": "tsx tooling/compare.ts"
+    "benchmark:compare": "tsx tooling/compare.ts",
+    "sbom": "tsx tooling/sbom.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
