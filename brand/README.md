@@ -66,7 +66,7 @@ messages) have a shadow.
 - Use sentence case. No hype words, no exclamation marks.
 - Write the name as **MDX.new**. In addresses, where dots are not allowed, use `mdxnew`.
 
-**One line:** Documentation that stays in your repository.
+**One line:** Rich, fast & open-source documentation platform.
 
 **A sentence:** An open-source documentation platform built on plain files, with a beautiful
 reading experience, that you can run entirely yourself.
