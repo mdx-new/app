@@ -427,10 +427,40 @@ const feedback: Migration = {
   },
 };
 
+/**
+ * Questions the assistant could not answer, as a to-do list for the writers.
+ *
+ * One row per distinct question, not per asking: the count and the last time are updated in
+ * place, because "asked eleven times" is the useful fact and eleven identical rows are not.
+ * The question is stored already redacted, so the table never holds an address or a key.
+ */
+const questions: Migration = {
+  async up(db: AnyDb) {
+    await db.schema
+      .createTable('unanswered_question')
+      .addColumn('project_id', 'text', (c) => c.notNull().references('project.id').onDelete('cascade'))
+      .addColumn('id', 'text', (c) => c.primaryKey())
+      .addColumn('question', 'text', (c) => c.notNull())
+      .addColumn('kind', 'text', (c) => c.notNull())
+      .addColumn('asks', 'integer', (c) => c.notNull())
+      .addColumn('first_asked_at', 'bigint', (c) => c.notNull())
+      .addColumn('last_asked_at', 'bigint', (c) => c.notNull())
+      .addColumn('delete_after', 'bigint', (c) => c.notNull())
+      .addUniqueConstraint('unanswered_question_unique', ['project_id', 'question'])
+      .execute();
+    await db.schema
+      .createIndex('unanswered_question_recent')
+      .on('unanswered_question')
+      .columns(['project_id', 'last_asked_at'])
+      .execute();
+  },
+};
+
 const migrations: Record<string, Migration> = {
   '0001_initial': initial,
   '0002_agents': agents,
   '0003_feedback': feedback,
+  '0004_questions': questions,
 };
 
 export async function migrate(db: AnyDb): Promise<void> {

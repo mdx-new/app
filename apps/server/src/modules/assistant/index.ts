@@ -7,6 +7,11 @@ export {
   sectionText,
 } from './ask.ts';
 export {
+  createQuestions,
+  type Questions,
+  type UnansweredKind,
+} from './questions.ts';
+export {
   type AssistantSettingsStore,
   createAssistantSettings,
   type SaveInput,

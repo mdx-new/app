@@ -18,7 +18,7 @@ import {
 } from '../src/modules/assistant/index.ts';
 import type { Project } from '../src/modules/projects/index.ts';
 import { hit } from '../src/platform/ratelimit.ts';
-import { ADMIN, DOCS } from './helpers/client.ts';
+import { ADMIN, createClient, DOCS } from './helpers/client.ts';
 import { type Owner, setUpOwner, type TestServer, testServer } from './helpers/server.ts';
 
 const PRIVATE_WORD = 'quokka';
@@ -412,6 +412,96 @@ describe('answering', () => {
       if (events[0]?.type === 'error') refused += 1;
     }
     expect(refused).toBeGreaterThan(0);
+  });
+});
+
+describe('unanswered questions', () => {
+  const rows = () =>
+    server.platform.database.db
+      .selectFrom('unanswered_question')
+      .selectAll()
+      .orderBy('last_asked_at', 'desc')
+      .execute();
+  const clear = () => server.platform.database.db.deleteFrom('unanswered_question').execute();
+  const url = () => `${ADMIN}/api/v1/projects/${project.id}/questions`;
+
+  beforeAll(async () => {
+    await settings().save(project.id, {
+      enabled: true,
+      provider: 'anthropic',
+      model: 'claude-sonnet-4-5',
+      apiKey: 'sk-ant-test',
+      storeConversations: false,
+      monthlyCapMicros: null,
+    });
+  });
+
+  it('records an abstained question, redacted', async () => {
+    await clear();
+    await ask(
+      ['1', 'The answer is in [9].'],
+      'how do I roll back? my key is sk-ant-abcdefghijkl and I am maya@kestrel.example',
+      { address: '203.0.113.101' },
+    );
+    const [row] = await rows();
+    expect(row).toBeDefined();
+    expect(row!.kind).toBe('abstained');
+    expect(row!.asks).toBe(1);
+    expect(row!.question).toContain('[key]');
+    expect(row!.question).toContain('[email]');
+    expect(row!.question).not.toContain('sk-ant-abcdefghijkl');
+    expect(row!.question).not.toContain('maya@kestrel.example');
+    expect(row!.delete_after).toBeGreaterThan(Date.now());
+  });
+
+  it('records a question that found no page at all', async () => {
+    await clear();
+    await ask(['1', 'Answer [1].'], PRIVATE_WORD, { address: '203.0.113.102' });
+    const [row] = await rows();
+    expect(row).toMatchObject({ kind: 'no-pages', asks: 1 });
+  });
+
+  it('does not record a question that was answered', async () => {
+    await clear();
+    await ask(['1', 'Run `kestrel rollback` [1].'], 'how do I roll back?', {
+      address: '203.0.113.103',
+    });
+    expect(await rows()).toHaveLength(0);
+  });
+
+  it('counts the same question once', async () => {
+    await clear();
+    await ask(['1', 'The answer is in [9].'], 'how do I roll back?', { address: '203.0.113.104' });
+    await ask(['1', 'The answer is in [9].'], 'how do I roll back?', { address: '203.0.113.105' });
+    const all = await rows();
+    expect(all).toHaveLength(1);
+    expect(all[0]!.asks).toBe(2);
+    expect(all[0]!.last_asked_at).toBeGreaterThanOrEqual(all[0]!.first_asked_at);
+  });
+
+  it('lists them for a viewer and dismisses one for a reviewer', async () => {
+    await clear();
+    await ask(['1', 'The answer is in [9].'], 'how do I roll back?', { address: '203.0.113.106' });
+
+    const list = await owner.client.json<{ questions: { id: string; question: string }[] }>(url());
+    expect(list.status).toBe(200);
+    expect(list.body.questions.length).toBeGreaterThan(0);
+    const id = list.body.questions[0]!.id;
+
+    const removed = await owner.client.json<{ removed: boolean }>(`${url()}/${id}`, {
+      method: 'DELETE',
+    });
+    expect(removed.status).toBe(200);
+    expect(removed.body.removed).toBe(true);
+
+    const after = await owner.client.json<{ questions: { id: string }[] }>(url());
+    expect(after.body.questions.some((question) => question.id === id)).toBe(false);
+  });
+
+  it('refuses the list to someone who is not signed in', async () => {
+    const anonymous = createClient(server.app);
+    const answer = await anonymous.json(url());
+    expect(answer.status).toBe(401);
   });
 });
 

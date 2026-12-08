@@ -1,6 +1,7 @@
 /** The reader assistant: which model answers, what it may cost, and what it has cost. */
 import type { AssistantSettings, AssistantUsage } from '@mdxnew/api-contract';
 import { z } from 'zod';
+import { createQuestions } from '../../modules/assistant/index.ts';
 import type { Services } from '../../services.ts';
 import type { Api } from '../route.ts';
 
@@ -10,7 +11,9 @@ const micros = z.number().int().min(0).max(1_000_000_000);
 
 export function assistantRoutes(api: Api, services: Services): void {
   const { assistantSettings } = services;
+  const questions = createQuestions(services.platform.database.db);
   const viewer = { kind: 'project', role: 'viewer' } as const;
+  const reviewer = { kind: 'project', role: 'reviewer' } as const;
   const admin = { kind: 'project', role: 'admin' } as const;
 
   api.route(
@@ -58,5 +61,38 @@ export function assistantRoutes(api: Api, services: Services): void {
     async ({ project }) => {
       await assistantSettings.remove(project.id);
     },
+  );
+
+  // ---- unanswered questions ---------------------------------------------------------
+
+  api.route(
+    {
+      method: 'get',
+      path: '/projects/:projectId/questions',
+      summary: 'Questions the assistant could not answer, most recently asked first',
+      policy: viewer,
+    },
+    async ({ project }) => ({
+      questions: (await questions.list(project.id)).map((row) => ({
+        id: row.id,
+        question: row.question,
+        kind: row.kind,
+        asks: row.asks,
+        firstAskedAt: row.first_asked_at,
+        lastAskedAt: row.last_asked_at,
+      })),
+    }),
+  );
+
+  api.route(
+    {
+      method: 'delete',
+      path: '/projects/:projectId/questions/:questionId',
+      summary: 'Dismiss a question the writers have handled',
+      policy: reviewer,
+    },
+    async ({ project, param }) => ({
+      removed: await questions.dismiss(project.id, param('questionId')),
+    }),
   );
 }

@@ -291,6 +291,19 @@ export interface Database {
     created_at: number;
     delete_after: number;
   };
+  /** A question the assistant could not answer, kept as one row per distinct question. */
+  unanswered_question: {
+    id: string;
+    project_id: string;
+    question: string;
+    /** Why it went unanswered: nothing was found, the answer was refused, or the run broke. */
+    kind: 'no-pages' | 'abstained' | 'failed';
+    /** How many times this same question has been asked. */
+    asks: number;
+    first_asked_at: number;
+    last_asked_at: number;
+    delete_after: number;
+  };
 
   job: {
     id: string;

@@ -30,6 +30,7 @@ import type { Platform } from '../../platform/index.ts';
 import type { ReadingAccess } from '../access/index.ts';
 import type { Reading, SiteView } from '../delivery/index.ts';
 import { createRetrieval } from '../retrieval/index.ts';
+import { createQuestions, type Questions, type UnansweredKind } from './questions.ts';
 import type { AssistantSettingsStore } from './settings.ts';
 
 /** How many pages are offered to the model, and how much of each. */
@@ -71,6 +72,8 @@ export interface AskDependencies {
    * supplies a scripted one, and a self-hoster could supply their own transport.
    */
   provider?(config: AssistantSettings, apiKey: string | null): ModelPort;
+  /** The to-do list of unanswered questions. Built from the database when left out. */
+  questions?: Questions;
 }
 
 /** The text under one heading, so a citation points at a section rather than a whole page. */
@@ -197,6 +200,7 @@ export function redact(text: string): string {
 
 export function createAssistant(deps: AskDependencies) {
   const { platform, view, settings, hit } = deps;
+  const questions = deps.questions ?? createQuestions(platform.database.db);
   const running = new Map<string, number>();
 
   /** Builds the provider for a project, or explains why it cannot. */
@@ -222,6 +226,18 @@ export function createAssistant(deps: AskDependencies) {
   async function overCap(projectId: string): Promise<boolean> {
     const usage = await settings.usage(projectId);
     return usage.capMicros !== null && usage.costMicros >= usage.capMicros;
+  }
+
+  /**
+   * Adds a question to the writers' to-do list. A failure here is logged, never thrown:
+   * the reader's answer has already been sent, and a full to-do list is not their problem.
+   */
+  async function noteUnanswered(projectId: string, question: string, kind: UnansweredKind): Promise<void> {
+    try {
+      await questions.record(projectId, redact(question), kind);
+    } catch (error) {
+      platform.log.error({ err: error }, 'The assistant could not record an unanswered question');
+    }
   }
 
   async function* ask(input: AskInput): AsyncGenerator<AssistantEvent> {
@@ -372,8 +388,21 @@ export function createAssistant(deps: AskDependencies) {
           })
           .execute();
       }
+
+      // A question the docs could not answer becomes a to-do for the writers. An answered
+      // one is never written, and a refused request never reaches this point.
+      const unanswered: UnansweredKind | null =
+        outcome === 'answered'
+          ? null
+          : sources.length === 0
+            ? 'no-pages'
+            : outcome === 'failed'
+              ? 'failed'
+              : 'abstained';
+      if (unanswered) await noteUnanswered(input.projectId, question, unanswered);
     } catch (error) {
       platform.log.error({ err: error }, 'The assistant could not answer a question');
+      await noteUnanswered(input.projectId, question, 'failed');
       yield {
         type: 'error',
         message: 'The assistant could not answer just now. The documentation search still works.',
