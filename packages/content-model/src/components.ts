@@ -60,6 +60,20 @@ export const BUILT_IN_COMPONENTS: Record<string, ComponentSpec> = {
     example: '<Columns cols={2}>…</Columns>',
     props: { cols: 'number' },
   },
+  Hero: {
+    description:
+      'A landing-page opening: a large title, a line under it, and whatever you put inside, usually buttons.',
+    example:
+      '<Hero title="Ship the docs" tagline="Straight from your repository.">\n<Button href="/quickstart">Quickstart</Button>\n</Hero>',
+    props: { title: 'string', tagline: 'string', image: 'string', align: ['start', 'center'] },
+    required: ['title'],
+  },
+  Button: {
+    description: 'A link drawn as a button, for landing pages.',
+    example: '<Button href="/quickstart" icon="zap">Quickstart</Button>',
+    props: { href: 'string', variant: ['primary', 'secondary'], icon: 'string' },
+    required: ['href'],
+  },
   Column: { description: 'One column inside Columns.', example: '', props: {} },
   AccordionGroup: { description: 'A stack of accordions.', example: '', props: {} },
   Accordion: {

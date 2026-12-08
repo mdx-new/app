@@ -94,6 +94,37 @@ describe('a build', () => {
     }
   });
 
+  it('draws a landing hero with its buttons', async () => {
+    const landing = fixture({
+      'docs.config.json': { name: 'Kestrel' },
+      'docs/quickstart.md': '# Quickstart\n',
+      'docs/concepts.md': '# Concepts\n',
+      'docs/index.mdx': [
+        '# Home',
+        '',
+        '<Hero title="Ship the docs" tagline="Straight from the repository.">',
+        '',
+        '<Button href="/quickstart" icon="zap">Quickstart</Button>',
+        '<Button href="/concepts" variant="secondary">Concepts</Button>',
+        '',
+        '</Hero>',
+      ].join('\n'),
+    });
+    try {
+      const result = await build({ root: landing.root });
+      expect(result.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+      const html = readFileSync(path.join(landing.root, 'dist/site/index.html'), 'utf8');
+      expect(html).toContain('class="docs-hero"');
+      expect(html).toContain('docs-hero-title');
+      expect(html).toContain('Straight from the repository.');
+      expect(html).toContain('href="/quickstart"');
+      expect(html).toContain('ds-btn--primary');
+      expect(html).toContain('ds-btn--secondary');
+    } finally {
+      landing.dispose();
+    }
+  });
+
   it('tells an agent what the documentation is and how to read it', () => {
     const skill = read('skill.md');
     expect(skill).toMatch(/^---\nname: [a-z0-9-]+\ndescription: /);

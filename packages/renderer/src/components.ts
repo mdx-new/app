@@ -103,6 +103,23 @@ export function renderComponent(node: ComponentNode, context: Context): string {
         `${icon()}<p class="docs-card-title">${escapeHtml(str('title'))}</p><div class="docs-card-body">${inner()}</div></${tag}>`
       );
     }
+    case 'Hero': {
+      const image = str('image');
+      return (
+        `<section class="docs-hero${str('align') === 'center' ? ' docs-hero--center' : ''}">` +
+        '<div class="docs-hero-text">' +
+        `<p class="docs-hero-title">${escapeHtml(str('title'))}</p>` +
+        (str('tagline') ? `<p class="docs-hero-tagline">${escapeHtml(str('tagline'))}</p>` : '') +
+        `<div class="docs-hero-actions">${inner()}</div>` +
+        '</div>' +
+        (image ? `<img class="docs-hero-image" src="${safeUrl(image)}" alt="">` : '') +
+        '</section>'
+      );
+    }
+    case 'Button': {
+      const variant = str('variant') === 'secondary' ? 'ds-btn--secondary' : 'ds-btn--primary';
+      return `<a class="ds-btn ${variant} docs-button" href="${safeUrl(str('href'))}">${icon()}${inner()}</a>`;
+    }
     case 'AccordionGroup':
       return `<div class="docs-accordions">${inner()}</div>`;
     case 'Accordion':
