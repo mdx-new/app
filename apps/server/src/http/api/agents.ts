@@ -143,9 +143,13 @@ export function agentRoutes(api: Api, services: Services): void {
       summary: 'Open a pull request for a proposed change without accepting it',
       policy: agentPuller,
     },
-    async ({ project, param, actor }) => {
-      const opened = await agents.openPullRequest(project.id, param('changeId'), actor);
-      return opened;
+    async ({ project, param, actor, c }) => {
+      // Read by hand like the apply route: the confirmation is optional, and a request
+      // with no body at all must keep working.
+      const body = (await c.req.json().catch(() => ({}))) as { confirmLeak?: boolean };
+      return agents.openPullRequest(project.id, param('changeId'), actor, {
+        ...(body.confirmLeak === true ? { confirmLeak: true } : {}),
+      });
     },
   );
 

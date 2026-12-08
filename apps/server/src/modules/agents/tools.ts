@@ -12,16 +12,19 @@ import { type AgentTool, tool } from '@mdxnew/agent-core';
 import {
   type AuthoringOptions,
   addedText,
+  audienceFolders,
   type ChangeSet,
   coverageReport,
   createPageChange,
   deletePageChange,
+  effectiveAudiences,
   findPage,
   leakNote,
   leakSources,
   locatePage,
   movePageChange,
   pageAudiences,
+  readMeta,
   readPage,
   setNavigationChange,
   stalePages,
@@ -68,6 +71,8 @@ export interface ToolDependencies {
   actor: string;
   workspace: Workspace;
   options: AuthoringOptions;
+  /** `access.default` from docs.config.json: the labels a page starts with. */
+  accessDefault: string[];
   changes: AgentChanges;
   /** What this run read, shared by its read tools and its propose tools. */
   ledger: LeakLedger;
@@ -97,7 +102,27 @@ async function pagesOf(workspace: Workspace, options: AuthoringOptions) {
 }
 
 export function documentationTools(deps: ToolDependencies): AgentTool[] {
-  const { workspace, options, changes, projectId, actor, ledger, proposed } = deps;
+  const { workspace, options, accessDefault, changes, projectId, actor, ledger, proposed } = deps;
+
+  /**
+   * The access labels in force for a page: the project default, each folder's `_meta.json`
+   * from the content root down, then the page's own front matter.
+   *
+   * The same rule the build uses, so the guard judges a page the way a reader would. Front
+   * matter alone would call a page public when its folder, or the whole project, is not.
+   */
+  const audiencesFor = async (path: string, text: string): Promise<string[]> => {
+    const located = locatePage(path, options);
+    const version = located?.version ?? options.defaultVersion;
+    const folderAudiences: Record<string, string[] | undefined> = {};
+    for (const folder of audienceFolders(path, options.contentDir))
+      folderAudiences[folder] = (await readMeta(workspace, folder, version, options)).audience;
+    return effectiveAudiences(path, options.contentDir, {
+      defaultAudiences: accessDefault,
+      folderAudiences,
+      pageAudiences: pageAudiences(text),
+    });
+  };
 
   /**
    * Notes for text a change copies out of a page with access labels into a more public one.
@@ -107,8 +132,10 @@ export function documentationTools(deps: ToolDependencies): AgentTool[] {
    */
   const leakNotes = async (set: ChangeSet): Promise<string[]> => {
     const before: Record<string, string> = {};
+    const movedTo = new Map<string, string>();
     for (const operation of set.operations) {
       if (operation.kind !== 'move') continue;
+      movedTo.set(operation.to, operation.from);
       try {
         before[operation.from] = (await workspace.read(operation.from)) ?? '';
       } catch {
@@ -125,7 +152,10 @@ export function documentationTools(deps: ToolDependencies): AgentTool[] {
       } catch {
         // A path the workspace refuses is reported, with a reason, when the change is checked.
       }
-      if (text !== null) targetAudiences.set(path, pageAudiences(text));
+      // The new side of a move is not on disk yet, so its own text stands in for the file.
+      const moved = movedTo.get(path);
+      if (text === null && moved !== undefined) text = before[moved] ?? null;
+      targetAudiences.set(path, await audiencesFor(path, text ?? ''));
     }
     return leakSources({
       added,
@@ -164,7 +194,7 @@ export function documentationTools(deps: ToolDependencies): AgentTool[] {
         const found = await findPage(workspace, options, wanted, wantedVersion);
         if (!found) return { text: `There is no page at ${wanted}.`, isError: true };
         const text = (await workspace.read(found.path)) ?? '';
-        ledger.record({ route: found.route, audiences: pageAudiences(text), text });
+        ledger.record({ route: found.route, audiences: await audiencesFor(found.path, text), text });
         return text;
       },
     }),
@@ -191,7 +221,11 @@ export function documentationTools(deps: ToolDependencies): AgentTool[] {
           }
           if (found.length === 0) continue;
           // Only the lines the agent was shown are recorded, not the whole page.
-          ledger.record({ route: page.route, audiences: pageAudiences(body), text: found.join('\n') });
+          ledger.record({
+            route: page.route,
+            audiences: await audiencesFor(page.path, body),
+            text: found.join('\n'),
+          });
           matches.push(...found);
         }
         return matches.length ? matches.join('\n') : `Nothing mentions "${text}".`;

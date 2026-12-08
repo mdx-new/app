@@ -34,6 +34,8 @@ export interface Checkout {
   contentDir: string;
   /** The version a page belongs to when it is not under `_versions/`. */
   defaultVersion: string;
+  /** Who may read a page that says nothing else: `access.default` from docs.config.json. */
+  accessDefault: string[];
   branch: string;
   commit: string;
 }
@@ -82,12 +84,22 @@ export function createCheckouts(platform: Platform, repositories: RepositorySour
   const folder = (projectId: string) => checkoutFolder(platform, projectId);
 
   /** The settings an authoring call needs, read from the checkout itself. */
-  function settingsOf(root: string): { name: string; contentDir: string; defaultVersion: string } {
+  function settingsOf(root: string): {
+    name: string;
+    contentDir: string;
+    defaultVersion: string;
+    accessDefault: string[];
+  } {
     const project = loadProject(root);
     const contentDir = path.relative(project.root, project.contentDir).split(path.sep).join('/');
     // The first configured version is the default, which is the rule the engine uses.
     const defaultVersion = project.config.versions[0]?.id ?? 'latest';
-    return { name: project.config.name, contentDir: contentDir || '.', defaultVersion };
+    return {
+      name: project.config.name,
+      contentDir: contentDir || '.',
+      defaultVersion,
+      accessDefault: [...project.config.access.default],
+    };
   }
 
   /**

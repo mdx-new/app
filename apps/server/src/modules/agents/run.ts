@@ -129,6 +129,7 @@ export async function* runDocumentationAgent(
     actor: input.actor,
     workspace,
     options,
+    accessDefault: checkout.accessDefault,
     changes,
     // One ledger for this run: the read tools fill it and the propose tools check it.
     ledger: createLeakLedger(),

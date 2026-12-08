@@ -38,9 +38,46 @@ export const LEAK_LINE = 20;
 /** How every leak note begins, so a caller can tell one from an ordinary note. */
 export const LEAK_NOTE_START = 'This change copies text from ';
 
-/** A line as it is compared: trimmed, with runs of whitespace made one space. */
+/**
+ * A line as it is compared: the words that remain once Markdown decoration is gone, with
+ * runs of whitespace made one space.
+ *
+ * An agent quoting a restricted line rarely copies it bare: it may put it in a quote or a
+ * list, make it bold, or wrap it in code. Those markers are not words, so they are removed
+ * before comparing. Only the decoration goes: the words stay in their order, so a match is
+ * still a contiguous run of words rather than a bag of common ones.
+ */
 export function normaliseLine(line: string): string {
-  return line.replace(/\s+/g, ' ').trim();
+  return line
+    .split('\n')
+    .map((one) =>
+      one
+        // Inline HTML tags, such as <span> or <br/>.
+        .replace(/<\/?[a-zA-Z][^>]*>/g, ' ')
+        // A blockquote or list marker at the start of the line.
+        .replace(/^\s*(?:>\s*)*(?:(?:[-*+]|\d+[.)])\s+)?/, '')
+        // Emphasis, strong, strikethrough and code markers.
+        .replace(/[*_~`]+/g, ''),
+    )
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Whether `line` appears in `text` as whole words.
+ *
+ * Both sides are already normalised to single spaces, so the only way a substring match
+ * can lie is by starting or ending inside a word.
+ */
+function containsLine(text: string, line: string): boolean {
+  for (let at = text.indexOf(line); at !== -1; at = text.indexOf(line, at + 1)) {
+    const end = at + line.length;
+    const startsWell = at === 0 || text[at - 1] === ' ';
+    const endsWell = end === text.length || text[end] === ' ';
+    if (startsWell && endsWell) return true;
+  }
+  return false;
 }
 
 /** The access labels a page declares in its own front matter. */
@@ -51,6 +88,66 @@ export function pageAudiences(text: string): string[] {
     .filter((item): item is string => typeof item === 'string')
     .map((item) => item.trim())
     .filter(Boolean);
+}
+
+/** The sort the access rules use, so two labels in a different order are the same set. */
+function unique(list: string[]): string[] {
+  return [...new Set(list)].sort();
+}
+
+/**
+ * One layer of access applied to what the layers above allowed.
+ *
+ * The same rule as `narrowAudience` in @mdxnew/access-policy, which the build uses: a layer
+ * that names no audience changes nothing; a layer that names one replaces the inherited set
+ * with its own, unless it names one the layer above does not allow, in which case the
+ * inherited set is kept (the build reports that as an error).
+ */
+function narrow(current: string[], next: string[] | undefined): string[] {
+  if (!next?.length) return current;
+  if (current.length === 0) return unique(next);
+  const extra = next.filter((label) => !current.includes(label));
+  return extra.length > 0 ? current : unique(next);
+}
+
+/**
+ * The folders above a page whose `_meta.json` can narrow it, from the documentation root
+ * down to the page's own folder. A page under `_versions/<id>/` starts at the version's
+ * folder, which is the layer the build reads its settings from.
+ */
+export function audienceFolders(path: string, contentDir: string): string[] {
+  const prefix = `${contentDir.replace(/\/$/, '')}/`;
+  let rest = path.startsWith(prefix) ? path.slice(prefix.length) : path;
+  const versioned = /^_versions\/[^/]+\/(.+)$/.exec(rest);
+  if (versioned) rest = versioned[1]!;
+  const cut = rest.lastIndexOf('/');
+  const segments = cut === -1 ? [] : rest.slice(0, cut).split('/').filter(Boolean);
+  return ['', ...segments.map((_, index) => segments.slice(0, index + 1).join('/'))];
+}
+
+/** What the access labels of a page are worked out from. */
+export interface AccessLayers {
+  /** `access.default` from docs.config.json: what everyone may read by default. */
+  defaultAudiences: string[];
+  /** The audience each folder's `_meta.json` declares, by folder path inside the documentation. */
+  folderAudiences: Record<string, string[] | undefined>;
+  /** The audience the page declares in its own front matter. */
+  pageAudiences: string[];
+}
+
+/**
+ * The access labels in force for a page: the project default, narrowed by every folder's
+ * `_meta.json` from the content root down, then by the page's own front matter.
+ *
+ * This is the build's rule (packages/engine/src/content.ts), repeated here because the leak
+ * guard has to judge a page the same way a reader does. Reading only the front matter would
+ * call a page public when its folder or the whole project is restricted.
+ */
+export function effectiveAudiences(path: string, contentDir: string, layers: AccessLayers): string[] {
+  let access = [...layers.defaultAudiences];
+  for (const folder of audienceFolders(path, contentDir))
+    access = narrow(access, layers.folderAudiences[folder]);
+  return narrow(access, layers.pageAudiences);
 }
 
 /** The text a change would add, by the file it lands in. A move keeps the text it had. */
@@ -100,7 +197,7 @@ export function leakSources({ added, read, targetAudiences }: LeakCheck): LeakSo
     for (const source of restricted) {
       // A target that keeps every label of the source is no more public than the source.
       if (target && source.audiences.every((label) => target.includes(label))) continue;
-      if (!lines.some((line) => source.text.includes(line))) continue;
+      if (!lines.some((line) => containsLine(source.text, line))) continue;
       found.set(source.route, { route: source.route, audiences: source.audiences });
     }
   }

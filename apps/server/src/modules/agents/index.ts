@@ -74,6 +74,32 @@ export function createAgents(deps: AgentDependencies) {
     workspaceFor: (projectId) => checkouts.ensure(projectId),
   });
 
+  /**
+   * The gate for a change that may copy restricted text: refused until a person confirms,
+   * whichever way it would reach a branch (accepting it, or opening a pull request for it),
+   * with the confirmation written to the audit log.
+   */
+  async function confirmLeaks(
+    projectId: string,
+    change: { id: string; title: string; notes: string[] },
+    actor: string,
+    options: { confirmLeak?: boolean },
+    through: 'apply' | 'pull_request',
+  ): Promise<void> {
+    const leakNotes = change.notes.filter(isLeakNote);
+    if (leakNotes.length === 0) return;
+    if (!options.confirmLeak)
+      throw conflict(
+        `This change may copy restricted text. ${leakNotes.join(' ')} Do it again with confirmation if that is intended.`,
+      );
+    await audit.record(projectId, {
+      actor,
+      action: 'change.leak_confirmed',
+      subject: change.id,
+      detail: { title: change.title, notes: leakNotes, through },
+    });
+  }
+
   return {
     tokens,
     audit,
@@ -102,23 +128,8 @@ export function createAgents(deps: AgentDependencies) {
     ): Promise<AgentChange> {
       const change = await changes.get(projectId, changeId);
       if (change.status !== 'proposed') throw conflict(`That change was already ${change.status}.`);
-      // Text copied out of a restricted page into a more public one needs a person to say
-      // they mean it. The notes name the page and its labels, never the text itself.
-      const leakNotes = change.notes.filter(isLeakNote);
-      if (leakNotes.length > 0 && !options.confirmLeak) {
-        throw conflict(
-          `This change may copy restricted text. ${leakNotes.join(' ')} Accept it again with confirmation if that is intended.`,
-        );
-      }
-      if (leakNotes.length > 0) {
-        await audit.record(projectId, {
-          actor,
-          action: 'change.leak_confirmed',
-          subject: changeId,
-          detail: { title: change.title, notes: leakNotes },
-        });
-      }
-      const opened = await this.openPullRequest(projectId, changeId, actor);
+      // Opening the pull request is where the leak gate sits, so it is not repeated here.
+      const opened = await this.openPullRequest(projectId, changeId, actor, options);
       return changes.markApplied(projectId, changeId, actor, {
         url: opened.url,
         number: opened.number,
@@ -133,9 +144,18 @@ export function createAgents(deps: AgentDependencies) {
      * the branch on GitHub both start from the same commit and a reviewer sees exactly what
      * the agent proposed.
      */
-    async openPullRequest(projectId: string, changeId: string, actor: string): Promise<OpenedPullRequest> {
+    async openPullRequest(
+      projectId: string,
+      changeId: string,
+      actor: string,
+      options: { confirmLeak?: boolean } = {},
+    ): Promise<OpenedPullRequest> {
       const change = await changes.get(projectId, changeId);
       if (change.status === 'rejected') throw conflict('That change was rejected.');
+      // Text copied out of a restricted page into a more public one needs a person to say
+      // they mean it, and this writes the text to a branch just as accepting does. The
+      // notes name the page and its labels, never the text itself.
+      await confirmLeaks(projectId, change, actor, options, 'pull_request');
       const port = await repositories.pullRequestPort(projectId);
       if (!port) {
         throw conflict(

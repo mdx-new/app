@@ -7,7 +7,17 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { ChangeSet } from '../src/index.ts';
-import { addedText, isLeakNote, leakNote, leakSources, normaliseLine, pageAudiences } from '../src/index.ts';
+import {
+  type AccessLayers,
+  addedText,
+  audienceFolders,
+  effectiveAudiences,
+  isLeakNote,
+  leakNote,
+  leakSources,
+  normaliseLine,
+  pageAudiences,
+} from '../src/index.ts';
 
 const LINE = 'The backup key is kept in the on-call vault, behind the second door.';
 
@@ -28,6 +38,90 @@ describe('page audiences', () => {
     expect(pageAudiences('---\naudience: [staff, partner]\n---\n\n# Page\n')).toEqual(['staff', 'partner']);
     expect(pageAudiences('# Page with no front matter\n')).toEqual([]);
     expect(pageAudiences('---\naudience: []\n---\n')).toEqual([]);
+  });
+});
+
+describe('effective audiences', () => {
+  const layers = (over: Partial<AccessLayers> = {}): AccessLayers => ({
+    defaultAudiences: [],
+    folderAudiences: {},
+    pageAudiences: [],
+    ...over,
+  });
+
+  it('starts from the project default', () => {
+    expect(
+      effectiveAudiences('docs/guide/install.md', 'docs', layers({ defaultAudiences: ['staff'] })),
+    ).toEqual(['staff']);
+    expect(effectiveAudiences('docs/guide/install.md', 'docs', layers())).toEqual([]);
+  });
+
+  it('narrows by each folder from the root down', () => {
+    expect(
+      effectiveAudiences('docs/team/runbook.md', 'docs', layers({ folderAudiences: { team: ['staff'] } })),
+    ).toEqual(['staff']);
+    expect(
+      effectiveAudiences(
+        'docs/team/deep/runbook.md',
+        'docs',
+        layers({ folderAudiences: { 'team/deep': ['partner'] } }),
+      ),
+    ).toEqual(['partner']);
+    // A folder with no audience of its own does not undo the one above it.
+    expect(
+      effectiveAudiences(
+        'docs/team/deep/runbook.md',
+        'docs',
+        layers({ folderAudiences: { team: ['staff'] } }),
+      ),
+    ).toEqual(['staff']);
+  });
+
+  it('lets the page narrow further, but never widen', () => {
+    expect(
+      effectiveAudiences(
+        'docs/team/runbook.md',
+        'docs',
+        layers({
+          folderAudiences: { team: ['staff', 'partner'] },
+          pageAudiences: ['staff'],
+        }),
+      ),
+    ).toEqual(['staff']);
+    // Naming an audience the folder does not allow keeps the folder's labels.
+    expect(
+      effectiveAudiences(
+        'docs/team/runbook.md',
+        'docs',
+        layers({ folderAudiences: { team: ['staff'] }, pageAudiences: ['partner'] }),
+      ),
+    ).toEqual(['staff']);
+  });
+
+  it('keeps the inherited labels when a folder names one the parent does not allow', () => {
+    expect(
+      effectiveAudiences(
+        'docs/team/runbook.md',
+        'docs',
+        layers({ defaultAudiences: ['staff'], folderAudiences: { team: ['partner'] } }),
+      ),
+    ).toEqual(['staff']);
+  });
+
+  it('reads a versioned page from its version folder', () => {
+    expect(audienceFolders('docs/_versions/2.0/team/runbook.md', 'docs')).toEqual(['', 'team']);
+    expect(
+      effectiveAudiences(
+        'docs/_versions/2.0/team/runbook.md',
+        'docs',
+        layers({ folderAudiences: { team: ['staff'] } }),
+      ),
+    ).toEqual(['staff']);
+  });
+
+  it('lists the folders above a page from the root down', () => {
+    expect(audienceFolders('docs/team/deep/runbook.md', 'docs')).toEqual(['', 'team', 'team/deep']);
+    expect(audienceFolders('docs/index.md', 'docs')).toEqual(['']);
   });
 });
 
@@ -73,6 +167,53 @@ describe('the leak guard', () => {
     });
     expect(sources).toHaveLength(1);
     expect(normaliseLine('  a   b\t c ')).toBe('a b c');
+  });
+
+  it('sees through the Markdown an agent may wrap a copied line in', () => {
+    for (const marked of [
+      `> ${LINE}`,
+      `- ${LINE}`,
+      `1. ${LINE}`,
+      `**${LINE}**`,
+      `_${LINE}_`,
+      `\`${LINE}\``,
+      `<span>${LINE}</span>`,
+    ]) {
+      const sources = check({
+        added: [{ path: 'docs/a.md', text: `${marked}\n` }],
+        read: [{ route: '/team/runbook', audiences: ['staff'], text: LINE }],
+        targetAudiences: {},
+      });
+      expect(sources, marked).toHaveLength(1);
+    }
+  });
+
+  it('does not flag an ordinary long sentence that is not in the restricted page', () => {
+    const ordinary = 'Remember to confirm the count with the API team before you publish.';
+    expect(
+      check({
+        added: [{ path: 'docs/a.md', text: ordinary }],
+        read: [{ route: '/team/runbook', audiences: ['staff'], text: LINE }],
+        targetAudiences: {},
+      }),
+    ).toEqual([]);
+    expect(normaliseLine('- a  b')).toBe('a b');
+  });
+
+  it('treats the project default as a restriction, like a folder or front matter', () => {
+    const audiences = effectiveAudiences('docs/guide/install.md', 'docs', {
+      defaultAudiences: ['staff'],
+      folderAudiences: {},
+      pageAudiences: [],
+    });
+    expect(audiences).toEqual(['staff']);
+    expect(
+      check({
+        added: [{ path: 'docs/public/out.md', text: LINE }],
+        read: [{ route: '/guide/install', audiences, text: LINE }],
+        targetAudiences: { 'docs/public/out.md': [] },
+      }),
+    ).toHaveLength(1);
   });
 
   it('does not flag a target that keeps every label of the source', () => {

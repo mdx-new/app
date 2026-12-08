@@ -35,6 +35,8 @@ let project: Project;
 
 /** Long, distinctive lines for the leak guard: one from a staff page, one from a public page. */
 const RESTRICTED_LINE = 'The backup key is kept in the on-call vault, behind the second door.';
+/** A line from a page only its folder's `_meta.json` restricts. */
+const FOLDER_LINE = 'The rotation schedule lives in the section binder, on the third shelf.';
 const PUBLIC_LINE = 'Anyone may read the release checklist, and it is short.';
 const LEAK_NOTE = 'This change copies text from /team/runbook, which only staff may read.';
 
@@ -214,6 +216,9 @@ beforeAll(async () => {
     'site/docs/team/runbook.md': `---\ntitle: Team runbook\naudience: [staff]\n---\n\n# Team runbook\n\n${RESTRICTED_LINE}\n`,
     'site/docs/team/notes.md':
       '---\ntitle: Team notes\naudience: [staff]\n---\n\n# Team notes\n\nNothing yet.\n',
+    // A page restricted only by its folder, with nothing in its own front matter.
+    'site/docs/section/_meta.json': JSON.stringify({ audience: ['staff'] }),
+    'site/docs/section/secret.md': `# Section secret\n\n${FOLDER_LINE}\n`,
   });
 
   model = await fakeModel();
@@ -756,6 +761,18 @@ describe('the leak guard', () => {
     expect(String(unconfirmed)).toContain('confirm');
     expect(github.commits).toHaveLength(0);
 
+    // Opening a pull request writes the same text to a branch, so it needs the same gate.
+    const unconfirmedPr = await deciding
+      .openPullRequest(project.id, change.id, 'user:maya')
+      .catch((error) => error);
+    expect(String(unconfirmedPr)).toContain('confirm');
+    expect(github.commits).toHaveLength(0);
+    const opened = await deciding.openPullRequest(project.id, change.id, 'user:maya', {
+      confirmLeak: true,
+    });
+    expect(opened.url).toBeTruthy();
+    expect(github.commits.length).toBeGreaterThan(0);
+
     const accepted = await deciding.accept(project.id, change.id, 'user:maya', { confirmLeak: true });
     expect(accepted.status).toBe('applied');
     expect(actions(await audit())).toContain('change.leak_confirmed');
@@ -800,6 +817,58 @@ describe('the leak guard', () => {
       { text: 'Proposed.' },
     ]);
     expect(leakNotes(await proposed('Public checklist'))).toEqual([]);
+  });
+
+  it('flags text from a page only its folder keeps staff-only', async () => {
+    await runAgent([
+      { calls: [{ name: 'read_page', arguments: { route: '/section/secret' } }] },
+      {
+        calls: [
+          {
+            name: 'propose_changes',
+            arguments: {
+              title: 'Folder copy',
+              operations: [
+                {
+                  kind: 'create',
+                  path: 'docs/guide/folder-copy.md',
+                  content: `# Copy\n\n${FOLDER_LINE}\n`,
+                },
+              ],
+            },
+          },
+        ],
+      },
+      { text: 'Proposed.' },
+    ]);
+    expect(leakNotes(await proposed('Folder copy'))).toEqual([
+      'This change copies text from /section/secret, which only staff may read.',
+    ]);
+  });
+
+  it('does not flag text proposed into a folder that is staff-only', async () => {
+    await runAgent([
+      { calls: [{ name: 'read_page', arguments: { route: '/team/runbook' } }] },
+      {
+        calls: [
+          {
+            name: 'propose_changes',
+            arguments: {
+              title: 'Restricted target',
+              operations: [
+                {
+                  kind: 'create',
+                  path: 'docs/section/target.md',
+                  content: `# Target\n\n${RESTRICTED_LINE}\n`,
+                },
+              ],
+            },
+          },
+        ],
+      },
+      { text: 'Proposed.' },
+    ]);
+    expect(leakNotes(await proposed('Restricted target'))).toEqual([]);
   });
 
   it('cannot flag text the agent never read', async () => {

@@ -31,7 +31,10 @@ export {
 } from './drift.ts';
 export { type FrontMatter, readFrontMatter, writeFrontMatter } from './frontmatter.ts';
 export {
+  type AccessLayers,
   addedText,
+  audienceFolders,
+  effectiveAudiences,
   isLeakNote,
   LEAK_LINE,
   LEAK_NOTE_START,
