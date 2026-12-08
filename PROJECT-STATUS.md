@@ -299,6 +299,23 @@ Found by a read-only audit of the server modules and fixed the same day:
 * **Agent tokens** are now accepted as reader credentials (read scope, own project only),
   and their last use is recorded; before this nothing on the server accepted one.
 
+## Stage 4 of PLAN.md: docs that stay true (in progress)
+
+* **Code examples run during the build (2026-12-07).** A fence marked `run` (bash, sh or
+  shell) is executed when the project sets `code.run: true` in `docs.config.json`, and never
+  in a server build or an untrusted one (a fork's pull request). A failing, timed-out or
+  unrunnable example is an error at its file and line. Each runs in a fresh temporary folder
+  with a small environment, a 10-second timeout that kills the whole process group and
+  bounded output; it is a guard against accidents, not a sandbox, and the docs say so.
+* **Questions the docs could not answer (2026-12-07).** An abstained, failed or empty
+  assistant question is kept (redacted, one row per question with a count, removed after 90
+  days), listed at `GET /projects/:id/questions` for any member and dismissed by a reviewer.
+  Answered questions are never kept.
+* **Dashboard agent workspace (2026-12-07).** The Changes screen can run the built-in agent:
+  a task box, streamed text and tool lines, Stop, the outcome, and links to the changes it
+  proposed. Verified by type check and build only; a run against a real model was not tried
+  (no model key here).
+
 ## Differences from the architecture
 
 | Topic | Architecture said | Built | Why |
