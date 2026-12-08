@@ -160,7 +160,7 @@ Running the server needs the dashboard built once (`pnpm build`), `APP_SECRET` (
 * **Codex: not tested.** The `codex` command is not installed on this machine. The configuration is documented (`[mcp_servers.docs]` in `~/.codex/config.toml`) and the skill is written to `AGENTS.md`, which is where Codex looks, but neither has been run.
 * Bugs found by these checks and fixed: the checkout was looked for at the top of the repository instead of at `docsRoot`, so every proposal said "no repository connected"; a proposal made before the first fetch failed for the same reason; accepting a change wrote to a checkout that the next refresh deletes, so an accepted change would have vanished (accepting now commits to a branch and opens a pull request); commit paths were not prefixed with `docsRoot`, so a site in `site/` would have written to the wrong place; a person who signed in but had not opened the dashboard yet was treated as a stranger by the API until they loaded `/session`.
 * This also starts three features planned for 1.0: **AUT-01** (page-to-code mappings in front matter, which `docs stale` reads), **AUT-02** (stale-page detection, as a command and a tool rather than a GitHub Action) and **AUT-03** (a docs-update pull-request bot, human-gated and never auto-merging).
-* Not built: a dashboard screen for proposals, tokens and the audit log (the API exists, the screens do not; the Changes screen came in milestone 14, and agent tokens and the audit log on 2026-12-07 - the tokens are not yet accepted by any server route); the leak guard and secret scanning from `architecture/07-agents.md` §4; resuming a crashed run from its last step; `ask_person`; reading repository code (`read_repo_file`, `search_repo`); and authoring over the remote `/_mcp`, which stays read-only.
+* Not built: a dashboard screen for proposals, tokens and the audit log (the API exists, the screens do not; the Changes screen came in milestone 14, agent tokens and the audit log on 2026-12-07, and a reader can now authenticate with an agent token); the access-label leak guard from `architecture/07-agents.md` §4 (secret scanning was added on 2026-12-07); resuming a crashed run from its last step; `ask_person`; reading repository code (`read_repo_file`, `search_repo`); and authoring over the remote `/_mcp`, which stays read-only.
 
 ### Milestone 12 (2026-12-06)
 
@@ -268,6 +268,10 @@ Built from the owner's brand kit; it replaces the Marginalia look of milestone 1
   redirects and OpenAPI specs copied to `openapi/`. Unknown components are unwrapped and named in
   `IMPORT-REPORT.md`. The Mintlify starter project imports with no check errors; no real
   customer site has been tried.
+* **GitBook importer (2026-12-07).** `docs import gitbook <folder> --into <folder>` reads a
+  GitBook space (`.gitbook.yaml` or a bare `README.md`/`SUMMARY.md`): navigation, hints,
+  tabs, code blocks, embeds, file links, includes, assets, links and redirects, with
+  `IMPORT-REPORT.md` for everything else. Tried on fixtures only.
 * **Waiting for the owner:** five teams willing to move a site over.
 
 ## Security and correctness (2026-12-07)
@@ -327,7 +331,7 @@ Status values: **Done** (works and is tested), **Partial** (works with the gaps 
 | ID | Feature | Status | Notes |
 |---|---|---|---|
 | CORE-01 | Markdown + MDX pages with front matter | Done | |
-| CORE-02 | Built-in component set | Done | |
+| CORE-02 | Built-in component set | Done | Including `Hero` and `Button` for landing pages (2026-12-07) |
 | CORE-03 | GitHub-style admonitions (`> [!NOTE]`) | Done | |
 | CORE-04 | Tabs/code groups that sync site-wide (npm/pnpm, language) | Done | |
 | CORE-05 | Code blocks | Done | |
@@ -388,7 +392,7 @@ Status values: **Done** (works and is tested), **Partial** (works with the gaps 
 | IMP-01 | `docs init` | Done | |
 | IMP-02 | Mintlify importer (docs.json/mint.json, components, snippets, OpenAPI) | Done | `docs import mintlify`. Tried only on fixtures and the starter project, not on a real customer site |
 | IMP-04 | MkDocs / Material for MkDocs importer, ready before the 2027-05-05 end of life | Done | `docs import mkdocs`. Tried on six real public projects; no outside team has used it yet |
-| IMP-05 | GitBook importer (Git Sync repos and exports) | Not started | |
+| IMP-05 | GitBook importer (Git Sync repos and exports) | Done | `docs import gitbook`. Tried on fixtures only, not on a real GitBook space |
 | IMP-06 | Import report | Done | `IMPORT-REPORT.md`: what was translated, what was left out, what needs a look |
 | IMP-08 | Redirect generation from old URLs during import | Done | From the redirects plugin and from `use_directory_urls: false` |
 | QLT-01 | Reliable broken link/anchor/image checker in dev, build and CI | Done | |
