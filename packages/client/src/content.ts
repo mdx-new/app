@@ -10,7 +10,16 @@ function selectTab(group: HTMLElement, label: string): void {
     tab.setAttribute('aria-selected', String(selected));
     tab.tabIndex = selected ? 0 : -1;
     const panel = document.getElementById(tab.getAttribute('aria-controls') ?? '');
-    if (panel) panel.hidden = !selected;
+    if (panel) {
+      panel.hidden = !selected;
+      // A short fade on the panel that appears confirms the switch; the class is removed
+      // first so choosing the same tab twice replays nothing and choosing another does.
+      if (selected) {
+        panel.classList.remove('is-shown');
+        void panel.offsetWidth;
+        panel.classList.add('is-shown');
+      }
+    }
   }
 }
 

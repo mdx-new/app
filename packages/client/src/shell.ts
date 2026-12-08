@@ -32,9 +32,12 @@ export function setUpShell(): void {
 
     if (target.closest('[data-theme-toggle]')) {
       const dark = getComputedStyle(root).colorScheme === 'dark';
-      root.dataset.theme = dark ? 'light' : 'dark';
-      remember('docs-theme', root.dataset.theme);
-      document.dispatchEvent(new CustomEvent('docs:theme'));
+      const next = dark ? 'light' : 'dark';
+      smoothlyColour(() => {
+        root.dataset.theme = next;
+        remember('docs-theme', next);
+        document.dispatchEvent(new CustomEvent('docs:theme'));
+      });
     }
 
     if (target.closest('[data-drawer-toggle]')) drawer(document.body.dataset.drawer !== 'open');
@@ -69,8 +72,14 @@ export function setUpShell(): void {
     if (!choice) return;
     remember(choice.name, choice.value);
     // "System" is a choice too: it must win over the site's own default.
-    applyReading(readingChoices());
-    if (choice.name === 'docs-theme') document.dispatchEvent(new CustomEvent('docs:theme'));
+    // A colour change eases; a text size or line spacing change is a layout change, so
+    // it is applied at once.
+    if (choice.name === 'docs-theme')
+      smoothlyColour(() => {
+        applyReading(readingChoices());
+        document.dispatchEvent(new CustomEvent('docs:theme'));
+      });
+    else applyReading(readingChoices());
   });
   const chosen = readingChoices();
   for (const [name, value] of [
@@ -204,4 +213,21 @@ function setUpInstallLinks(): void {
     if (kind === 'claude') element.textContent = `claude mcp add --transport http ${name} ${url}`;
     else element.setAttribute('href', links[kind] ?? '#');
   }
+}
+
+/**
+ * Runs a colour change at once, with the colours easing for the next moment instead of
+ * jumping (the `is-theming` class in site.css). The change itself is never delayed: a
+ * reader who clicks a link straight after changing the theme still gets the new one.
+ * Nothing eases when the person asked for less motion.
+ */
+function smoothlyColour(change: () => void): void {
+  const root = document.documentElement;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    change();
+    return;
+  }
+  root.classList.add('is-theming');
+  change();
+  setTimeout(() => root.classList.remove('is-theming'), 300);
 }

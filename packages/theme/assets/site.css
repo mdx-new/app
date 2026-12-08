@@ -7,11 +7,17 @@
 /* A link to a section must not hide it under the sticky header. */
 html { scroll-padding-top: calc(var(--header-h) + var(--sp-5)); }
 html:not(.no-js) { scroll-behavior: smooth; }
-/* Moving between pages cross-fades where the browser can do it, with no script. */
+/* Moving between pages cross-fades where the browser can do it, with no script. The same
+   fade is used when the reader switches light and dark. */
 @media (prefers-reduced-motion: no-preference) {
   @view-transition { navigation: auto; }
   ::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--dur-slow); }
 }
+/* A tab's panel and a drawn diagram arrive with a short fade, not a jump. */
+.docs-tabpanel.is-shown, [data-mermaid] svg { animation: ds-fade var(--dur-fast) var(--ease-out); }
+/* For a moment after a light or dark choice, colours ease into place instead of jumping.
+   The class is added and removed by the page script; only colour properties move. */
+
 
 /* ---------- Shell ---------- */
 .dx { background: var(--bg); min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
@@ -476,4 +482,21 @@ a.ds-cmd-item { color: inherit; text-decoration: none; }
   .docs-hero { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
   .docs-hero:not(:has(.docs-hero-image)) { grid-template-columns: minmax(0, 1fr); }
   .docs-hero--center { grid-template-columns: minmax(0, 1fr); }
+}
+/* For a moment after a light or dark choice, the page's main surfaces ease into their
+   new colours instead of jumping. The class is added and removed by the page script. */
+.is-theming body,
+.is-theming .dx-top,
+.is-theming .dx-side,
+.is-theming .dx-footer,
+.is-theming .dx-pager a,
+.is-theming .docs-card,
+.is-theming .ds-callout,
+.is-theming .ds-code,
+.is-theming .ds-dialog,
+.is-theming .ds-menu,
+.is-theming .ds-tab,
+.is-theming .dx-nav-link,
+.is-theming .dx-toc-links a {
+  transition: background-color var(--dur-base) var(--ease-out), color var(--dur-base) var(--ease-out), border-color var(--dur-base) var(--ease-out) !important;
 }

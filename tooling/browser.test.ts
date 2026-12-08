@@ -197,9 +197,13 @@ for (const [engineName, engine] of ENGINES) {
       await page.locator('summary[aria-label="Aa: reading settings"]').click();
       await page.locator('label', { hasText: 'Dark' }).click();
       expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('dark');
-      const background = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-      // Near-black in the dark theme, not the light canvas.
-      expect(background).not.toBe('rgb(246, 247, 248)');
+      // The colour eases in, so wait for it to settle: near-black in the dark theme, not
+      // the light canvas.
+      await expect
+        .poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor), {
+          timeout: 5_000,
+        })
+        .not.toBe('rgb(246, 247, 248)');
       await page.goto(`${origin}/get-started/authentication`, { waitUntil: 'load' });
       expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('dark');
       await page.close();
