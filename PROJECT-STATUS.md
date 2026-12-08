@@ -446,7 +446,7 @@ Status values: **Done** (works and is tested), **Partial** (works with the gaps 
 | IMP-01 | `docs init` | Done | |
 | IMP-02 | Mintlify importer (docs.json/mint.json, components, snippets, OpenAPI) | Done | `docs import mintlify`. Tried only on fixtures and the starter project, not on a real customer site |
 | IMP-04 | MkDocs / Material for MkDocs importer, ready before the 2027-05-05 end of life | Done | `docs import mkdocs`. Tried on six real public projects; no outside team has used it yet |
-| IMP-05 | GitBook importer (Git Sync repos and exports) | Done | `docs import gitbook`. Tried on fixtures only, not on a real GitBook space |
+| IMP-05 | GitBook importer (Git Sync repos and exports) | Done | `docs import gitbook`. HonKit's own documentation (27 pages) imports with only links to pages missing from that repository |
 | IMP-06 | Import report | Done | `IMPORT-REPORT.md`: what was translated, what was left out, what needs a look |
 | IMP-08 | Redirect generation from old URLs during import | Done | From the redirects plugin and from `use_directory_urls: false` |
 | QLT-01 | Reliable broken link/anchor/image checker in dev, build and CI | Done | |
