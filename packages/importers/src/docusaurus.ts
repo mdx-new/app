@@ -1413,7 +1413,8 @@ export function importDocusaurus(options: DocusaurusOptions): ImportResult {
             if (EXTERNAL.test(target) || target.startsWith('#')) return whole;
             const cut = /^([^#?]*)(.*)$/.exec(target)!;
             const found = findAddress(from, cut[1]!);
-            return found ? `${start}${quote}/${found}${cut[2]!}${quote}` : whole;
+            // `start` already holds the opening quote: href=" /found " .
+            return found ? `${start}/${found}${cut[2]!}${quote}` : whole;
           },
         ),
     );

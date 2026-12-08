@@ -106,6 +106,21 @@ describe('docs import mkdocs', () => {
     expect(JSON.parse(readFileSync(path.join(target, 'docs.config.json'), 'utf8')).name).toBe('Kestrel Docs');
   });
 
+  it('imports a Nextra project too', async () => {
+    const source = path.join(folder, 'nextra');
+    const target = path.join(folder, 'nextra-out');
+    mkdirSync(path.join(source, 'pages'), { recursive: true });
+    writeFileSync(path.join(source, 'pages/_meta.json'), JSON.stringify({ index: 'Home' }));
+    writeFileSync(
+      path.join(source, 'pages/index.mdx'),
+      ['# Welcome', '', '<Callout type="info">', 'Kestrel sends webhooks.', '</Callout>'].join('\n'),
+    );
+    expect(await run(['import', 'nextra', 'nextra', '--into', 'nextra-out'])).toBe(0);
+    const page = readFileSync(path.join(target, 'docs/index.mdx'), 'utf8');
+    expect(page).toContain('> [!NOTE]');
+    expect(page).toContain('Kestrel sends webhooks.');
+  });
+
   it('only knows mkdocs, mintlify, gitbook and docusaurus, and says so', async () => {
     await expect(run(['import', 'hugo', 'site'])).rejects.toThrow(/mkdocs.*mintlify.*gitbook/i);
     await expect(run(['import'])).rejects.toThrow(/mkdocs.*mintlify.*gitbook/i);

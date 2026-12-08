@@ -1,12 +1,12 @@
 ---
 title: Import an existing site
-description: Bring a MkDocs, Material for MkDocs, Mintlify, GitBook or Docusaurus project into MDX.new, and read the report of what changed.
+description: Bring a MkDocs, Material for MkDocs, Mintlify, GitBook, Docusaurus or Nextra project into MDX.new, and read the report of what changed.
 pageType: how-to
 ---
 
-If your documentation is built with MkDocs, Material for MkDocs, Mintlify, GitBook or
-Docusaurus, one command reads your project's settings and pages and writes a new MDX.new
-project. Material for MkDocs reaches end of life on **2027-05-05**, so this is the shortest
+If your documentation is built with MkDocs, Material for MkDocs, Mintlify, GitBook,
+Docusaurus or Nextra, one command reads your project's settings and pages and writes a new
+MDX.new project. Material for MkDocs reaches end of life on **2027-05-05**, so this is the shortest
 way to move without rewriting pages by hand.
 
 Nothing in the source folder is changed or deleted. The result is a new project in another
@@ -19,6 +19,7 @@ docs import mkdocs path/to/your-site
 docs import mintlify path/to/your-site
 docs import gitbook path/to/your-space
 docs import docusaurus path/to/your-site
+docs import nextra path/to/your-site
 ```
 
 The new project is written to `path/to/your-site-mdxnew`, beside the source. To choose the
@@ -39,8 +40,8 @@ docs import mkdocs path/to/your-site --into path/to/new-docs
 > source code, run `pnpm cli import mkdocs ...` wherever this page says `docs import mkdocs`.
 
 > [!NOTE]
-> MkDocs, Mintlify, GitBook and Docusaurus can be imported. The command says so if you
-> name another tool.
+> MkDocs, Mintlify, GitBook, Docusaurus and Nextra can be imported. The command says so if
+> you name another tool.
 
 ## What it converts from MkDocs
 
@@ -164,6 +165,33 @@ label). Docusaurus-only keys such as `id`, `slug`, `sidebar_label`, `sidebar_pos
 
 The blog, `src/` (custom pages, components and theme overrides), versioned documentation and
 translations are left out on purpose, and the report names them.
+
+## What it converts from Nextra
+
+It finds the pages folder itself: `content/`, `pages/` (or `src/pages/`), or `app/` (or
+`src/app/`). In an app router project, `app/guide/page.mdx` becomes `guide/index.mdx`, and a
+page under a dynamic route such as `[slug]` is skipped and named in the report.
+
+| In Nextra | In MDX.new |
+| --- | --- |
+| `<Callout type="info\|warning\|error\|important\|default">` | Callouts (`> [!NOTE]` and the other kinds), keeping an optional title |
+| `<Tabs items={[...]}>` and `<Tabs.Tab>` | A `Tabs` component, each tab named from `items`. A page that uses it is saved as `.mdx` |
+| `<Steps>` with headings | The `Steps` and `Step` components, one step per heading |
+| `<Cards>` and `<Card>` | The `Cards` and `Card` components |
+| `<FileTree>` | The `FileTree` component |
+| `<Code title="...">` | The code inside, with the title as a bold line above it |
+| `<details>`, and the components MDX.new has | Kept as they are |
+| `import ... from 'nextra/components'` | Removed: the components are built in |
+| `_meta.json` and `_meta.js` | `_meta.json` in each folder: the order, the labels, hidden entries and folder titles. Separators and menus are named in the report |
+| `public/` and the images in the pages folder | Copied unchanged. A file in `public/logo.svg` stays at `/logo.svg` |
+| `basePath` and `redirects()` in `next.config.js` | The base path in `docs.config.json`, and `redirects.txt` |
+
+`theme.config.jsx` and `next.config.js` are JavaScript, and the importer never runs them.
+They are read as text: a plainly written logo, footer, base path or redirect list is carried
+over, and anything built by code is named in the report instead of guessed at.
+
+Front matter keeps `title`, `description` and `tags`. Nextra-only keys such as `date` and
+`theme` are dropped and named in the report.
 
 ## The report
 

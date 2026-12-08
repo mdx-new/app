@@ -220,6 +220,18 @@ describe('importing a Docusaurus site', () => {
     expect(read(out, 'docs/other.md')).toContain('/sidebar/items/#collapsible-categories');
   });
 
+  it('rewrites a raw HTML link without breaking its quotes', () => {
+    const root = project({
+      'docusaurus.config.js':
+        "module.exports = { title: 'T', url: 'https://x.example', baseUrl: '/', docs: { routeBasePath: 'docs' } };",
+      'docs/start.md': '# Start\n',
+      'docs/other.md': '# Other\n\n<a href="/docs/start">go</a>\n',
+    });
+    const out = path.join(root, 'imported');
+    importDocusaurus({ root, out });
+    expect(read(out, 'docs/other.md')).toContain('href="/start/"');
+  });
+
   it('keeps title, description and tags, and drops the rest with a note', () => {
     const root = project(SAMPLE);
     const out = path.join(root, 'imported');
