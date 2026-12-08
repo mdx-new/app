@@ -74,7 +74,12 @@ async function session(client: Client) {
 
 describe('sign-in with an OpenID Connect provider', () => {
   it('signs a person in, and creates them once', async () => {
-    provider.profile = { sub: 'user-1', email: 'ada@kestrel.example', emailVerified: true, name: 'Ada Lovelace' };
+    provider.profile = {
+      sub: 'user-1',
+      email: 'ada@kestrel.example',
+      emailVerified: true,
+      name: 'Ada Lovelace',
+    };
     const before = await server.services.identity.countUsers();
 
     const first = createClient(server.app);

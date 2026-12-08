@@ -125,7 +125,9 @@ export async function fakeOidc(options: {
         return json(response, 401, { error: 'invalid_client' });
       }
       if (pending.challenge) {
-        const digest = createHash('sha256').update(form.get('code_verifier') ?? '').digest('base64url');
+        const digest = createHash('sha256')
+          .update(form.get('code_verifier') ?? '')
+          .digest('base64url');
         if (digest !== pending.challenge) {
           return json(response, 400, { error: 'invalid_grant', error_description: 'PKCE check failed' });
         }
