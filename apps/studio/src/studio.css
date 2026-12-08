@@ -105,6 +105,10 @@ code, pre, kbd { font-family: var(--font-mono); }
 .st-editor-panes { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
 .st-editor-write { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-right: 1px solid var(--border-strong); }
 .st-editor-tools { display: flex; flex-wrap: wrap; gap: var(--sp-1); padding: var(--sp-1) var(--sp-3); border-bottom: 1px solid var(--border); }
+/* The formatting toolbar: related buttons sit together, groups are parted by a hairline. */
+.st-md-tools { align-items: center; gap: var(--sp-2); }
+.st-md-group { display: inline-flex; flex-wrap: wrap; gap: 2px; }
+.st-md-group + .st-md-group { margin-left: var(--sp-1); padding-left: var(--sp-1); border-left: 1px solid var(--border); }
 .st-editor-text { flex: 1; min-height: 0; width: 100%; resize: none; border: 0; padding: var(--sp-4) var(--sp-5); background: var(--surface); color: var(--text); font-family: var(--font-mono); font-size: var(--fs-md); line-height: 1.75; tab-size: 2; caret-color: var(--highlight); }
 .st-editor-text:focus-visible { outline: 2px solid var(--highlight); outline-offset: -2px; border-radius: 0; }
 .st-checks-panel { max-height: 28%; overflow-y: auto; padding: var(--sp-2) var(--sp-4); border-top: 1px solid var(--border-strong); }

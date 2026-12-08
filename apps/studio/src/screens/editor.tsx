@@ -12,6 +12,7 @@ import { useAction } from '../ui/action.ts';
 import { Button } from '../ui/button.tsx';
 import { Dialog } from '../ui/dialog.tsx';
 import { TextField } from '../ui/field.tsx';
+import { MarkdownToolbar } from '../ui/markdown.tsx';
 import { Page } from '../ui/page.tsx';
 import { Callout, Empty, Loaded } from '../ui/states.tsx';
 import { NeedsRole, useProject } from './project.tsx';
@@ -106,27 +107,6 @@ function useSettled<T>(value: T, delay: number): T {
   return settled;
 }
 
-const INSERTS = [
-  { label: 'Heading', before: '## ', after: '', sample: 'Heading' },
-  { label: 'Link', before: '[', after: '](/path)', sample: 'link text' },
-  { label: 'Code', before: '```bash\n', after: '\n```\n', sample: '$ command' },
-  { label: 'Callout', before: '> [!NOTE]\n> ', after: '\n', sample: 'Worth knowing.' },
-  { label: 'Side note', before: '<Sidenote>', after: '</Sidenote>', sample: 'A remark for the margin.' },
-];
-
-/** Puts a pattern around the selection and selects what is to be replaced. */
-function insert(area: HTMLTextAreaElement, item: (typeof INSERTS)[number]): void {
-  area.focus();
-  const start = area.selectionStart;
-  const chosen = area.value.slice(start, area.selectionEnd) || item.sample;
-  // execCommand is old, but it is still the only way to keep the browser's own undo.
-  if (!document.execCommand('insertText', false, item.before + chosen + item.after)) {
-    area.setRangeText(item.before + chosen + item.after);
-    area.dispatchEvent(new Event('input', { bubbles: true }));
-  }
-  area.setSelectionRange(start + item.before.length, start + item.before.length + chosen.length);
-}
-
 function goToLine(area: HTMLTextAreaElement, line: number): void {
   const lines = area.value.split('\n');
   const start = lines.slice(0, line - 1).reduce((sum, text) => sum + text.length + 1, 0);
@@ -136,9 +116,13 @@ function goToLine(area: HTMLTextAreaElement, line: number): void {
   area.scrollTop = Math.max(0, (line - 4) * height);
 }
 
+/** A draft belongs to one page in one version: the same path can exist in several. */
+const draftKey = (projectId: string, source: PageSource) =>
+  `studio.draft:${projectId}:${source.version}:${source.path}`;
+
 function Editor({ source }: { source: PageSource }) {
   const { project } = useProject();
-  const draft = useDraft(`studio.draft:${project.id}:${source.path}`, source.content);
+  const draft = useDraft(draftKey(project.id, source), source.content);
   const dirty = draft.text !== source.content;
   const [pane, setPane] = useState<'write' | 'preview'>('write');
   const [proposing, setProposing] = useState(false);
@@ -157,6 +141,8 @@ function Editor({ source }: { source: PageSource }) {
   const saveKey = useRef((_event: KeyboardEvent) => {});
   saveKey.current = (event) => {
     if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 's') return;
+    // While the propose dialog is open the key belongs to it, not to a second dialog.
+    if (proposing) return;
     event.preventDefault();
     if (dirty) setProposing(true);
   };
@@ -212,13 +198,7 @@ function Editor({ source }: { source: PageSource }) {
 
       <div className="st-editor-panes">
         <section className="st-editor-write" aria-label="Write">
-          <div className="st-editor-tools">
-            {INSERTS.map((item) => (
-              <Button key={item.label} variant="ghost" small onClick={() => insert(area.current!, item)}>
-                {item.label}
-              </Button>
-            ))}
-          </div>
+          <MarkdownToolbar area={area} />
           <textarea
             ref={area}
             className="st-editor-text"
@@ -287,6 +267,10 @@ function PreviewFrame({ html, onKey }: { html?: string; onKey(event: KeyboardEve
   // Follows the dashboard's light and dark switch as it is used.
   const theme = useSyncExternalStore(watchTheme, () => document.documentElement.dataset.theme);
   const source = html && (theme ? html.replace('<html ', `<html data-theme="${theme}" `) : html);
+  // A load can fire more than once for one preview, so the listeners of the last load are
+  // removed before new ones are added, and removed for good when the frame goes.
+  const detach = useRef<() => void>(() => {});
+  useEffect(() => () => detach.current(), []);
 
   if (!source) return <p className="ds-muted t-small st-editor-drawing">Drawing the preview…</p>;
   return (
@@ -296,13 +280,19 @@ function PreviewFrame({ html, onKey }: { html?: string; onKey(event: KeyboardEve
       sandbox="allow-same-origin"
       srcDoc={source}
       onLoad={() => {
+        detach.current();
         const view = frame.current?.contentWindow;
         if (!view) return;
-        view.addEventListener('keydown', onKey);
-        view.scrollTo(0, scroll.current);
-        view.addEventListener('scroll', () => {
+        const onScroll = () => {
           scroll.current = view.scrollY;
-        });
+        };
+        view.addEventListener('keydown', onKey);
+        view.addEventListener('scroll', onScroll);
+        detach.current = () => {
+          view.removeEventListener('keydown', onKey);
+          view.removeEventListener('scroll', onScroll);
+        };
+        view.scrollTo(0, scroll.current);
       }}
     />
   );
@@ -321,7 +311,7 @@ function Propose({ source, text, onClose }: { source: PageSource; text: string; 
       inline: true,
       onDone: () => {
         try {
-          localStorage.removeItem(`studio.draft:${project.id}:${source.path}`);
+          localStorage.removeItem(draftKey(project.id, source));
         } catch {
           // Nothing to clean up where storage is refused.
         }
