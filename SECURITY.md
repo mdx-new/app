@@ -66,8 +66,9 @@ Out of scope:
 
 ## The security model, in brief
 
-These are the properties the design is built around. A report that shows one of them is false
-is a vulnerability, whatever the mechanism.
+The full picture - what is protected, who might attack it, and what is done about each - is in
+the [threat model](./THREAT-MODEL.md). These are the properties the design is built around. A
+report that shows one of them is false is a vulnerability, whatever the mechanism.
 
 1. **Content is data, never code.** Server builds run in data mode: `import`, `export` and
    JavaScript expressions in MDX are refused with an explanation. A repository cannot make the

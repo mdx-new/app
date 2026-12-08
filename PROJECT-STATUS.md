@@ -461,6 +461,6 @@ Status values: **Done** (works and is tested), **Partial** (works with the gaps 
 | OPS-09 | Opt-in, transparent telemetry only | Done | There is no telemetry at all, and the docs say so |
 | SEC-01 | Never evaluate untrusted MDX on a server; component allowlist for web-authore... | Done | Content is never executed and server builds never run repository code |
 | SEC-02 | Strict CSP, sanitized SVG/HTML, no inline scripts by default | Done | |
-| SEC-04 | Public threat model, security.txt, disclosure policy; third-party audit befor... | Partial | `security.txt` is generated and the disclosure policy is written; no threat model or outside audit |
+| SEC-04 | Public threat model, security.txt, disclosure policy; third-party audit befor... | Partial | `security.txt`, the disclosure policy and the public threat model (`THREAT-MODEL.md`) are written; no outside audit |
 | EXP-02 | Plain-files guarantee | Done | Content is plain files; the guide is `apps/docs/docs/portability.md` (what the folder holds, hosting anywhere, leaving) |
 | ECO-01 | Small, stable plugin API | Partial | Build hooks (change pages, add pages, add files) and components; no remark/rehype or server adapters |
