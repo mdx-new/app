@@ -165,3 +165,11 @@ describe('building for a path', () => {
     expect(await cli('build', '--strict')).toBe(0);
   }, 30_000);
 });
+
+describe('docs version', () => {
+  it('says which version is running, without a project', async () => {
+    printed.length = 0;
+    expect(await run(['version'])).toBe(0);
+    expect(printed.join('')).toMatch(/^\d+\.\d+\.\d+/);
+  });
+});

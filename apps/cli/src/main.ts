@@ -1,6 +1,7 @@
 /** The `docs` command. Nothing here sends usage data anywhere. */
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { CONFIG_FILE, loadProject } from '@mdxnew/engine';
 import {
@@ -56,6 +57,7 @@ const HELP = `docs: build and publish documentation from Markdown files
   docs backup <folder>            copy a server's database and files
   docs new <type> <path>          add a page (tutorial, how-to, reference, explanation)
   docs eject <part>               replace Navbar, Sidebar, Toc, Footer or Search
+  docs version                    which version this is
   docs version pin <v> <page>     keep an older version of a page unchanged
   docs bundle                     one folder that works offline
 
@@ -126,6 +128,14 @@ export async function run(argv: string[]): Promise<number> {
 
   if (command === 'backup') {
     await backup({ env: process.env, here, target: rest[0] });
+    return 0;
+  }
+
+  // `docs version` needs no project: it says which copy of the tool is running.
+  if (command === 'version' && rest[0] === undefined) {
+    const file = path.join(path.dirname(fileURLToPath(import.meta.url)), '../package.json');
+    const { version } = JSON.parse(readFileSync(file, 'utf8')) as { version?: string };
+    console.log(version ?? 'unknown');
     return 0;
   }
 
@@ -215,10 +225,12 @@ export async function run(argv: string[]): Promise<number> {
     case 'eject':
       eject({ root, slot: rest[0] });
       return 0;
-    case 'version':
-      if (rest[0] !== 'pin') throw new UsageError('Usage: docs version pin <version> <page>');
+    case 'version': {
+      if (rest[0] !== 'pin')
+        throw new UsageError('Usage: docs version, or docs version pin <version> <page>');
       await pinVersion({ root, version: rest[1], page: rest[2] });
       return 0;
+    }
     case 'validate':
       return validateCommand(authoringOptions);
     case 'links':
