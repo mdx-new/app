@@ -2,7 +2,9 @@
 import type {
   AccessSettings,
   AgentChange,
+  AgentToken,
   ApiToken,
+  AuditEntry,
   ChangelogEntry,
   FeedbackAnalytics,
   FeedbackBoard,
@@ -112,6 +114,22 @@ export const useTokens = (id: string, enabled: boolean) =>
     queryKey: [...keys.project(id), 'tokens'],
     queryFn: () => api.get<{ tokens: ApiToken[] }>(`/projects/${id}/tokens`),
     select: (data) => data.tokens,
+    enabled,
+  });
+
+export const useAgentTokens = (id: string, enabled: boolean) =>
+  useQuery({
+    queryKey: [...keys.project(id), 'agent-tokens'],
+    queryFn: () => api.get<{ tokens: AgentToken[] }>(`/projects/${id}/agent-tokens`),
+    select: (data) => data.tokens,
+    enabled,
+  });
+
+export const useAuditLog = (id: string, enabled: boolean) =>
+  useQuery({
+    queryKey: [...keys.project(id), 'audit'],
+    queryFn: () => api.get<{ entries: AuditEntry[] }>(`/projects/${id}/audit`),
+    select: (data) => data.entries,
     enabled,
   });
 
