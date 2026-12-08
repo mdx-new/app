@@ -133,6 +133,24 @@ export const useAuditLog = (id: string, enabled: boolean) =>
     enabled,
   });
 
+/** A reader's question the assistant could not answer, kept as a to-do for the writers. */
+export interface UnansweredQuestion {
+  id: string;
+  question: string;
+  kind: 'no-pages' | 'abstained' | 'failed';
+  asks: number;
+  firstAskedAt: number;
+  lastAskedAt: number;
+}
+
+export const useQuestions = (id: string, enabled: boolean) =>
+  useQuery({
+    queryKey: [...keys.project(id), 'questions'],
+    queryFn: () => api.get<{ questions: UnansweredQuestion[] }>(`/projects/${id}/questions`),
+    select: (data) => data.questions,
+    enabled,
+  });
+
 // ---- the feedback board ----------------------------------------------------------------
 
 /** The board, filtered. The query string is part of the key, so each filter is cached apart. */

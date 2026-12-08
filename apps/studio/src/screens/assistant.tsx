@@ -9,7 +9,8 @@ import type { AssistantSettings, AssistantUsage, ModelProviderKind } from '@mdxn
 import { useQuery } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
 import { api } from '../api.ts';
-import { keys } from '../data.ts';
+import { keys, type UnansweredQuestion, useQuestions } from '../data.ts';
+import { timeAgo } from '../format.ts';
 import { useAction } from '../ui/action.ts';
 import { Button } from '../ui/button.tsx';
 import { SelectField, TextField } from '../ui/field.tsx';
@@ -58,11 +59,13 @@ export function AssistantScreen() {
             <div className="ds-stack st-column">
               <Settings data={data} />
               <Usage usage={data.usage} />
+              <Questions />
             </div>
           ) : (
             <div className="ds-stack st-column">
               <Callout tone="info">An admin of the organization can change these settings.</Callout>
               <Usage usage={data.usage} />
+              <Questions />
             </div>
           )
         }
@@ -269,6 +272,75 @@ function Usage({ usage }: { usage: AssistantUsage }) {
           estimate, not your provider’s invoice.
         </p>
       </div>
+    </Panel>
+  );
+}
+
+const WHY: Record<UnansweredQuestion['kind'], string> = {
+  'no-pages': 'Nothing matched',
+  abstained: 'Refused to guess',
+  failed: 'Run failed',
+};
+
+/** What readers asked and the documentation could not answer: a to-do list for writers. */
+function Questions() {
+  const { project, can } = useProject();
+  const questions = useQuestions(project.id, true);
+  const dismiss = useAction((id: string) => api.delete(`/projects/${project.id}/questions/${id}`), {
+    refresh: [[...keys.project(project.id), 'questions']],
+    done: 'Question dismissed',
+  });
+
+  return (
+    <Panel title="Questions the docs could not answer">
+      <Loaded query={questions}>
+        {(list) =>
+          list.length === 0 ? (
+            <p className="ds-muted">
+              Nothing yet. When the assistant cannot answer a reader from these pages, the question appears
+              here, so a writer can see what the documentation is missing.
+            </p>
+          ) : (
+            <div className="ds-table-wrap">
+              <table className="ds-table st-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Question</th>
+                    <th scope="col">Why</th>
+                    <th scope="col">Asked</th>
+                    {can('reviewer') && (
+                      <th scope="col">
+                        <span className="ds-sr-only">Actions</span>
+                      </th>
+                    )}
+                  </tr>
+                </thead>
+                <tbody>
+                  {list.map((one) => (
+                    <tr key={one.id}>
+                      <td data-label="Question">{one.question}</td>
+                      <td className="st-nowrap" data-label="Why">
+                        {WHY[one.kind]}
+                      </td>
+                      <td className="st-nowrap" data-label="Asked">
+                        {one.asks > 1 && `${one.asks}× · `}
+                        {timeAgo(one.lastAskedAt)}
+                      </td>
+                      {can('reviewer') && (
+                        <td className="st-end">
+                          <Button small variant="danger" onClick={() => dismiss.run(one.id)}>
+                            Dismiss
+                          </Button>
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )
+        }
+      </Loaded>
     </Panel>
   );
 }
