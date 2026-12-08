@@ -43,6 +43,16 @@ const SNIPPET = 160;
  * "docker compose" is pulled to a section that only mentions Docker Compose in passing.
  */
 const PHRASE = 1.35;
+/**
+ * How much a section gains when its heading is exactly the question: "server settings"
+ * should reach the section called "Server settings" before the top of the same page.
+ */
+const EXACT = 0.5;
+/**
+ * How much the first section of a page gains when the page's title is exactly the
+ * question. "MDX.new" is the name in many titles, so the home page needs this to win.
+ */
+const TITLE_EXACT = 1;
 /** How many ranked sections are re-read to look for a phrase: enough to matter, not all. */
 const RERANK = 120;
 
@@ -136,7 +146,11 @@ export async function search(
       part,
       id,
       version: source.version,
-      score: score + (phrase(record, pairs, language) ? PHRASE : 0),
+      score:
+        score +
+        (phrase(record, pairs, language) ? PHRASE : 0) +
+        (exact(record.heading, asked, language) ? EXACT : 0) +
+        (record.anchor === '' && exactTitle(record.title, asked, language) ? TITLE_EXACT : 0),
       record,
     });
   }
@@ -152,6 +166,18 @@ export async function search(
     score,
     ...snippet(record.text, matched, language),
   }));
+}
+
+/** Whether the heading is the question itself, word for word. */
+function exact(heading: string, asked: readonly { term: string }[], language: string): boolean {
+  const held = written(heading, language);
+  return held.length === asked.length && held.every((term, i) => term === asked[i]!.term);
+}
+
+/** Whether the page's title is the question itself, word for word. */
+function exactTitle(title: string, asked: readonly { term: string }[], language: string): boolean {
+  const held = written(title, language);
+  return held.length === asked.length && held.every((term, i) => term === asked[i]!.term);
 }
 
 /** Whether the section holds the whole question, its words next to each other in order. */
