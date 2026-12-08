@@ -16,7 +16,8 @@
     "build": "pnpm --filter @mdxnew/studio build",
     "dev": "tsx tooling/dev.ts",
     "cli": "tsx apps/cli/src/main.ts",
-    "benchmark": "tsx tooling/benchmark.ts"
+    "benchmark": "tsx tooling/benchmark.ts",
+    "benchmark:compare": "tsx tooling/compare.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
