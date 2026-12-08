@@ -95,6 +95,8 @@ export const configSchema = z.strictObject({
     .default({ copyPage: true, openIn: true }),
   assistant: z.boolean().default(false),
   plugins: z.array(z.string()).default([]),
+  /** Whether code examples marked with "run" are run during the build. Off unless asked for. */
+  code: z.strictObject({ run: z.boolean().default(false) }).default({ run: false }),
   security: z.strictObject({ contact: z.string().optional() }).default({}),
 });
 export type Config = z.output<typeof configSchema>;
@@ -133,6 +135,8 @@ export const frontMatterSchema = z.strictObject({
   pageType: z.enum(['tutorial', 'how-to', 'reference', 'explanation']).optional(),
   owner: z.string().optional(),
   sources: z.array(z.string()).optional(),
+  /** `false` keeps this page's examples from being run, whatever the project setting says. */
+  run: z.boolean().optional(),
   /** What a reader sees first on this page: the device's choice, light or dark. */
   appearance: z.enum(['system', 'light', 'dark']).optional(),
   /** A few look tokens for this page, on top of its folder and project. */

@@ -116,6 +116,7 @@ silently change who may read a page.
 | `agents` | `copyPage`, `openIn`, `mcpUrl`, `skill` |
 | `assistant` | `true` shows the Ask box on server sites |
 | `plugins` | Build plugins from your project |
+| `code.run` | `true` runs code examples marked with `run` during the build. Off by default |
 | `security.contact` | Published in `security.txt` |
 
 ## `theme.json`
@@ -138,6 +139,7 @@ The block between `---` lines at the top of a page. All of it is optional.
 | `toc` | `false`, or `{ "min": 2, "max": 3 }` to pick heading levels |
 | `pageType` | `tutorial`, `how-to`, `reference` or `explanation` |
 | `owner`, `sources` | Who looks after the page, and which code files it describes |
+| `run` | `false` keeps this page's examples from being run during the build |
 
 ## `_meta.json`
 

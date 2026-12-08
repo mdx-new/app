@@ -10,6 +10,13 @@ export {
   type ResolvedPage,
   type Variant,
 } from './content.ts';
+export {
+  type ExampleResult,
+  fenceOptions,
+  type RunExamplesOptions,
+  runExample,
+  runExamples,
+} from './examples.ts';
 export { keyOf } from './files.ts';
 export { withBase } from './links.ts';
 export { openContent } from './open.ts';

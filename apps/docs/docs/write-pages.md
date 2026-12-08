@@ -47,6 +47,35 @@ requests.post("https://api.example.com/events", headers=headers)
 Pages generated from an OpenAPI file get these automatically, with cURL, JavaScript and Python
 requests. A reader's choice of language is remembered across pages.
 
+## Examples that are checked
+
+A bash example can be marked with `run` in its fence, and the build runs it:
+
+```bash run
+mkdir -p out
+echo "hello" > out/note.txt
+cat out/note.txt
+```
+
+Running is off unless your project turns it on in `docs.config.json`:
+
+```json
+{ "code": { "run": true } }
+```
+
+Only `bash`, `sh` and `shell` examples are run. Another language marked `run` is reported
+as a mistake and is not run. Each example gets a new, empty temporary folder (it may create
+files there), a small environment (`PATH` and `HOME`, nothing else from the build), 10
+seconds and a limited amount of output. An example that exits with an error, takes too long
+or cannot start is reported at its file and line, with the first lines of its error.
+
+Keep one example from running by adding `no-run` after the language (`bash no-run`), or a
+whole page with `run: false` in its front matter.
+
+This checks examples for mistakes; it is not a sandbox. An example runs as the same user
+as the build, and can reach the network and files that user can. That is why it is off by
+default, and why a server build never runs examples, even when the setting is on.
+
 ## Keyboard shortcuts for readers
 
 | Key | What it does |

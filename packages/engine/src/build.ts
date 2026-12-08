@@ -34,6 +34,7 @@ import { accentProblems, type FontRole, type FontUrls, PRESETS, themeCss } from 
 import { type AssemblyEntry, readAssemblyCache } from './assembly.ts';
 import { sanitizeSvg } from './assets.ts';
 import { type Content, differsBetween, type FileRecord, type PageEntry } from './content.ts';
+import { runExamples } from './examples.ts';
 import { type OptimizedImage, optimizeImage } from './images.ts';
 import { withBase } from './links.ts';
 import { openContent } from './open.ts';
@@ -89,6 +90,8 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
   const content = await openContent(project, { cache: records.cache, generated, fetch: options.fetch });
   records.save();
   diagnostics.push(...content.diagnostics);
+  // Only when the project asks for it, and never for a server build.
+  diagnostics.push(...(await runExamples(content, { target: options.target, untrusted: !trusted })));
 
   const custom = await loadRepoComponents(project, cacheDir, trusted, diagnostics);
   const slots = await loadSlots(project, cacheDir, trusted, diagnostics);
