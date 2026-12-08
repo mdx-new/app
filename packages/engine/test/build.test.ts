@@ -162,6 +162,117 @@ describe('a build', () => {
   });
 });
 
+describe('an incremental build', () => {
+  const pages = {
+    'docs/index.md': '# Home\n\nStart here.\n',
+    'docs/guide/one.md': '# One\n\nFirst page.\n',
+    'docs/guide/two.md': '# Two\n\nSecond page.\n',
+    'docs/guide/three.md': '# Three\n\nThird page.\n',
+  };
+
+  /** Every file of the build, by path inside dist. */
+  const snapshot = (root: string) => {
+    const dist = path.join(root, 'dist');
+    const files = new Map<string, Buffer>();
+    const walk = (folder: string) => {
+      for (const entry of readdirSync(folder, { withFileTypes: true })) {
+        const full = path.join(folder, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else files.set(path.relative(dist, full), readFileSync(full));
+      }
+    };
+    walk(dist);
+    return files;
+  };
+
+  /** The manifest without the time of the build, which must differ between runs. */
+  const manifestOf = (files: Map<string, Buffer>) => {
+    const manifest = JSON.parse(files.get('bundle/manifest.json')!.toString('utf8')) as Record<
+      string,
+      unknown
+    >;
+    delete manifest.builtAt;
+    return manifest;
+  };
+
+  const compare = (warm: Map<string, Buffer>, cold: Map<string, Buffer>) => {
+    expect([...warm.keys()].sort()).toEqual([...cold.keys()].sort());
+    for (const [file, content] of warm) {
+      // The manifest holds the time of the build, and the record holds its hash.
+      if (file === 'bundle/manifest.json' || file === '.docs-output.json') continue;
+      expect(content.equals(cold.get(file)!), file).toBe(true);
+    }
+    expect(manifestOf(warm)).toEqual(manifestOf(cold));
+  };
+
+  it('matches a cold build byte for byte after a one-page change', async () => {
+    const site = fixture({ 'docs.config.json': { name: 'Kestrel' }, ...pages });
+    const fresh = fixture({
+      'docs.config.json': { name: 'Kestrel' },
+      ...pages,
+      'docs/guide/two.md': '# Two\n\nSecond page, changed.\n',
+    });
+    try {
+      await build({ root: site.root });
+      site.write('docs/guide/two.md', '# Two\n\nSecond page, changed.\n');
+      const warm = await build({ root: site.root });
+      expect(warm.stats).toMatchObject({ pages: 4, rendered: 1, assembled: 3 });
+
+      await build({ root: fresh.root });
+      compare(snapshot(site.root), snapshot(fresh.root));
+      expect(readFileSync(path.join(site.root, 'dist/site/guide/two/index.html'), 'utf8')).toContain(
+        'Second page, changed.',
+      );
+    } finally {
+      site.dispose();
+      fresh.dispose();
+    }
+  });
+
+  it('assembles every page again when a setting changes', async () => {
+    const site = fixture({ 'docs.config.json': { name: 'Kestrel' }, ...pages });
+    try {
+      await build({ root: site.root });
+      site.write('docs.config.json', { name: 'Merlin' });
+      const result = await build({ root: site.root });
+      expect(result.stats.assembled).toBe(0);
+      expect(readFileSync(path.join(site.root, 'dist/site/index.html'), 'utf8')).toContain('Merlin');
+    } finally {
+      site.dispose();
+    }
+  });
+
+  it('assembles a page again when a file it shows changes', async () => {
+    const site = fixture({
+      'docs.config.json': { name: 'Kestrel' },
+      'docs/index.md': '# Home\n\n![Logo](./logo.png)\n',
+      'docs/logo.png': 'first',
+    });
+    try {
+      await build({ root: site.root });
+      // The page's own source did not change, but what it draws did.
+      site.write('docs/logo.png', 'second');
+      const result = await build({ root: site.root });
+      expect(result.stats.assembled).toBe(0);
+    } finally {
+      site.dispose();
+    }
+  });
+
+  it('assembles every page again when another page changes an anchor', async () => {
+    const site = fixture({ 'docs.config.json': { name: 'Kestrel' }, ...pages });
+    try {
+      await build({ root: site.root });
+      // A link to the new anchor would have to change in other pages, so they cannot be reused.
+      site.write('docs/guide/one.md', '# One\n\nFirst page.\n\n## New heading\n');
+      const result = await build({ root: site.root });
+      expect(result.stats.assembled).toBe(0);
+    } finally {
+      site.dispose();
+    }
+  });
+});
+
 describe('brand files', () => {
   it('publishes font files from theme.json and reports ones that are missing', async () => {
     const branded = fixture({

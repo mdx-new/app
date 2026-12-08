@@ -51,18 +51,25 @@ export interface PageRendererOptions {
   icons: Map<string, string>;
 }
 
-export function pageRenderer(options: PageRendererOptions): PageRenderer {
-  const { content, plugins, cacheDir, icons } = options;
-  const folder = path.join(cacheDir, 'pages');
-  mkdirSync(folder, { recursive: true });
-
-  // A link is only as good as the page it points to, so every address and anchor counts.
-  const siteMap = sha256(
+/**
+ * Fingerprint of the site's addresses and anchors. A link is only as good as the page
+ * it points to, so a page that links elsewhere changes when any address or anchor does.
+ */
+export function siteMapOf(content: Content): string {
+  return sha256(
     JSON.stringify([
       content.versions,
       content.pages.map((p) => [p.version, p.key, p.route, p.record.anchors]),
     ]),
   );
+}
+
+export function pageRenderer(options: PageRendererOptions): PageRenderer {
+  const { content, plugins, cacheDir, icons } = options;
+  const folder = path.join(cacheDir, 'pages');
+  mkdirSync(folder, { recursive: true });
+
+  const siteMap = siteMapOf(content);
 
   return async (page) => {
     const key = sha256(

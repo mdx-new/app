@@ -30,13 +30,14 @@ import {
 } from '@mdxnew/renderer';
 import { buildIndex, type IndexedPage, type Partition } from '@mdxnew/search';
 import { accentProblems, type FontRole, type FontUrls } from '@mdxnew/theme';
+import { type AssemblyEntry, readAssemblyCache } from './assembly.ts';
 import { sanitizeSvg } from './assets.ts';
 import { type Content, differsBetween, type FileRecord, type PageEntry } from './content.ts';
 import { type OptimizedImage, optimizeImage } from './images.ts';
 import { withBase } from './links.ts';
 import { openContent } from './open.ts';
 import { diskOutput, type Output } from './output.ts';
-import { type PageRenderer, pageRenderer, type RenderedVariant } from './pages.ts';
+import { type PageRenderer, pageRenderer, type RenderedVariant, siteMapOf } from './pages.ts';
 import { loadPlugins } from './plugins.ts';
 import { isInside, loadProject, type Project, sha256 } from './project.ts';
 import { loadComponent, type StaticComponent } from './repo-code.ts';
@@ -66,7 +67,7 @@ export interface BuildOptions {
 export interface BuildResult {
   manifest: Manifest;
   diagnostics: Diagnostic[];
-  stats: { pages: number; rendered: number; reused: number; milliseconds: number };
+  stats: { pages: number; rendered: number; reused: number; assembled: number; milliseconds: number };
 }
 
 export async function build(options: BuildOptions): Promise<BuildResult> {
@@ -104,21 +105,24 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
       images.set(url, optimized ?? { info: { width: 0, height: 0, sources: [] }, copies: [] });
     }
   };
+  // Everything that changes how a page's content comes out. The page cache and the
+  // assembly cache both key on it.
+  const renderFingerprint = sha256(
+    JSON.stringify([
+      TOOL_FINGERPRINT,
+      project.fingerprint,
+      plugins.fingerprint,
+      custom.fingerprint,
+      trusted,
+      [...icons],
+    ]),
+  );
   const render = pageRenderer({
     content,
     plugins,
     cacheDir,
     icons,
-    fingerprint: sha256(
-      JSON.stringify([
-        TOOL_FINGERPRINT,
-        project.fingerprint,
-        plugins.fingerprint,
-        custom.fingerprint,
-        trusted,
-        [...icons],
-      ]),
-    ),
+    fingerprint: renderFingerprint,
     prepare,
     renderOptions: {
       image: (url): ImageInfo | undefined => {
@@ -215,6 +219,25 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
   const manifestPages: ManifestPage[] = [];
   const publicPages: { page: PageEntry; markdown: string }[] = [];
   const indexed: IndexedPage[] = [];
+  const siteMap = siteMapOf(content);
+  // The same for every page, so it is serialised once rather than once per page.
+  const siteJson = JSON.stringify(site);
+  const navJson = Object.fromEntries(content.versions.map((v) => [v.id, JSON.stringify(content.nav[v.id])]));
+  const publicNavJson = Object.fromEntries(
+    content.versions.map((v) => [v.id, JSON.stringify(publicNav[v.id])]),
+  );
+  // The navigations and the site model are large and the same for every page, so each
+  // is hashed once here instead of once per page.
+  const siteHash = sha256(siteJson);
+  const navHash = Object.fromEntries(content.versions.map((v) => [v.id, sha256(navJson[v.id]!)]));
+  const publicNavHash = Object.fromEntries(content.versions.map((v) => [v.id, sha256(publicNavJson[v.id]!)]));
+  // Layout replacements are functions without a fingerprint, so a build using them
+  // cannot prove a finished page is unchanged: it assembles every page again. While
+  // writing for the development server the output is held in memory, so nothing can be
+  // skipped and the cache would only cost time.
+  const assemblies =
+    options.development || Object.keys(slots.slots).length ? null : readAssemblyCache(cacheDir);
+  let assembled = 0;
 
   for (const page of content.pages) {
     const { rendered } = await render(page);
@@ -222,20 +245,69 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
     const shownStatically = options.development || page.access.length === 0;
     // The static site shows what everyone may see; while writing, it shows everything.
     const staticLabel = options.development ? rendered.variants.at(-1)!.label : 'public';
+    const staticVariant = shownStatically
+      ? rendered.variants.find((v) => v.label === staticLabel)
+      : undefined;
 
-    for (const variant of rendered.variants) {
-      const model = pageModel(content, page, variant);
-      const html = renderDocument(site, model, slots.slots);
-      const chrome = { route: page.route, basePath: config.basePath };
-      // With private content the server fills in navigation for each reader.
-      const bundled = restricted ? html : fillChrome(html, { ...chrome, nav: content.nav[page.version]! });
-      variants[variant.label] = { html: output.blob(bundled), md: output.blob(variant.markdown) };
+    const key = assemblyKeyOf({
+      renderFingerprint,
+      page,
+      content,
+      siteHash,
+      siteMap,
+      navHash: navHash[page.version]!,
+      publicNavHash: publicNavHash[page.version]!,
+      // The files the page uses: their stamps catch an image or include that changed
+      // while the page's own source did not.
+      references: rendered.references.map((r) => [r.file, r.restriction, r.stamp]),
+      restricted,
+      development: options.development ?? false,
+      shownStatically,
+      staticLabel,
+    });
+    const saved = reusableAssembly(
+      assemblies?.get(page, key),
+      rendered.variants,
+      staticVariant,
+      output,
+      page,
+    );
 
-      if (shownStatically && variant.label === staticLabel) {
-        output.site(htmlPath(page.route), fillChrome(html, { ...chrome, nav: publicNav[page.version]! }));
-        output.site(markdownPath(page.route), variant.markdown);
-        if (page.access.length === 0 && !page.hidden) publicPages.push({ page, markdown: variant.markdown });
+    if (saved) {
+      assembled++;
+      for (const variant of rendered.variants) {
+        const file = saved.variants[variant.label]!;
+        variants[variant.label] = { html: file.html, md: file.md };
+        if (variant === staticVariant && page.access.length === 0 && !page.hidden)
+          publicPages.push({ page, markdown: variant.markdown });
       }
+    } else {
+      const entry: AssemblyEntry = { key, variants: {} };
+      for (const variant of rendered.variants) {
+        const model = pageModel(content, page, variant);
+        const html = renderDocument(site, model, slots.slots);
+        const chrome = { route: page.route, basePath: config.basePath };
+        // With private content the server fills in navigation for each reader.
+        const bundled = restricted ? html : fillChrome(html, { ...chrome, nav: content.nav[page.version]! });
+        entry.variants[variant.label] = { html: output.blob(bundled), md: output.blob(variant.markdown) };
+        variants[variant.label] = entry.variants[variant.label]!;
+
+        if (variant === staticVariant) {
+          // With no private content the two navigations are usually the same tree,
+          // and filling the frame twice for every page would be wasted work.
+          const publicHtml =
+            !restricted && publicNavJson[page.version] === navJson[page.version]
+              ? bundled
+              : fillChrome(html, { ...chrome, nav: publicNav[page.version]! });
+          entry.static = {
+            html: output.site(htmlPath(page.route), publicHtml),
+            md: output.site(markdownPath(page.route), variant.markdown),
+          };
+          if (page.access.length === 0 && !page.hidden)
+            publicPages.push({ page, markdown: variant.markdown });
+        }
+      }
+      assemblies?.set(page, entry);
     }
 
     const { version, route, title, description, tags, access } = page;
@@ -252,6 +324,7 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
       variants,
     });
   }
+  assemblies?.save();
 
   // ---- 4. the other files ----------------------------------------------------------------
 
@@ -330,6 +403,7 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
       pages: content.pages.length,
       rendered: summaries.rendered,
       reused: content.pages.length - summaries.rendered,
+      assembled,
       milliseconds: Date.now() - started,
     },
   };
@@ -426,6 +500,91 @@ function pageModel(content: Content, page: PageEntry, variant: RenderedVariant):
     mermaid: variant.mermaid,
     noindex: current.archived || page.hidden || page.access.length > 0,
   };
+}
+
+/**
+ * An earlier assembly of this page, if everything it was made from is unchanged and
+ * every file it names is still on disk. Asking the output marks those files as written,
+ * so the cleanup step keeps them.
+ */
+function reusableAssembly(
+  saved: AssemblyEntry | undefined,
+  variants: RenderedVariant[],
+  staticVariant: RenderedVariant | undefined,
+  output: Output,
+  page: PageEntry,
+): AssemblyEntry | undefined {
+  if (!saved || Object.keys(saved.variants).length !== variants.length) return undefined;
+  for (const variant of variants) {
+    const file = saved.variants[variant.label];
+    if (!file || !output.hasBlob(file.html) || !output.hasBlob(file.md)) return undefined;
+  }
+  if (staticVariant) {
+    if (!saved.static) return undefined;
+    if (!output.hasSite(htmlPath(page.route), saved.static.html)) return undefined;
+    if (!output.hasSite(markdownPath(page.route), saved.static.md)) return undefined;
+  }
+  return saved;
+}
+
+interface AssemblyKeyInput {
+  renderFingerprint: string;
+  page: PageEntry;
+  content: Content;
+  /** Fingerprints of the site model and both navigations, worked out once per build. */
+  siteHash: string;
+  siteMap: string;
+  navHash: string;
+  publicNavHash: string;
+  /** The files the page uses, with their stamps: changing one changes what it draws. */
+  references: (string | string[])[][];
+  restricted: boolean;
+  development: boolean;
+  shownStatically: boolean;
+  staticLabel: string;
+}
+
+/**
+ * Everything a page's finished files depend on: the page and every version of it, the
+ * site settings and shared assets, both navigations, and how private content is shown.
+ * Missing one input would keep an old page after a rebuild, so this errs on the side of
+ * changing too often rather than too rarely.
+ */
+function assemblyKeyOf(input: AssemblyKeyInput): string {
+  const { page, content } = input;
+  const versions = content.versions.map((version) => {
+    const other = content.find(version.id, page.key);
+    return [
+      version.id,
+      version.label,
+      version.status ?? null,
+      version.archived ?? false,
+      other?.route ?? null,
+      other?.fingerprint ?? null,
+      content.find(version.id, '')?.route ?? null,
+    ];
+  });
+  return sha256(
+    JSON.stringify([
+      input.renderFingerprint,
+      page.fingerprint,
+      page.version,
+      page.route,
+      page.access,
+      page.history ?? null,
+      content.defaultVersion,
+      versions,
+      input.siteMap,
+      input.siteHash,
+      input.navHash,
+      input.publicNavHash,
+      input.references,
+      input.restricted,
+      input.development,
+      input.shownStatically,
+      input.staticLabel,
+    ]),
+  );
 }
 
 /** llms.txt, llms-full.txt and the agent skill files, holding only public pages. */
