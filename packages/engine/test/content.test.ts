@@ -249,6 +249,15 @@ describe('links and files', () => {
     ]);
   });
 
+  it('serves a download link to a document, like a .docx', () => {
+    const content = load({
+      'docs/index.md': '# Home\n\n[Download](/files/spec.docx)',
+      'docs/files/spec.docx': 'bytes',
+    });
+    expect(check(content)).toEqual([]);
+    expect(content.assets.all()).toMatchObject([{ route: expect.stringMatching(/\/spec\.docx$/) }]);
+  });
+
   it('does not treat a link inside an HTML comment as a link', () => {
     const content = load({
       'docs/index.md': '# Home\n\n<!-- <a href="/gone"><img src="./missing.png"></a> -->\n\n[a](/real)',
