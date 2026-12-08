@@ -1350,16 +1350,23 @@ export function importDocusaurus(options: DocusaurusOptions): ImportResult {
   };
   const basePath = baseUrl && baseUrl !== '/' ? baseUrl.replace(/\/$/, '') : '';
   for (const page of pages) {
-    const noExt = page.file.replace(PAGE, '');
-    const route = routeOf(page.file.replace(/\.mdx$/i, '.md')).replace(/^\/|\/$/g, '');
-    remember(page.file, page.file);
-    remember(noExt, page.file);
-    remember(route, page.file);
+    // Both the path the file came from and the one it is written to: a slug moves the
+    // page, and links in other pages already use the moved address.
+    for (const name of new Set([page.file, page.name])) {
+      const noExt = name.replace(PAGE, '');
+      const route = routeOf(name.replace(/\.mdx$/i, '.md')).replace(/^\/|\/$/g, '');
+      remember(name, page.file);
+      remember(noExt, page.file);
+      remember(route, page.file);
+      if (/\/index$|^index$/.test(noExt)) remember(path.posix.dirname(noExt).replace(/^\.$/, ''), page.file);
+      if (routeBasePath && routeBasePath !== '.') remember(`${routeBasePath}/${route}`, page.file);
+      if (basePath && routeBasePath) remember(`${basePath}/${routeBasePath}/${route}`, page.file);
+    }
     remember(page.id, page.file);
-    if (/\/index$|^index$/.test(noExt)) remember(path.posix.dirname(noExt).replace(/^\.$/, ''), page.file);
-    if (routeBasePath && routeBasePath !== '.') remember(`${routeBasePath}/${route}`, page.file);
-    if (basePath && routeBasePath) remember(`${basePath}/${routeBasePath}/${route}`, page.file);
   }
+  // The docs root ("/docs") is the index page, whose own route is empty.
+  const rootIndex = pages.find((page) => /^index\.(md|mdx|markdown)$/i.test(page.name))?.file;
+  if (rootIndex && !addresses.has('')) addresses.set('', rootIndex);
 
   const findAddress = (from: string, pathname: string): string | undefined => {
     const clean = pathname.replace(/^\.?\//, '').replace(/\/+$/, '');
@@ -1368,12 +1375,20 @@ export function importDocusaurus(options: DocusaurusOptions): ImportResult {
       candidates.unshift(
         path.posix.normalize(path.posix.join(path.posix.dirname(from), clean)).replace(/^\.\//, ''),
       );
-    else
+    else {
       for (const prefix of [basePath, `${basePath}/${routeBasePath}`, routeBasePath]) {
         const trimmed = prefix.replace(/^\/|\/$/g, '');
         if (trimmed && (clean === trimmed || clean.startsWith(`${trimmed}/`)))
           candidates.push(clean.slice(trimmed.length).replace(/^\//, ''));
       }
+      // "docs" is Docusaurus's default route base, and the config is code that may not
+      // have been read correctly, so it is tried even when the prefix was missed.
+      if (clean === 'docs' || clean.startsWith('docs/'))
+        candidates.push(clean.slice('docs'.length).replace(/^\//, ''));
+      // As a last resort the first segments are dropped one by one until something matches.
+      const segments = clean.split('/');
+      for (let at = 1; at < segments.length; at += 1) candidates.push(segments.slice(at).join('/'));
+    }
     for (const candidate of candidates) {
       const found = addresses.get(candidate.replace(/^\.?\//, '').replace(/\/+$/, ''));
       if (found) return found;

@@ -206,6 +206,20 @@ describe('importing a Docusaurus site', () => {
     expect(read(out, 'docs/intro.md')).toContain('[guide](/guide/quick-start/)');
   });
 
+  it('resolves an absolute Docusaurus address to the page it names', () => {
+    // The page's slug is what makes it reachable at /docs/sidebar/items, not its file.
+    const root = project({
+      'docusaurus.config.js':
+        "module.exports = { title: 'T', url: 'https://x.example', baseUrl: '/', docs: { routeBasePath: 'docs' } };",
+      'docs/guides/docs/sidebar/items.mdx':
+        '---\nslug: /sidebar/items\n---\n\n# Items\n\n## Collapsible categories\n',
+      'docs/other.md': '# Other\n\nSee [items](/docs/sidebar/items#collapsible-categories).\n',
+    });
+    const out = path.join(root, 'imported');
+    importDocusaurus({ root, out });
+    expect(read(out, 'docs/other.md')).toContain('/sidebar/items/#collapsible-categories');
+  });
+
   it('keeps title, description and tags, and drops the rest with a note', () => {
     const root = project(SAMPLE);
     const out = path.join(root, 'imported');
