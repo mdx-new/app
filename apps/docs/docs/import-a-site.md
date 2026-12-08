@@ -1,13 +1,13 @@
 ---
 title: Import an existing site
-description: Bring a MkDocs, Material for MkDocs or Mintlify project into MDX.new, and read the report of what changed.
+description: Bring a MkDocs, Material for MkDocs, Mintlify or GitBook project into MDX.new, and read the report of what changed.
 pageType: how-to
 ---
 
-If your documentation is built with MkDocs, Material for MkDocs or Mintlify, one command
-reads your project's settings and pages and writes a new MDX.new project. Material for
-MkDocs reaches end of life on **2027-05-05**, so this is the shortest way to move without
-rewriting pages by hand.
+If your documentation is built with MkDocs, Material for MkDocs, Mintlify or GitBook, one
+command reads your project's settings and pages and writes a new MDX.new project. Material
+for MkDocs reaches end of life on **2027-05-05**, so this is the shortest way to move
+without rewriting pages by hand.
 
 Nothing in the source folder is changed or deleted. The result is a new project in another
 folder, which you can read, edit and publish.
@@ -17,6 +17,7 @@ folder, which you can read, edit and publish.
 ```bash
 docs import mkdocs path/to/your-site
 docs import mintlify path/to/your-site
+docs import gitbook path/to/your-space
 ```
 
 The new project is written to `path/to/your-site-mdxnew`, beside the source. To choose the
@@ -37,7 +38,8 @@ docs import mkdocs path/to/your-site --into path/to/new-docs
 > source code, run `pnpm cli import mkdocs ...` wherever this page says `docs import mkdocs`.
 
 > [!NOTE]
-> MkDocs and Mintlify can be imported. The command says so if you name another tool.
+> MkDocs, Mintlify and GitBook can be imported. The command says so if you name another
+> tool.
 
 ## What it converts from MkDocs
 
@@ -56,8 +58,8 @@ docs import mkdocs path/to/your-site --into path/to/new-docs
 
 `mkdocs.yml` becomes `docs.config.json`: the site name, description, address and base path,
 the footer, navbar links, logo, favicon, extra CSS and JavaScript, and an edit link when
-`repo_url` is set. Every other file in `docs/` is copied unchanged; hidden files and folders
-are skipped.
+`repo_url` is set. Every other file in `docs/` is copied unchanged, hidden files included,
+because MkDocs copies them too.
 
 The page's `title` comes from the navigation, else its first level-1 heading, else its
 existing front matter (in that order). A leading heading is removed from the body so the title
@@ -82,6 +84,34 @@ importer tries both, file first, and rewrites:
   differently. A link to `#hello-world` may become `#héllo-world`.
 
 When it cannot resolve a link, it leaves the link as it was and names it in the report.
+
+## What it converts from GitBook
+
+It reads a GitBook space as a Git Sync repository holds it: `.gitbook.yaml` (with `root:`,
+and the `structure:` readme and summary file names), or a bare folder with `README.md` and
+`SUMMARY.md`.
+
+| In GitBook | In MDX.new |
+| --- | --- |
+| `{% hint style="info\|warning\|danger\|success" %}` | Callouts (`> [!NOTE]`, `WARNING`, `CAUTION`, `TIP`) |
+| `{% tabs %}` and `{% tab title="..." %}` | A `Tabs` component. A page that uses it is saved as `.mdx` |
+| `{% code title="..." %}` | The code exactly as it is, with the title as a bold line above it |
+| `{% content-ref url="..." %}` | A plain link |
+| `{% embed url="..." %}` and `{% file src="..." %}` | A link. A file links to the copied asset |
+| `{% include "/includes/..." %}` | The included text, read from `.gitbook/includes` or `includes/` |
+| `SUMMARY.md` | `_meta.json` in each folder, with the titles and the order. A `README.md` is its folder's index page |
+| `.gitbook/assets` and every other file | Copied unchanged |
+| Redirects in `.gitbook.yaml` | `redirects.txt` |
+
+The project name comes from `title` in `.gitbook.yaml`, else the README heading, else the
+folder name. The description comes from the README's front matter or first paragraph.
+Nothing is invented: what is not written in the source is not in `docs.config.json`.
+
+Any other `{% ... %}` block is removed but its content is kept, and the report names it. A
+missing include leaves a marker in the page and is named in the report.
+
+GitBook links to `README.md` are pointed at the folder address, and `.gitbook/assets/...`
+is read from the space root, as GitBook writes it, whatever the page's folder.
 
 ## What it converts from Mintlify
 

@@ -3,10 +3,16 @@
  * only read; the new project is written somewhere else, with a report of what changed.
  */
 import path from 'node:path';
-import { type ImportNote, type ImportResult, importMintlify, importMkdocs } from '@mdxnew/importers';
+import {
+  type ImportNote,
+  type ImportResult,
+  importGitbook,
+  importMintlify,
+  importMkdocs,
+} from '@mdxnew/importers';
 import { bold, dim, shortPath, summary, UsageError } from '../report.ts';
 
-const USAGE = 'Usage: docs import <mkdocs|mintlify> <folder> --into <folder>';
+const USAGE = 'Usage: docs import <mkdocs|mintlify|gitbook> <folder> --into <folder>';
 
 export interface ImportCommandOptions {
   /** Where to write the new project. Defaults to `<folder>-mdxnew` beside the source. */
@@ -22,10 +28,17 @@ export function importCommand(
   folder: string | undefined,
   options: ImportCommandOptions,
 ): number {
-  const importer = tool === 'mkdocs' ? importMkdocs : tool === 'mintlify' ? importMintlify : undefined;
+  const importer =
+    tool === 'mkdocs'
+      ? importMkdocs
+      : tool === 'mintlify'
+        ? importMintlify
+        : tool === 'gitbook'
+          ? importGitbook
+          : undefined;
   if (!importer) {
     const which = tool ? `"${tool}" is not supported` : 'No tool was given';
-    throw new UsageError(`${USAGE}\n${which}: only mkdocs and mintlify can be imported.`);
+    throw new UsageError(`${USAGE}\n${which}: only mkdocs, mintlify and gitbook can be imported.`);
   }
   if (!folder) throw new UsageError(USAGE);
 
