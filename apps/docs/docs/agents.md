@@ -85,6 +85,11 @@ an MCP client sends a read token instead:
 Create a read token on the project's **Tokens** screen. It can only read, and it can be
 withdrawn at any time.
 
+An **agent token** works there too, in the same header. Create one under **Agent tokens** on
+the same screen, choosing what it may do: with the read scope it reads the project's pages,
+including private ones, because the token was made by someone who administers the project.
+It is shown once, belongs to one project, and stops working when it is revoked or expires.
+
 ## From a terminal
 
 An agent with a shell but no MCP client can ask the same questions. These read the folder
