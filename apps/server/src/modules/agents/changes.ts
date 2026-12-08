@@ -14,6 +14,7 @@ import type { AgentChange, ChangeFile } from '@mdxnew/api-contract';
 import {
   type ChangeOperation,
   type ChangeSet,
+  ChangeSetError,
   type ChangeStatus,
   checkChanges,
   previewChanges,
@@ -58,6 +59,37 @@ function toSet(row: Row): ChangeSet {
     notes: JSON.parse(row.notes) as string[],
     createdAt: row.created_at,
   };
+}
+
+/**
+ * An operation as stored, with the text of the file it was written against.
+ *
+ * The text is kept beside the operation in the same JSON rather than in a column of its
+ * own, so an older proposal (which has none) still reads and a newer one can be checked.
+ */
+type StoredOperation = ChangeOperation & { before?: string };
+
+/** The file an operation reads or changes. */
+const fileOf = (operation: ChangeOperation) => (operation.kind === 'move' ? operation.from : operation.path);
+
+/**
+ * The operations with the text each one was written against.
+ *
+ * A proposal is stored as operations, not files. Without this, an update made on Monday
+ * would silently replace a newer edit merged on Tuesday: the file still exists, so the
+ * change check passes, and the old text is committed over the new.
+ */
+async function withBase(space: Workspace, operations: ChangeOperation[]): Promise<StoredOperation[]> {
+  const recorded: StoredOperation[] = [];
+  for (const operation of operations) {
+    if (operation.kind === 'create') {
+      recorded.push(operation);
+      continue;
+    }
+    const before = await space.read(fileOf(operation));
+    recorded.push(before === null ? operation : { ...operation, before });
+  }
+  return recorded;
 }
 
 export function createAgentChanges(deps: ChangeDependencies) {
@@ -145,6 +177,7 @@ export function createAgentChanges(deps: ChangeDependencies) {
       const space = await workspace(projectId);
       // Checked now so an agent learns immediately that its change cannot work.
       await checkChanges(space, set);
+      const operations = await withBase(space, set.operations);
       const id = newId();
       const now = Date.now();
       await db
@@ -154,7 +187,7 @@ export function createAgentChanges(deps: ChangeDependencies) {
           project_id: projectId,
           title: set.title,
           summary: set.summary,
-          operations: JSON.stringify(set.operations),
+          operations: JSON.stringify(operations),
           notes: JSON.stringify(set.notes),
           status: 'proposed',
           actor,
@@ -189,6 +222,23 @@ export function createAgentChanges(deps: ChangeDependencies) {
     /** The change set, for the code that writes it or turns it into a pull request. */
     async set(projectId: string, id: string): Promise<ChangeSet> {
       return toSet(await row(projectId, id));
+    },
+
+    /**
+     * Refuses a proposal whose files no longer say what they said when it was made.
+     *
+     * The change check covers a file that appeared or vanished. This covers the case it
+     * cannot see: an edit to the same file that was merged in the meantime. A proposal
+     * stored before this check existed has no recorded text, so it is let through.
+     */
+    async stillApplies(set: ChangeSet, space: Workspace): Promise<void> {
+      for (const operation of set.operations as StoredOperation[]) {
+        if (operation.before === undefined) continue;
+        const file = fileOf(operation);
+        if ((await space.read(file)) !== operation.before) {
+          throw new ChangeSetError(`"${file}" changed since this change was proposed.`);
+        }
+      }
     },
 
     /**

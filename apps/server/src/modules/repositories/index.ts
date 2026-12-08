@@ -2,6 +2,7 @@
 import type { PullRequestPort } from '@mdxnew/authoring';
 import { createGitHubApp, verifyWebhook } from '@mdxnew/git';
 import type { Platform } from '../../platform/index.ts';
+import { forgetCheckout } from '../agents/index.ts';
 import type { Publishing } from '../publishing/index.ts';
 import { type BuildsDeps, createBuilds } from './builds.ts';
 import { createConnections } from './connections.ts';
@@ -94,10 +95,13 @@ export function createRepositories(
     isFromGitHub: (body: Buffer, signature: string | undefined) =>
       settings !== null && verifyWebhook(settings.webhookSecret, body, signature),
 
-    /** Disconnects a project and deletes the downloaded copy. */
+    /** Disconnects a project and deletes the downloaded copies. */
     async disconnect(projectId: string): Promise<void> {
       await connections.remove(projectId);
       await builds.forget(projectId);
+      // The agent's copy of the repository belongs to the agents module, so it removes
+      // it. Deleting a project goes through here too, so both paths are covered.
+      await forgetCheckout(platform, projectId);
     },
   };
 }

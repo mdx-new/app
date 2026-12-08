@@ -316,9 +316,8 @@ describe('proposals', () => {
       }),
       'agent:test',
     );
-    // Someone else writes the same file first, so the proposal is now out of date.
-    const checkout = await server.services.agents.checkouts.current(project.id);
-    writeFileSync(path.join(checkout!.root, 'docs/guide/stale.md'), '# Written by a person\n');
+    // Someone else commits the same file first, so the proposal is now out of date.
+    commit({ 'site/docs/guide/stale.md': '# Written by a person\n' });
 
     const github = fakeGitHub();
     const agents = createAgents({
@@ -332,6 +331,38 @@ describe('proposals', () => {
     expect(github.commits).toHaveLength(0);
     expect((await changes()).find((entry) => entry.id === change.id)?.status).toBe('proposed');
     expect(actions(await audit())).toContain('change.pull_request');
+  });
+
+  it('refuses an edit whose file changed after it was proposed', async () => {
+    const change = await server.services.agents.changes.propose(
+      project.id,
+      changeSet({
+        title: 'Update the install page',
+        operations: [
+          {
+            kind: 'update',
+            path: 'docs/guide/install.md',
+            content: '# Install\n\nRun the new installer.\n',
+          },
+        ],
+      }),
+      'agent:test',
+    );
+    // Someone merges a different edit to the same file while the proposal waits. The file
+    // still exists, so only comparing its text catches this.
+    commit({ 'site/docs/guide/install.md': '# Install\n\nRun the newer installer.\n' });
+
+    const github = fakeGitHub();
+    const agents = createAgents({
+      platform: server.platform,
+      repositories: { ...server.services.repositories, pullRequestPort: async () => github.port },
+      modelFor: async () => null,
+    });
+    const refused = await agents.accept(project.id, change.id, 'user:maya').catch((error) => error);
+    expect(String(refused)).toContain('no longer applies');
+    expect(String(refused)).toContain('install.md');
+    // Nothing reached the branch, so the newer edit is untouched.
+    expect(github.commits).toHaveLength(0);
   });
 
   it('rejects a change, and refuses to accept it afterwards', async () => {
@@ -556,5 +587,36 @@ describe('the checkout', () => {
     expect(checkout).toMatchObject({ name: 'Kestrel', contentDir: 'docs', branch: 'main' });
     expect(readFileSync(path.join(checkout.root, 'docs/index.md'), 'utf8')).toContain('Welcome');
     expect(checkout.commit).toBe(git('rev-parse', 'HEAD'));
+  });
+
+  it('makes a read wait for a refresh instead of seeing it half done', async () => {
+    const events: string[] = [];
+    const held = server.services.agents.checkouts.withFresh(project.id, async () => {
+      events.push('refresh started');
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      events.push('refresh finished');
+    });
+    const read = server.services.agents.checkouts.current(project.id).then(() => events.push('read'));
+    await Promise.all([held, read]);
+    expect(events).toEqual(['refresh started', 'refresh finished', 'read']);
+  });
+
+  it('refreshes several times at once without breaking the folder', async () => {
+    const results = await Promise.all(
+      [1, 2, 3].map(() => server.services.agents.checkouts.refresh(project.id)),
+    );
+    for (const checkout of results) {
+      expect(readFileSync(path.join(checkout.root, 'docs/index.md'), 'utf8')).toContain('Welcome');
+    }
+  });
+});
+
+describe('cleanup', () => {
+  it('removes the checkout when the repository is disconnected', async () => {
+    await server.services.agents.checkouts.refresh(project.id);
+    const where = server.services.agents.checkouts.folder(project.id);
+    expect(existsSync(where)).toBe(true);
+    await server.services.repositories.disconnect(project.id);
+    expect(existsSync(where)).toBe(false);
   });
 });

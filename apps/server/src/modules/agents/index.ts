@@ -11,7 +11,12 @@
 
 import type { ModelPort } from '@mdxnew/agent-core';
 import type { AgentChange } from '@mdxnew/api-contract';
-import { checkChanges, type OpenedPullRequest, openChangePullRequest } from '@mdxnew/authoring';
+import {
+  checkChanges,
+  fileWorkspace,
+  type OpenedPullRequest,
+  openChangePullRequest,
+} from '@mdxnew/authoring';
 import { conflict } from '../../platform/http/errors.ts';
 import type { Platform } from '../../platform/index.ts';
 import { createAudit } from './audit.ts';
@@ -24,7 +29,7 @@ import { createAgentTokens } from './tokens.ts';
 export type { AgentChange, AuditEntry, ChangeFile, ChangeStatus } from '@mdxnew/api-contract';
 export { type AuditInput, type AuditOutcome, createAudit } from './audit.ts';
 export { type AgentChanges, createAgentChanges } from './changes.ts';
-export { type Checkout, type Checkouts, createCheckouts } from './checkouts.ts';
+export { type Checkout, type Checkouts, createCheckouts, forgetCheckout } from './checkouts.ts';
 export { type RunInput, runDocumentationAgent } from './run.ts';
 export {
   AGENT_SCOPES,
@@ -111,30 +116,44 @@ export function createAgents(deps: AgentDependencies) {
       }
       const base = await repositories.defaultBranch(projectId);
       if (!base) throw conflict('This project has no branch to merge into.');
-      const workspace = await checkouts.workspaceFor(projectId);
-      if (!workspace) throw conflict('This project has no checkout to read the change from.');
       const { docsRoot } = await repositories.remoteFor(projectId);
       const set = await changes.set(projectId, changeId);
-      // Checked before anything is committed, so a stale proposal never reaches a branch.
-      try {
-        await checkChanges(workspace, set);
-      } catch (error) {
-        await audit.record(projectId, {
-          actor,
-          action: 'change.pull_request',
-          subject: changeId,
-          outcome: 'failed',
-          detail: { message: error instanceof Error ? error.message : 'unknown' },
+      // The checkout is fetched again and checked in one go, so the files the change is
+      // validated against are the files the branch is written from.
+      let refreshed = false;
+      const result = await checkouts
+        .withFresh(projectId, async (checkout) => {
+          refreshed = true;
+          const workspace = fileWorkspace(checkout.root, checkout.contentDir);
+          // Checked before anything is committed, so a stale proposal never reaches a branch.
+          try {
+            await checkChanges(workspace, set);
+            await changes.stillApplies(set, workspace);
+          } catch (error) {
+            const message = error instanceof Error ? error.message : 'unknown';
+            await audit.record(projectId, {
+              actor,
+              action: 'change.pull_request',
+              subject: changeId,
+              outcome: 'failed',
+              detail: { message },
+            });
+            throw conflict(`That change no longer applies: ${message}`);
+          }
+          return openChangePullRequest(port, workspace, set, {
+            base,
+            prefix: docsRoot,
+            footer: `Proposed by ${actor} through the documentation agent.`,
+          });
+        })
+        .catch((error: unknown) => {
+          if (refreshed) throw error;
+          throw conflict(
+            `The repository could not be read before applying the change: ${
+              error instanceof Error ? error.message : 'unknown'
+            }`,
+          );
         });
-        throw conflict(
-          `That change no longer applies: ${error instanceof Error ? error.message : 'unknown'}`,
-        );
-      }
-      const result = await openChangePullRequest(port, workspace, set, {
-        base,
-        prefix: docsRoot,
-        footer: `Proposed by ${actor} through the documentation agent.`,
-      });
       await changes.attachPullRequest(projectId, changeId, { url: result.url, number: result.number }, actor);
       return result;
     },
