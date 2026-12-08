@@ -2,9 +2,11 @@
  * Changes waiting for a person: edits made here and drafts proposed by agents. The mark
  * beside each one says where it came from, as it does everywhere in the product.
  */
-import type { AgentChange } from '@mdxnew/api-contract';
+import type { AgentChange, AgentRunEvent } from '@mdxnew/api-contract';
+import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { api } from '../api.ts';
+import { type FormEvent, useId, useRef, useState } from 'react';
+import { ApiError, api } from '../api.ts';
 import { keys, useChanges, useMembers } from '../data.ts';
 import { plural, timeAgo } from '../format.ts';
 import { useWorkspace } from '../shell.tsx';
@@ -17,7 +19,7 @@ import { useToast } from '../ui/toast.tsx';
 import { useProject } from './project.tsx';
 
 export function ChangesScreen() {
-  const { project } = useProject();
+  const { project, can } = useProject();
   const changes = useChanges(project.id);
 
   return (
@@ -25,37 +27,224 @@ export function ChangesScreen() {
       title="Changes"
       description="Edits waiting for review. Nothing reaches your published branch until its pull request is merged."
     >
-      <Loaded query={changes}>
-        {(list) =>
-          list.length === 0 ? (
-            <div className="ds-panel">
-              <Empty
-                title="No changes yet"
-                actions={
-                  <Link
-                    className="ds-btn ds-btn--secondary"
-                    to="/projects/$projectId/pages"
-                    params={{ projectId: project.id }}
-                  >
-                    Choose a page to edit
-                  </Link>
-                }
-              >
-                Edits made in the dashboard and drafts from your agents are listed here.
-              </Empty>
-            </div>
-          ) : (
-            <ul className="st-changes">
-              {list.map((change, index) => (
-                <li key={change.id}>
-                  <Change change={change} open={index === 0 && change.status === 'proposed'} />
+      <div className="ds-stack st-column">
+        {can('reviewer') && <AgentPanel />}
+        <Loaded query={changes}>
+          {(list) =>
+            list.length === 0 ? (
+              <div className="ds-panel">
+                <Empty
+                  title="No changes yet"
+                  actions={
+                    <Link
+                      className="ds-btn ds-btn--secondary"
+                      to="/projects/$projectId/pages"
+                      params={{ projectId: project.id }}
+                    >
+                      Choose a page to edit
+                    </Link>
+                  }
+                >
+                  Edits made in the dashboard and drafts from your agents are listed here.
+                </Empty>
+              </div>
+            ) : (
+              <ul className="st-changes">
+                {list.map((change, index) => (
+                  <li key={change.id} id={`change-${change.id}`}>
+                    <Change change={change} open={index === 0 && change.status === 'proposed'} />
+                  </li>
+                ))}
+              </ul>
+            )
+          }
+        </Loaded>
+      </div>
+    </Page>
+  );
+}
+
+/** One tool call, as the run reports it: first that it started, then how it ended. */
+type ToolCall = {
+  /** Counts up, so a call keeps its place in the list when its result arrives. */
+  id: number;
+  name: string;
+  status: 'start' | 'ok' | 'error' | 'refused';
+  result?: string;
+};
+
+/** The stream also carries an error event when the run throws; the contract types the rest. */
+
+const TOOL_STATUS = { start: 'running', ok: 'done', error: 'failed', refused: 'refused' } as const;
+const OUTCOME = { answered: 'Answered', stopped: 'Stopped', failed: 'Could not finish' } as const;
+
+/** A result on one line, cut short: the whole of it is in the change it made, if any. */
+const short = (text: string, max = 120) => {
+  const flat = text.replace(/\s+/g, ' ').trim();
+  return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat;
+};
+
+/**
+ * The built-in documentation agent, asked from here. Its words appear as they are
+ * written and its tool calls as they happen; what it proposes lands in the list below.
+ */
+function AgentPanel() {
+  const { project } = useProject();
+  const client = useQueryClient();
+  const taskId = useId();
+  const [task, setTask] = useState('');
+  const [running, setRunning] = useState(false);
+  const [streamed, setStreamed] = useState('');
+  const [tools, setTools] = useState<ToolCall[]>([]);
+  const [done, setDone] = useState<Extract<AgentRunEvent, { type: 'done' }> | null>(null);
+  const [stopped, setStopped] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const controller = useRef<AbortController | null>(null);
+  const nextToolId = useRef(0);
+
+  const run = async (event: FormEvent) => {
+    event.preventDefault();
+    const asked = task.trim();
+    if (!asked || running) return;
+    const abort = new AbortController();
+    controller.current = abort;
+    setRunning(true);
+    setProblem(null);
+    setDone(null);
+    setStopped(false);
+    setStreamed('');
+    setTools([]);
+    try {
+      const stream = api.stream<AgentRunEvent>(
+        `/projects/${project.id}/agent`,
+        { task: asked, stream: true },
+        abort.signal,
+      );
+      for await (const step of stream) {
+        if (step.type === 'text') {
+          setStreamed((current) => current + step.text);
+        } else if (step.type === 'tool') {
+          const id = nextToolId.current++;
+          setTools((current) => {
+            const last = current[current.length - 1];
+            // A start and then the same call with its result are one line, not two.
+            if (step.status !== 'start' && last?.name === step.name && last.status === 'start') {
+              return [...current.slice(0, -1), { ...step, id: last.id }];
+            }
+            return [...current, { ...step, id }];
+          });
+        } else if (step.type === 'done') {
+          setDone(step);
+        } else {
+          setProblem(step.message);
+        }
+      }
+    } catch (error) {
+      if (abort.signal.aborted) setStopped(true);
+      else
+        setProblem(error instanceof ApiError ? error.problem.detail : 'The agent could not run. Try again.');
+    } finally {
+      // However the run ended, the box is usable again.
+      setRunning(false);
+      controller.current = null;
+      // New proposals appear in the list once the run has finished.
+      await client.invalidateQueries({ queryKey: [...keys.project(project.id), 'changes'] });
+    }
+  };
+
+  const outcome = done?.outcome ?? (stopped ? 'stopped' : null);
+
+  return (
+    <section className="ds-panel" aria-label="Documentation agent">
+      <div className="ds-panel-head">
+        <h2>Ask the agent</h2>
+      </div>
+      <div className="ds-panel-body ds-stack">
+        <form className="ds-stack" onSubmit={(event) => void run(event)}>
+          <div className="ds-field">
+            <label htmlFor={taskId}>What should the agent do?</label>
+            <textarea
+              id={taskId}
+              className="ds-textarea"
+              rows={3}
+              value={task}
+              maxLength={4_000}
+              disabled={running}
+              placeholder="Ask the agent to write or update pages…"
+              onChange={(event) => setTask(event.target.value)}
+            />
+            <p className="ds-hint">
+              It reads your pages and proposes changes. Nothing is published: each change waits below for your
+              review.
+            </p>
+          </div>
+          <div className="ds-row">
+            <Button
+              type="submit"
+              variant="primary"
+              icon="send"
+              busy={running}
+              disabled={running || !task.trim()}
+            >
+              Run
+            </Button>
+            {running && (
+              <Button variant="danger" icon="x" onClick={() => controller.current?.abort()}>
+                Stop
+              </Button>
+            )}
+          </div>
+        </form>
+
+        <div className="st-agent-run">
+          <div className="st-agent-text" aria-live="polite" aria-busy={running}>
+            {streamed || (running ? 'The agent is working…' : '')}
+          </div>
+
+          {tools.length > 0 && (
+            <ul className="st-agent-tools" aria-label="What the agent did">
+              {tools.map((tool) => (
+                <li key={tool.id} className="st-agent-tool">
+                  <code>{tool.name}</code>
+                  <span>{TOOL_STATUS[tool.status]}</span>
+                  {tool.result && <span className="st-agent-result">{short(tool.result)}</span>}
                 </li>
               ))}
             </ul>
-          )
-        }
-      </Loaded>
-    </Page>
+          )}
+
+          {outcome && (
+            <div className="st-agent-done">
+              <p className="st-strong">{OUTCOME[outcome]}</p>
+              {done?.reason && (
+                <Callout tone={outcome === 'failed' ? 'danger' : 'warning'}>{done.reason}</Callout>
+              )}
+              {done?.answer && done.answer !== streamed && <p className="st-agent-text">{done.answer}</p>}
+              {done && done.changes.length > 0 && (
+                <>
+                  <p className="ds-muted t-small">Proposed changes:</p>
+                  <ul className="st-agent-changes">
+                    {done.changes.map((change) => (
+                      <li key={change.id}>
+                        <a href={`#change-${change.id}`}>{change.title}</a>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              {done && (
+                <p className="ds-muted t-small">
+                  {plural(done.steps, 'step')} · {done.inputTokens.toLocaleString()} in,{' '}
+                  {done.outputTokens.toLocaleString()} out tokens
+                </p>
+              )}
+            </div>
+          )}
+
+          {problem && <Callout tone="danger">{problem}</Callout>}
+        </div>
+      </div>
+    </section>
   );
 }
 
