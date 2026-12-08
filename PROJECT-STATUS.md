@@ -160,7 +160,7 @@ Running the server needs the dashboard built once (`pnpm build`), `APP_SECRET` (
 * **Codex: not tested.** The `codex` command is not installed on this machine. The configuration is documented (`[mcp_servers.docs]` in `~/.codex/config.toml`) and the skill is written to `AGENTS.md`, which is where Codex looks, but neither has been run.
 * Bugs found by these checks and fixed: the checkout was looked for at the top of the repository instead of at `docsRoot`, so every proposal said "no repository connected"; a proposal made before the first fetch failed for the same reason; accepting a change wrote to a checkout that the next refresh deletes, so an accepted change would have vanished (accepting now commits to a branch and opens a pull request); commit paths were not prefixed with `docsRoot`, so a site in `site/` would have written to the wrong place; a person who signed in but had not opened the dashboard yet was treated as a stranger by the API until they loaded `/session`.
 * This also starts three features planned for 1.0: **AUT-01** (page-to-code mappings in front matter, which `docs stale` reads), **AUT-02** (stale-page detection, as a command and a tool rather than a GitHub Action) and **AUT-03** (a docs-update pull-request bot, human-gated and never auto-merging).
-* Not built: a dashboard screen for proposals, tokens and the audit log (the API exists, the screens do not; the Changes screen came in milestone 14, agent tokens and the audit log on 2026-12-07, and a reader can now authenticate with an agent token); the access-label leak guard from `architecture/07-agents.md` §4 (secret scanning was added on 2026-12-07); resuming a crashed run from its last step; `ask_person`; reading repository code (`read_repo_file`, `search_repo`); and authoring over the remote `/_mcp`, which stays read-only.
+* Not built: a dashboard screen for proposals, tokens and the audit log (the API exists, the screens do not; the Changes screen came in milestone 14, agent tokens and the audit log on 2026-12-07, and a reader can now authenticate with an agent token); resuming a crashed run from its last step; `ask_person`; reading repository code (`read_repo_file`, `search_repo`); and authoring over the remote `/_mcp`, which stays read-only.
 
 ### Milestone 12 (2026-12-06)
 
@@ -309,8 +309,20 @@ Found by a read-only audit of the server modules and fixed the same day:
   bounded output; it is a guard against accidents, not a sandbox, and the docs say so.
 * **Questions the docs could not answer (2026-12-07).** An abstained, failed or empty
   assistant question is kept (redacted, one row per question with a count, removed after 90
-  days), listed at `GET /projects/:id/questions` for any member and dismissed by a reviewer.
-  Answered questions are never kept.
+  days), listed at `GET /projects/:id/questions` for any member and dismissed by a reviewer,
+  and shown as a panel on the Assistant screen. Answered questions are never kept.
+* **Leak guard (2026-12-07).** An agent run keeps a ledger of what it read (page, access
+  labels, text). A proposal that copies a line from a restricted page into a more public one
+  is flagged with a note naming the page and its labels, and accepting it needs an explicit
+  confirmation, which is audited. Secret scanning was added earlier the same day.
+* **Provenance marks (2026-12-07).** A page's front matter can say who checked it and when
+  (`checked: { by, at }`); the byline shows a verified pip, or a warning ring when the page
+  changed after the check, with a build warning. No mark is shown without Git history, and
+  no agent-draft or edited state is claimed, because nothing records them yet.
+* **Search quality measured (2026-12-07).** A 78-query evaluation over this documentation
+  and the sample site scores ranking (MRR 0.949, 91% first result, 100% in the top five,
+  from 0.911). The page address and the text of raw HTML are now indexed, and the title
+  weight was raised; a test guards against a large regression. No phrase matching yet.
 * **Dashboard agent workspace (2026-12-07).** The Changes screen can run the built-in agent:
   a task box, streamed text and tool lines, Stop, the outcome, and links to the changes it
   proposed. Verified by type check and build only; a run against a real model was not tried
@@ -395,7 +407,7 @@ Status values: **Done** (works and is tested), **Partial** (works with the gaps 
 | PERF-04 | Static HTML with islands | Done | No framework in the browser |
 | PERF-05 | Image optimization | Done | |
 | PERF-07 | Public benchmark suite vs Docusaurus, Starlight, Fumadocs, Zensical, run in CI | Partial | `pnpm benchmark:compare` builds the same 1,000-page site with all five tools. MDX.new 1.47 s and 267 MB peak, against 4.3-15.5 s and 451-2,695 MB for the others (median of 3, one laptop). Not run in CI |
-| SRCH-01 | Local-first full-text search out of the box | Done | Ranking not yet judged on real documentation |
+| SRCH-01 | Local-first full-text search out of the box | Done | Ranking judged on this repository's documentation (78 queries, `packages/search/test/quality.ts`): MRR 0.949, hits@1 91%, hits@3 99%, hits@5 100% |
 | SRCH-02 | Filters and facets | Partial | Version and tag; audiences apply automatically; no product filter |
 | SRCH-03 | Exclude pages from search; index generated/dynamic routes | Done | |
 | SRCH-04 | Command palette search (Cmd-K) with keyboard navigation and recents | Done | |
