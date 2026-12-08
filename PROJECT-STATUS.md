@@ -349,8 +349,9 @@ Found by a read-only audit of the server modules and fixed the same day:
   page as a unit to edit (headings, paragraphs, lists, quotes, tables), with metadata fields
   for the front matter and move/insert/delete actions; code, components and HTML stay as
   source one click away. Every edit goes through the block model, so a block nobody touched
-  is byte-identical. Undo, caret placement and auto-growing text were only checked by type
-  check, build and unit tests, not in a browser.
+  is byte-identical. Checked in a headless browser: editing a block changed exactly that
+  line of the source, and moving one left the rest intact. Undo and caret placement were
+  not checked, and need a person in a real browser.
 
 ## Differences from the architecture
 
