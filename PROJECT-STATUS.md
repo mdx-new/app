@@ -272,6 +272,14 @@ Built from the owner's brand kit; it replaces the Marginalia look of milestone 1
   GitBook space (`.gitbook.yaml` or a bare `README.md`/`SUMMARY.md`): navigation, hints,
   tabs, code blocks, embeds, file links, includes, assets, links and redirects, with
   `IMPORT-REPORT.md` for everything else. Tried on fixtures only.
+* **Docusaurus importer (2026-12-07).** `docs import docusaurus <folder> --into <folder>`
+  reads the config as text (repository JavaScript is never run), converts admonitions, Tabs,
+  front matter, `sidebars` and `_category_` navigation, copies `static/`, and reports the blog,
+  versioned docs, translations and anything built from code. Tried on fixtures only.
+* **A look per section or page (2026-12-07).** A `theme.json` in any content folder overrides
+  the project's for that folder and below (nested wins key by key), and front matter can set
+  `appearance` and a few `theme` tokens. Pages that share a look share one small stylesheet;
+  pages without one load nothing extra.
 * **Waiting for the owner:** five teams willing to move a site over.
 
 ## Security and correctness (2026-12-07)
@@ -359,7 +367,7 @@ Status values: **Done** (works and is tested), **Partial** (works with the gaps 
 | PERF-03 | Instant dev server | Partial | About 0.2 s up to about 1,000 pages; 1.71 s at 10,000. The 300 ms target is not met: content reading, page-cache reads and the global search index remain |
 | PERF-04 | Static HTML with islands | Done | No framework in the browser |
 | PERF-05 | Image optimization | Done | |
-| PERF-07 | Public benchmark suite vs Docusaurus, Starlight, Fumadocs, Zensical, run in CI | Partial | Our own benchmark exists; no comparison with other tools and not run in CI |
+| PERF-07 | Public benchmark suite vs Docusaurus, Starlight, Fumadocs, Zensical, run in CI | Partial | `pnpm benchmark:compare` builds the same 1,000-page site with all five tools. MDX.new 1.47 s and 267 MB peak, against 4.3-15.5 s and 451-2,695 MB for the others (median of 3, one laptop). Not run in CI |
 | SRCH-01 | Local-first full-text search out of the box | Done | Ranking not yet judged on real documentation |
 | SRCH-02 | Filters and facets | Partial | Version and tag; audiences apply automatically; no product filter |
 | SRCH-03 | Exclude pages from search; index generated/dynamic routes | Done | |
