@@ -316,6 +316,16 @@ Found by a read-only audit of the server modules and fixed the same day:
   proposed. Verified by type check and build only; a run against a real model was not tried
   (no model key here).
 
+## Stage 3 of PLAN.md: anyone can write (started)
+
+* **Editor toolbar (2026-12-07).** The dashboard's page editor now has a formatting toolbar
+  (bold, italic, inline code, link, heading, lists, quote, code block, table, callout, side
+  note) with shortcuts, pressed states and arrow-key focus; every action edits only the
+  selection through the browser's undo stack. Three older editor bugs were fixed with it:
+  drafts were keyed without the version (two versions collided), the preview's scroll
+  listener accumulated, and ⌘S could reopen the propose dialog under itself. Verified by
+  type check and build only; the visual editor is still to come.
+
 ## Differences from the architecture
 
 | Topic | Architecture said | Built | Why |
@@ -428,7 +438,7 @@ Status values: **Done** (works and is tested), **Partial** (works with the gaps 
 | OPS-10 | Server-mode runtime foundation | Done | S3 storage not tried against a real bucket |
 | OPS-03 | CI templates | Partial | Files are generated; never run on a CI service |
 | OPS-04 | Documented semver, LTS releases and a stable plugin API | Partial | `apps/docs/docs/versions.md` says what 0.x means today and what is not promised; no LTS window or formal plugin API stability policy has been decided |
-| OPS-07 | Minimal dependency surface; SBOM; reproducible builds | Partial | Outside packages are listed and checked by a test; no SBOM or reproducible builds |
+| OPS-07 | Minimal dependency surface; SBOM; reproducible builds | Partial | Outside packages are checked by a test; `pnpm run sbom` writes a deterministic CycloneDX SBOM (474 components when it was added); reproducible builds are not done |
 | OPS-09 | Opt-in, transparent telemetry only | Done | There is no telemetry at all, and the docs say so |
 | SEC-01 | Never evaluate untrusted MDX on a server; component allowlist for web-authore... | Done | Content is never executed and server builds never run repository code |
 | SEC-02 | Strict CSP, sanitized SVG/HTML, no inline scripts by default | Done | |

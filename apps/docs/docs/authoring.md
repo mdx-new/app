@@ -170,6 +170,10 @@ can never create or revoke tokens, whatever its scope. When it acts, the audit l
 An agent is never offered a tool its token does not allow. A read-only token does not see
 `create_page` at all, so a mistake in a prompt cannot become a mistake in the files.
 
+Every proposal is also scanned for keys and tokens before a reviewer sees it. A finding is a
+note on the change, with the secret itself redacted, not a refusal: an example key on a page
+about configuration is legitimate, and a person still decides.
+
 ## The audit log
 
 Every token made, every change proposed, applied, rejected or turned into a pull request is
