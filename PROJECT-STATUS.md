@@ -381,7 +381,7 @@ Status values: **Done** (works and is tested), **Partial** (works with the gaps 
 | OPS-02 | Official Docker image; single-container Server mode (SQLite default, Postgres... | Partial | The image builds and runs with SQLite or PostgreSQL; none is published to a registry |
 | OPS-10 | Server-mode runtime foundation | Done | S3 storage not tried against a real bucket |
 | OPS-03 | CI templates | Partial | Files are generated; never run on a CI service |
-| OPS-04 | Documented semver, LTS releases and a stable plugin API | Not started | |
+| OPS-04 | Documented semver, LTS releases and a stable plugin API | Partial | `apps/docs/docs/versions.md` says what 0.x means today and what is not promised; no LTS window or formal plugin API stability policy has been decided |
 | OPS-07 | Minimal dependency surface; SBOM; reproducible builds | Partial | Outside packages are listed and checked by a test; no SBOM or reproducible builds |
 | OPS-09 | Opt-in, transparent telemetry only | Done | There is no telemetry at all, and the docs say so |
 | SEC-01 | Never evaluate untrusted MDX on a server; component allowlist for web-authore... | Done | Content is never executed and server builds never run repository code |

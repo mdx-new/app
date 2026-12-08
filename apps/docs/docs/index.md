@@ -29,6 +29,8 @@ ordinary files in your own repository, so you can edit them with any tool and le
   votes, decisions that say why, a public roadmap and a changelog.
 - [Keep your files, or take them somewhere else](./portability.md): what the project folder
   holds, how to host the build anywhere, and how to leave with everything intact.
+- [Versions and stability](./versions.md): what the version numbers mean today and what to
+  check before you upgrade.
 
 This documentation is still being written. The command-line tool explains itself with
 `docs --help`.
