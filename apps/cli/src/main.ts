@@ -29,6 +29,7 @@ import { bundleCommand } from './commands/bundle.ts';
 import { check } from './commands/check.ts';
 import { deploy } from './commands/deploy.ts';
 import { dev } from './commands/dev.ts';
+import { evalCommand } from './commands/eval.ts';
 import { eject, newPage, pinVersion } from './commands/files.ts';
 import { importCommand } from './commands/import.ts';
 import { init } from './commands/init.ts';
@@ -66,6 +67,7 @@ const HELP = `docs: build and publish documentation from Markdown files
   docs version                    which version this is
   docs version pin <v> <page>     keep an older version of a page unchanged
   docs bundle                     one folder that works offline
+  docs eval <file>                score how well the docs answer test questions  --json --min
 
 ${AUTHORING_HELP}
 
@@ -92,6 +94,7 @@ export async function run(argv: string[]): Promise<number> {
       environment: { type: 'string', default: 'production' },
       version: { type: 'string' },
       limit: { type: 'string' },
+      min: { type: 'string' },
       bundle: { type: 'string' },
       project: { type: 'string' },
       ci: { type: 'string' },
@@ -305,6 +308,19 @@ export async function run(argv: string[]): Promise<number> {
         strict: values.strict,
         untrusted: values.untrusted,
       });
+    case 'eval': {
+      const min = values.min === undefined ? 0.8 : Number(values.min);
+      if (!Number.isFinite(min) || min < 0 || min > 1)
+        throw new UsageError('--min must be a number from 0 to 1.');
+      return evalCommand({
+        root,
+        file: rest[0] === undefined ? '' : path.resolve(here, rest[0]),
+        json: values.json,
+        version: values.version,
+        min,
+        limit,
+      });
+    }
     default:
       throw new UsageError(`There is no command "${command}". Run \`docs help\`.`);
   }

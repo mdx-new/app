@@ -107,6 +107,61 @@ directly, so they work with no network and no server.
 `--json` gives a machine-readable answer, `--version` picks a version, `--limit` caps the
 number of results, and `--bundle` reads a bundle instead of the folder.
 
+## Checking what the docs answer
+
+`docs eval` scores how well your documentation answers a set of test questions. It uses
+the same search the assistant uses to choose pages, so it needs no model key, no server and
+no network: it reads the folder.
+
+The file is YAML or JSON: a list of `question` and `pages` pairs. Each `pages` entry lists
+every page that would be a good answer, and a section can be named as `/page#heading`.
+
+```yaml title="eval.yaml"
+- question: How do I use my own CSS?
+  pages: [/customize]
+- question: What front matter can a page have?
+  pages: [/configuration#page-front-matter]
+```
+
+```bash
+docs eval apps/docs/eval.yaml --root apps/docs
+```
+
+```
+RESULT QUESTION                            EXPECTED                      FIRST FOUND
+#1     How do I use my own CSS?            /customize                    /customize#your-own-css-and-javascript
+#1     What front matter can a page have?  /configuration#page-front-ma… /configuration#page-front-matter
+pass   MRR 1.000   hits@1 100%   hits@3 100%   hits@5 100%   (2 questions, min 0.8)
+```
+
+For each question it shows where the first expected page came (`#1`, `#3`, `miss`) and what
+was found first instead. A `miss` means no expected page was found at all; a `#3` still
+counts for hits@3 but lowers MRR. The summary has:
+
+- **MRR**: the mean of 1/rank, so 1 when the answer is always first and 0 when every
+  question is missed. It is the number to watch.
+- **hits@1, hits@3, hits@5**: the share of questions whose page was in the first one, three
+  or five results.
+
+`--json` prints the same report for a script. The command exits with 1 when MRR is below
+`--min` (0.8 by default), so a CI job can run it after a build:
+
+```yaml
+- run: docs eval apps/docs/eval.yaml --root apps/docs --min 0.85
+```
+
+### Writing good questions
+
+- Write what a reader would type, not the page's title.
+- Keep the words a reader would use, and add the one distinctive word when the question is
+  vague. A question with "webhook" in it searches better than "How does that part work?".
+- List every page that would genuinely answer it. A near-duplicate is better than a false
+  pass.
+- Name a section with `/page#heading` when only that section answers the question.
+- Cover the whole site, with 10 to 15 questions, and keep a question that once missed so a
+  regression shows.
+- Run it after moving pages: a renamed route shows up as a miss.
+
 ## Offline and air-gapped
 
 `docs bundle` writes one folder you can copy to a machine that has never seen the repository:

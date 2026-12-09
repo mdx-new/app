@@ -1,0 +1,54 @@
+# Test questions for the MDX.new documentation itself.
+#
+# Each one is a question a reader would ask, and the page (or page#section) that
+# should answer it. Run it from the repository root with:
+#
+#   docs eval apps/docs/eval.yaml --root apps/docs
+#
+# The guide in apps/docs/docs/agents.md explains the score and how to write
+# good questions.
+
+- question: Import a Mintlify project
+  pages: [/import-a-site]
+
+- question: How do I change the logo and colours?
+  pages: [/customize]
+
+- question: How does a coding agent read my docs over MCP?
+  pages: [/agents]
+
+- question: How do I turn on the AI assistant?
+  pages: [/assistant]
+
+- question: How do I connect a GitHub repository?
+  pages: [/connect-a-repository]
+
+- question: Edit a page in the dashboard
+  pages: [/edit-in-the-dashboard]
+
+- question: Collect feedback on a page
+  pages: [/feedback]
+
+- question: How do I self-host the server with Docker?
+  pages: [/self-hosting]
+
+- question: How do I set up the source code on my computer?
+  pages: [/local-development]
+
+- question: What happens to my files if I leave MDX.new?
+  pages: [/portability]
+
+- question: How do I write a plugin?
+  pages: [/plugins]
+
+- question: How do I write a page with margin notes and keyboard shortcuts?
+  pages: [/write-pages]
+
+- question: How do I keep an old version of the docs?
+  pages: [/versions]
+
+- question: Deploy a static site to GitHub Pages
+  pages: [/hosting]
+
+- question: Which environment variables does the server take?
+  pages: [/configuration]
