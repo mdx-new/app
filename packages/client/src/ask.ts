@@ -27,6 +27,26 @@ type Event =
 
 const SAFE_LINK = /^(https?:\/\/|\/|#)/i;
 
+/**
+ * What is kept of a conversation and sent back with the next question.
+ *
+ * The server checks and cuts this again, whatever arrives; these numbers only keep the
+ * request small and the reader's own copy tidy.
+ */
+const HISTORY_TURNS = 2;
+const HISTORY_QUESTION_CHARS = 500;
+const HISTORY_ANSWER_CHARS = 1_000;
+
+interface Turn {
+  question: string;
+  answer: string;
+}
+
+/** Cuts text to a length, marking that it was cut. */
+function clip(text: string, max: number): string {
+  return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+}
+
 /** One line of answer text, with `code`, **bold** and [links](url) turned into elements. */
 function inline(text: string, sources: Map<number, Source>): Node[] {
   const nodes: Node[] = [];
@@ -126,8 +146,35 @@ export function setUpAsk(): void {
   if (!body || !form || !input) return;
 
   let running: AbortController | undefined;
+  // The conversation belongs to this page. Opening another page is a full navigation
+  // that starts this script again, and the button below starts one without leaving.
+  let history: Turn[] = [];
+  let historyPage = location.pathname;
+
+  const clear = document.createElement('button');
+  clear.type = 'button';
+  clear.className = 'ds-btn ds-btn--ghost ds-btn--sm';
+  clear.textContent = 'Clear';
+  clear.title = 'Start a new conversation';
+  clear.hidden = true;
+  form.append(clear);
+
+  /** Forgets the earlier exchange; the next question is asked on its own. */
+  const startOver = () => {
+    history = [];
+    historyPage = location.pathname;
+    clear.hidden = true;
+  };
+
+  clear.addEventListener('click', () => {
+    startOver();
+    body.replaceChildren();
+    input.focus();
+  });
 
   const open = () => {
+    // A page restored from the browser's cache may belong to an older conversation.
+    if (historyPage !== location.pathname) startOver();
     if (!dialog.open) dialog.showModal();
     input.focus();
   };
@@ -145,6 +192,9 @@ export function setUpAsk(): void {
     running?.abort();
     const controller = new AbortController();
     running = controller;
+
+    // A conversation belongs to one page; a question asked after moving on starts fresh.
+    if (historyPage !== location.pathname) startOver();
 
     body.replaceChildren();
     const status = document.createElement('p');
@@ -168,7 +218,11 @@ export function setUpAsk(): void {
       const response = await fetch(config.askUrl!, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ question, route: location.pathname }),
+        body: JSON.stringify({
+          question,
+          route: location.pathname,
+          ...(history.length ? { history } : {}),
+        }),
         signal: controller.signal,
       });
       if (!response.ok || !response.body) {
@@ -217,6 +271,17 @@ export function setUpAsk(): void {
             answer.replaceChildren(...render(written, sources));
           }
           if (event.outcome === 'answered') {
+            // Keep this exchange for a follow-up, and offer a way to start over.
+            if (written) {
+              history = [
+                ...history,
+                {
+                  question: clip(question, HISTORY_QUESTION_CHARS),
+                  answer: clip(written, HISTORY_ANSWER_CHARS),
+                },
+              ].slice(-HISTORY_TURNS);
+              clear.hidden = false;
+            }
             const note = document.createElement('p');
             note.className = 'docs-ask-note ds-muted';
             note.textContent = `Answered by ${event.provider} from the pages above. It can be wrong, so check the source.`;

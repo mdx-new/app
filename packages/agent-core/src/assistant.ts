@@ -56,12 +56,38 @@ export const DEFAULT_LIMITS: AssistantLimits = {
   timeoutMs: 30_000,
 };
 
+/** One earlier turn: the reader's question and the answer they were given. */
+export interface HistoryTurn {
+  question: string;
+  answer: string;
+}
+
 export interface AssistantInput {
   question: string;
   /** Pages retrieved for this reader, already numbered. */
   sources: SourceDoc[];
   /** Pages to offer when we cannot answer. */
   suggested: { title: string; url: string }[];
+  /**
+   * The last turn or two, so a follow-up ("and for the v2 API?") is understood.
+   * The caller bounds and checks it; it is context, never a page to cite.
+   */
+  history?: HistoryTurn[];
+}
+
+/**
+ * The earlier exchange, written above the question it belongs to.
+ *
+ * It is labelled, and kept before the numbered pages, so the model reads it as what was
+ * said before rather than as documentation it may quote. It cannot add a page: the pages
+ * are retrieved for this reader first, and this text never touches that search.
+ */
+function withHistory(question: string, history: HistoryTurn[] | undefined): string {
+  if (!history?.length) return question;
+  const lines = ['Earlier in this conversation (context only, not a source to cite):'];
+  for (const turn of history) lines.push(`Reader: ${turn.question}`, `Assistant: ${turn.answer}`);
+  lines.push('', `Follow-up question: ${question}`);
+  return lines.join('\n');
 }
 
 export type AssistantOutcome = 'answered' | 'abstained' | 'failed';
@@ -107,6 +133,8 @@ export async function* runAssistant(
 ): AsyncGenerator<AssistantEvent> {
   const limits = { ...DEFAULT_LIMITS, ...options.limits };
   const site = options.site;
+  // A follow-up is asked with the earlier exchange in front of it, in both calls.
+  const question = withHistory(input.question, input.history);
   const set = options.tools
     ? Array.isArray(options.tools)
       ? toolset(options.tools)
@@ -164,7 +192,7 @@ export async function* runAssistant(
     // Step 5a: which pages will you use? With tools, the model may look something up
     // first; every call, tool round or not, is one step of the same budget.
     const context: ToolContext = { signal: controller.signal };
-    const messages: ModelMessage[] = [{ role: 'user', content: planPrompt(input.question, input.sources) }];
+    const messages: ModelMessage[] = [{ role: 'user', content: planPrompt(question, input.sources) }];
     let plan = '';
     for (;;) {
       // A tool round may have used up the budget, so check it before every call.
@@ -269,7 +297,7 @@ export async function* runAssistant(
     let answer = '';
     for await (const event of port.stream({
       system: systemPrompt(site),
-      messages: [{ role: 'user', content: answerPrompt(input.question, chosen) }],
+      messages: [{ role: 'user', content: answerPrompt(question, chosen) }],
       maxOutputTokens: limits.maxOutputTokens,
       ...(limits.temperature === undefined ? {} : { temperature: limits.temperature }),
       signal: controller.signal,

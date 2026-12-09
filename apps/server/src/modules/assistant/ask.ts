@@ -48,6 +48,16 @@ const CONCURRENT = 4;
 /** The most matching lines the assistant's grep returns, and the longest each may be. */
 const MAX_GREP_LINES = 20;
 const MAX_GREP_LINE_CHARS = 240;
+/** How many earlier turns a follow-up may carry, and how long each text may be. */
+const MAX_HISTORY_TURNS = 2;
+const MAX_HISTORY_QUESTION_CHARS = 500;
+const MAX_HISTORY_ANSWER_CHARS = 1_000;
+
+/** One earlier question and answer, as the browser sends them back. */
+export interface HistoryTurn {
+  question: string;
+  answer: string;
+}
 
 export interface AskInput {
   projectId: string;
@@ -56,6 +66,11 @@ export interface AskInput {
   question: string;
   /** The page the reader is looking at; searched first. */
   route?: string;
+  /**
+   * The last exchange or two from the browser, exactly as sent. It is not trusted:
+   * `boundedHistory` checks it before use, and it never widens what the reader may read.
+   */
+  history?: unknown;
   /** Who to charge the rate limit to. */
   address: string;
   signal?: AbortSignal;
@@ -198,6 +213,41 @@ export function redact(text: string): string {
     .replace(/\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g, '[token]');
 }
 
+/** Cuts text to a length, marking that it was cut. */
+function clip(text: string, max: number): string {
+  return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+}
+
+/**
+ * The earlier exchange, made small and safe.
+ *
+ * The browser is not trusted, so the list is checked here whatever it sends: an entry
+ * that is not a question and an answer is dropped, only the newest turns are kept, and
+ * each text is cut to a fixed length. A malformed history is quietly dropped rather
+ * than refusing the reader's question, which may still be a good one on its own.
+ *
+ * The result is used for this request and then forgotten. It is never written down, so
+ * the redaction and retention rules for stored questions do not come into it - there is
+ * nothing to store.
+ */
+export function boundedHistory(raw: unknown): HistoryTurn[] {
+  if (!Array.isArray(raw)) return [];
+  const turns: HistoryTurn[] = [];
+  for (const entry of raw) {
+    if (!entry || typeof entry !== 'object') continue;
+    const { question, answer } = entry as { question?: unknown; answer?: unknown };
+    if (typeof question !== 'string' || typeof answer !== 'string') continue;
+    const asked = question.trim();
+    const said = answer.trim();
+    if (!asked || !said) continue;
+    turns.push({
+      question: clip(asked, MAX_HISTORY_QUESTION_CHARS),
+      answer: clip(said, MAX_HISTORY_ANSWER_CHARS),
+    });
+  }
+  return turns.slice(-MAX_HISTORY_TURNS);
+}
+
 export function createAssistant(deps: AskDependencies) {
   const { platform, view, settings, hit } = deps;
   const questions = deps.questions ?? createQuestions(platform.database.db);
@@ -250,6 +300,8 @@ export function createAssistant(deps: AskDependencies) {
       yield { type: 'error', message: `Questions are limited to ${MAX_QUESTION_CHARS} characters.` };
       return;
     }
+    // Whatever the browser sent, only a short, well-formed exchange goes on.
+    const history = boundedHistory(input.history);
 
     const provider = await providerFor(input.projectId);
     if ('problem' in provider) {
@@ -312,7 +364,7 @@ export function createAssistant(deps: AskDependencies) {
 
       for await (const event of runAssistant(
         provider,
-        { question, sources, suggested },
+        { question, sources, suggested, ...(history.length ? { history } : {}) },
         {
           site: { name: published.manifest.name, origin },
           // The same source the MCP server reads from, so the access rules cannot drift.
