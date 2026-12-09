@@ -336,6 +336,19 @@ Found by a read-only audit of the server modules and fixed the same day:
   proposed. Verified by type check and build only; a run against a real model was not tried
   (no model key here).
 
+## Stage 5 of PLAN.md: made for AI agents, with proof (started)
+
+* **Agent report (2026-12-07).** Each remote MCP tool call is recorded (tool, caller
+  kind and token id, the pages returned, the redacted words asked, failure, time; 90 days)
+  and summarised at `GET /projects/:id/agent-report`, with a panel on the Changes screen:
+  totals per tool, the most-read pages, and recent failures or questions. No address or
+  email is stored.
+* **`docs eval <file>` (2026-12-07).** A list of questions with the pages that should answer
+  them is scored against the same retrieval the assistant uses (MRR, hits@1/3/5), with
+  `--json` and a `--min` exit code for CI. The example file for this documentation scores
+  MRR 0.933 over 15 questions. It measures where the assistant looks, not the answer it
+  writes, so it needs no model key.
+
 ## Stage 3 of PLAN.md: anyone can write (started)
 
 * **Editor toolbar (2026-12-07).** The dashboard's page editor now has a formatting toolbar
@@ -416,9 +429,9 @@ Status values: **Done** (works and is tested), **Partial** (works with the gaps 
 | THEME-04 | Component slots and eject | Done | |
 | THEME-05 | Brand basics | Done | |
 | THEME-08 | Accessibility baseline | Partial | Keyboard, focus, reduced motion and contrast handled; no screen reader testing |
-| PERF-01 | Incremental, cache-aware builds | Done | At 10,000 pages a one-page rebuild is 1.71 s (was 3.66 s): unchanged pages are assembled from a cache and unchanged files are not rewritten |
+| PERF-01 | Incremental, cache-aware builds | Done | At 10,000 pages a one-page rebuild is 1.55 s (was 3.66 s): unchanged pages are assembled from a cache, unchanged files are not rewritten, and an unchanged source file is not re-read or re-parsed |
 | PERF-02 | 10,000+ pages inside a CI-safe memory budget with streaming output | Done | 379 MB at 10,000 pages (568 MB measured on a loaded machine with the assembly cache) |
-| PERF-03 | Instant dev server | Partial | About 0.2 s up to about 1,000 pages; 1.71 s at 10,000. The 300 ms target is not met: content reading, page-cache reads and the global search index remain |
+| PERF-03 | Instant dev server | Partial | About 0.2 s up to about 1,000 pages; 1.55 s at 10,000 (0.33 s at 2,500). The 300 ms target is not met: what is left is work every page's output needs - the search index, the agent files and an assembly key per page |
 | PERF-04 | Static HTML with islands | Done | No framework in the browser |
 | PERF-05 | Image optimization | Done | |
 | PERF-07 | Public benchmark suite vs Docusaurus, Starlight, Fumadocs, Zensical, run in CI | Partial | `pnpm benchmark:compare` builds the same 1,000-page site with all five tools. MDX.new 1.47 s and 267 MB peak, against 4.3-15.5 s and 451-2,695 MB for the others (median of 3, one laptop). Not run in CI |
