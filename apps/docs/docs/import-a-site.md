@@ -1,13 +1,13 @@
 ---
 title: Import an existing site
-description: Bring a MkDocs, Material for MkDocs, Mintlify, GitBook, Docusaurus or Nextra project into MDX.new, and read the report of what changed.
+description: Bring a MkDocs, Material for MkDocs, Mintlify, GitBook, Docusaurus, Nextra or ReadMe project into MDX.new, and read the report of what changed.
 pageType: how-to
 ---
 
 If your documentation is built with MkDocs, Material for MkDocs, Mintlify, GitBook,
-Docusaurus or Nextra, one command reads your project's settings and pages and writes a new
-MDX.new project. Material for MkDocs reaches end of life on **2027-05-05**, so this is the shortest
-way to move without rewriting pages by hand.
+Docusaurus, Nextra or ReadMe, one command reads your project's settings and pages and writes a
+new MDX.new project. Material for MkDocs reaches end of life on **2027-05-05**, so this is the
+shortest way to move without rewriting pages by hand.
 
 Nothing in the source folder is changed or deleted. The result is a new project in another
 folder, which you can read, edit and publish.
@@ -20,6 +20,7 @@ docs import mintlify path/to/your-site
 docs import gitbook path/to/your-space
 docs import docusaurus path/to/your-site
 docs import nextra path/to/your-site
+docs import readme path/to/your-project
 ```
 
 The new project is written to `path/to/your-site-mdxnew`, beside the source. To choose the
@@ -40,8 +41,8 @@ docs import mkdocs path/to/your-site --into path/to/new-docs
 > source code, run `pnpm cli import mkdocs ...` wherever this page says `docs import mkdocs`.
 
 > [!NOTE]
-> MkDocs, Mintlify, GitBook, Docusaurus and Nextra can be imported. The command says so if
-> you name another tool.
+> MkDocs, Mintlify, GitBook, Docusaurus, Nextra and ReadMe can be imported. The command says
+> so if you name another tool.
 
 ## What it converts from MkDocs
 
@@ -192,6 +193,29 @@ over, and anything built by code is named in the report instead of guessed at.
 
 Front matter keeps `title`, `description` and `tags`. Nextra-only keys such as `date` and
 `theme` are dropped and named in the report.
+
+## What it converts from ReadMe
+
+It reads a ReadMe project as `rdme` pulls it or a Git-synced repository holds it: the pages in
+`docs/`, the OpenAPI specs in `reference/`, and `readme.json` or `.readme.json`.
+
+| In ReadMe | In MDX.new |
+| --- | --- |
+| `[block:callout]` | Callouts (`> [!NOTE]` and the other kinds), keeping the title and the Markdown body |
+| `[block:code]` | Fenced code with its language. Several codes are kept one after another, each named |
+| `[block:image]` | Markdown images, with the caption |
+| `[block:api-header]` | A level-2 heading |
+| `[block:parameters]` | A plain Markdown table. The parameter styling is gone |
+| `[block:embed]`, `@embed(...)`, `@embedUrl(...)` | A plain link. The embedded content itself is not shown |
+| `_order.yaml`, or a per-folder `_order` file | `_meta.json` in each folder, with the section titles and the order |
+| `readme.json` | The project name, description, logo, navbar links and primary colour (`theme.json`) |
+| `reference/` OpenAPI specs | Copied to `openapi/` and named in the report; they are not drawn as an API reference yet |
+| Images and other files beside the pages | Copied unchanged |
+
+`readme.json` is read as data and never run. Any other block, such as the magic
+`[block:html]`, is kept as its raw JSON in a `json` code block, and the report names it. A
+block that is not valid JSON is kept exactly as it was written. Blocks inside a code fence are
+examples and are left alone.
 
 ## The report
 

@@ -121,7 +121,29 @@ describe('docs import mkdocs', () => {
     expect(page).toContain('Kestrel sends webhooks.');
   });
 
-  it('only knows mkdocs, mintlify, gitbook and docusaurus, and says so', async () => {
+  it('imports a ReadMe project too', async () => {
+    const source = path.join(folder, 'readme');
+    const target = path.join(folder, 'readme-out');
+    mkdirSync(path.join(source, 'docs'), { recursive: true });
+    writeFileSync(
+      path.join(source, 'docs/index.md'),
+      [
+        '# Welcome',
+        '',
+        '[block:callout]',
+        '{"type": "info", "body": "Kestrel sends webhooks."}',
+        '[/block]',
+        '',
+      ].join('\n'),
+    );
+    expect(await run(['import', 'readme', 'readme', '--into', 'readme-out'])).toBe(0);
+    const page = readFileSync(path.join(target, 'docs/index.md'), 'utf8');
+    expect(page).toContain('> [!NOTE]');
+    expect(page).toContain('Kestrel sends webhooks.');
+    expect(readFileSync(path.join(target, 'IMPORT-REPORT.md'), 'utf8')).toContain('Import report: ReadMe');
+  });
+
+  it('names the tools it knows when it meets another, and changes nothing', async () => {
     await expect(run(['import', 'hugo', 'site'])).rejects.toThrow(/mkdocs.*mintlify.*gitbook/i);
     await expect(run(['import'])).rejects.toThrow(/mkdocs.*mintlify.*gitbook/i);
   });

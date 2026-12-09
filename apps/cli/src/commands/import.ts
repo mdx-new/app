@@ -11,10 +11,12 @@ import {
   importMintlify,
   importMkdocs,
   importNextra,
+  importReadme,
 } from '@mdxnew/importers';
 import { bold, dim, shortPath, summary, UsageError } from '../report.ts';
 
-const USAGE = 'Usage: docs import <mkdocs|mintlify|gitbook|docusaurus|nextra> <folder> --into <folder>';
+const USAGE =
+  'Usage: docs import <mkdocs|mintlify|gitbook|docusaurus|nextra|readme> <folder> --into <folder>';
 
 export interface ImportCommandOptions {
   /** Where to write the new project. Defaults to `<folder>-mdxnew` beside the source. */
@@ -41,11 +43,13 @@ export function importCommand(
             ? importDocusaurus
             : tool === 'nextra'
               ? importNextra
-              : undefined;
+              : tool === 'readme'
+                ? importReadme
+                : undefined;
   if (!importer) {
     const which = tool ? `"${tool}" is not supported` : 'No tool was given';
     throw new UsageError(
-      `${USAGE}\n${which}: only mkdocs, mintlify, gitbook, docusaurus and nextra can be imported.`,
+      `${USAGE}\n${which}: only mkdocs, mintlify, gitbook, docusaurus, nextra and readme can be imported.`,
     );
   }
   if (!folder) throw new UsageError(USAGE);
