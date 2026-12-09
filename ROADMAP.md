@@ -9,9 +9,13 @@ The reasoning behind the order is in [`product/`](product/09-roadmap.md).
 ## Works today
 
 Markdown and MDX sites, search, versions, private pages and audiences, API reference pages
-from OpenAPI, themes, a dashboard with a text editor and change review, building from a Git repository with pull-request previews,
-an MCP server and command-line tools for AI agents, an assistant that answers from your docs,
-and a feedback board with a roadmap and changelog.
+from OpenAPI, themes (per section or page, and shareable theme folders), landing-page blocks, a
+dashboard with a text editor, a block-based visual mode and change review, building from a Git
+repository with pull-request previews, an MCP server and command-line tools for AI agents, an
+assistant that answers from your docs (with an unanswered-question list), a feedback board with
+a roadmap and changelog, importers for MkDocs, Mintlify, GitBook, Docusaurus and Nextra, running
+code examples during the build, provenance marks, a printable copy, a written threat model and a
+versioning guide.
 
 It has **not** been used in production and has no numbered release.
 
@@ -24,28 +28,25 @@ help are marked ✋.
 | --- | --- |
 | Publish the `docs` command and a container image | Today you need the source code to use it |
 | ✋ Try it against real GitHub, a real sign-in provider, a real mail server and a real S3 bucket | Each is built and tested against a stand-in only |
-| ✋ Test with screen readers, Safari, Firefox and real phones | Only Chrome has been checked |
-| ✋ Hosting recipes for common static hosts | Static output works; the instructions are thin |
+| ✋ Test with screen readers, real Safari and real phones | Chromium, Firefox and WebKit are in the test run; a person and a device are still missing |
 | A public demo site | So people can try it before installing anything |
-| A written threat model and a versioning promise | So people can trust it and upgrade safely |
 
 ## Then: move in and make it yours
 
-- ✋ Importers with redirects: MkDocs first, then Mintlify, GitBook and Docusaurus.
-- Much wider customization: every design value, landing page building blocks, replaceable parts
-  and shareable themes.
+- ✋ More importers, and more real sites tried with each.
+- Wider customization: every design value, more landing blocks, replaceable parts.
 - A browser editor you can try without an account.
-- ✋ Draw diagrams and social share pictures when the site is built.
+- ✋ Draw social share pictures when the site is built (diagrams already are).
 
 ## Then: anyone can write
 
-- A visual editor that saves to your Git repository, and a visual theme editor.
-- Suggest a change from any page, with comments and review.
+- A fully visual editor that saves to your Git repository, and a visual theme editor.
+- Comments on a suggested change (suggesting one from a page works already).
 
 ## Then: docs that stay true
 
-- Run code examples during the build and flag pages that code changes made out of date.
-- Reader analytics that stay on your server, and a list of unanswered questions.
+- Flag pages that code changes made out of date, on a pull request.
+- Reader analytics that stay on your server.
 
 ## Later
 
