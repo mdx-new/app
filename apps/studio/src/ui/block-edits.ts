@@ -78,8 +78,15 @@ export function deleteBlock(markdown: string, index: number): Edit | null {
 /** The words in a paragraph the editor adds, chosen so typing replaces them. */
 export const NEW_PARAGRAPH = 'New paragraph';
 
-/** Adds a paragraph after a block, with blank lines on both sides. */
-export function insertParagraphAfter(markdown: string, index: number): Edit | null {
+/**
+ * Adds a block after a block, with blank lines on both sides. The text is given
+ * with the part to select afterwards, so the writer can type over a placeholder.
+ */
+export function insertBlockAfter(
+  markdown: string,
+  index: number,
+  content: { text: string; select?: [number, number] },
+): Edit | null {
   const blocks = splitBlocks(markdown);
   const block = blocks[index];
   if (!block || block.kind === 'frontmatter') return null;
@@ -88,24 +95,35 @@ export function insertParagraphAfter(markdown: string, index: number): Edit | nu
   let at: number;
   let before: string;
   if (next?.kind === 'blank') {
-    // The gap is already there: the paragraph goes after all of it.
+    // The gap is already there: the block goes after all of it.
     at = next.end;
     before = '';
   } else {
     at = block.end;
     before = block.text.endsWith('\n') ? '\n' : '\n\n';
   }
-  // A blank line after too, unless the paragraph is the last thing on the page.
+  // A blank line after too, unless the block is the last thing on the page.
   const after = markdown.slice(at).trim() === '' ? '' : '\n';
-  const text = `${before}${NEW_PARAGRAPH}\n${after}`;
+  // A multi-line block ends with a line ending of its own, so the next block stays apart.
+  const body = content.text.endsWith('\n') ? content.text : `${content.text}\n`;
+  const text = `${before}${body}${after}`;
   const start = at + before.length;
+  const [from, to] = content.select ?? [0, 0];
   return {
     from: at,
     to: at,
     text,
-    focus: start,
-    select: [start, start + NEW_PARAGRAPH.length],
+    focus: start + from,
+    select: [start + from, start + to],
   };
+}
+
+/** Adds a paragraph after a block, with blank lines on both sides. */
+export function insertParagraphAfter(markdown: string, index: number): Edit | null {
+  return insertBlockAfter(markdown, index, {
+    text: NEW_PARAGRAPH,
+    select: [0, NEW_PARAGRAPH.length],
+  });
 }
 
 export interface FrontMatterFields {

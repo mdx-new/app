@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   applyEdit,
   deleteBlock,
+  insertBlockAfter,
   insertParagraphAfter,
   moveBlock,
   NEW_PARAGRAPH,
@@ -109,6 +110,33 @@ describe('insertParagraphAfter', () => {
 
   it('does not touch the front matter', () => {
     expect(insertParagraphAfter('---\ntitle: x\n---\nBody\n', 0)).toBeNull();
+  });
+});
+
+describe('insertBlockAfter', () => {
+  it('adds the given block between two blocks, with blank lines on both sides', () => {
+    const source = 'A\n\nB\n';
+    const edit = insertBlockAfter(source, 0, { text: '## H', select: [3, 4] })!;
+    const next = applyEdit(source, edit);
+    expect(next).toBe('A\n\n## H\n\nB\n');
+    expect(splitBlocks(next).map((block) => block.kind)).toEqual([
+      'paragraph',
+      'blank',
+      'heading',
+      'blank',
+      'paragraph',
+    ]);
+    // The chosen part is selected, so typing replaces it.
+    expect(next.slice(edit.select![0], edit.select![1])).toBe('H');
+  });
+
+  it('keeps a multi-line block whole and leaves no trailing blank', () => {
+    const edit = insertBlockAfter('A\n', 0, { text: '```\ncode\n```' })!;
+    expect(applyEdit('A\n', edit)).toBe('A\n\n```\ncode\n```\n');
+  });
+
+  it('does not touch the front matter', () => {
+    expect(insertBlockAfter('---\ntitle: x\n---\nBody\n', 0, { text: 'B' })).toBeNull();
   });
 });
 

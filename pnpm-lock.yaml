@@ -312,6 +312,9 @@ importers:
       '@mdxnew/api-contract':
         specifier: workspace:*
         version: link:../../packages/api-contract
+      '@mdxnew/content-model':
+        specifier: workspace:*
+        version: link:../../packages/content-model
       '@mdxnew/theme':
         specifier: workspace:*
         version: link:../../packages/theme

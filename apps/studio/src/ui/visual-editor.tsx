@@ -11,17 +11,27 @@
  * stays byte-identical. After a change the page is split again and the caret
  * is put back in the block it was in.
  */
-import { type RefObject, useCallback, useLayoutEffect, useRef } from 'react';
+import {
+  Fragment,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import {
   applyEdit,
   deleteBlock,
   type Edit,
-  insertParagraphAfter,
+  insertBlockAfter,
   moveBlock,
   readFrontMatter,
 } from './block-edits.ts';
 import { Button } from './button.tsx';
 import { TextField } from './field.tsx';
+import { filterInsertItems, findInsertItem, type InsertItem } from './insert-blocks.ts';
 import { type Block, type BlockKind, replaceBlock, setFrontMatter, splitBlocks } from './markdown-blocks.ts';
 
 /** The kinds a writer edits as text in place. */
@@ -57,10 +67,17 @@ interface Caret {
 function writeThrough(area: HTMLTextAreaElement, edit: Edit): void {
   const scroll = area.scrollTop;
   const active = document.activeElement;
-  area.focus();
-  area.setSelectionRange(edit.from, edit.to);
+  // At a narrow width the source textarea sits in a hidden pane and cannot take focus.
+  // The editing command would then land in whatever is focused (a block's box) and
+  // corrupt the page, so the text is written directly instead - losing only the undo
+  // entry that a visible pane keeps.
+  const visible = area.getClientRects().length > 0;
+  if (visible) {
+    area.focus();
+    area.setSelectionRange(edit.from, edit.to);
+  }
   // execCommand is old, but it is still the only way to keep the browser's own undo.
-  if (!document.execCommand('insertText', false, edit.text)) {
+  if (!visible || !document.execCommand('insertText', false, edit.text)) {
     area.setRangeText(edit.text, edit.from, edit.to, 'end');
     area.dispatchEvent(new Event('input', { bubbles: true }));
   }
@@ -98,6 +115,8 @@ export function VisualEditor({
   const caret = useRef<Caret | null>(null);
   const blocks = splitBlocks(text);
   const meta = readFrontMatter(text);
+  /** Offset of the block whose Insert menu is open, if any. */
+  const [insertAt, setInsertAt] = useState<number | null>(null);
 
   const register = useCallback((start: number, node: HTMLTextAreaElement | null) => {
     if (node) areas.current.set(start, node);
@@ -201,13 +220,15 @@ export function VisualEditor({
                     disabled={!canMove(blocks, index, 1)}
                     onClick={() => apply(moveBlock(text, index, 1))}
                   />
-                  <Button
-                    variant="ghost"
-                    small
-                    icon="plus"
-                    className="ds-btn--icon"
-                    aria-label={`Add a paragraph after the ${lower} block`}
-                    onClick={() => apply(insertParagraphAfter(text, index))}
+                  <InsertControl
+                    label={lower}
+                    open={insertAt === block.start}
+                    onOpen={() => setInsertAt(block.start)}
+                    onClose={() => setInsertAt(null)}
+                    onInsert={(id) => {
+                      const item = findInsertItem(id);
+                      if (item) apply(insertBlockAfter(text, index, item));
+                    }}
                   />
                   <Button
                     variant="ghost"
@@ -244,6 +265,157 @@ export function VisualEditor({
           );
         })}
       </div>
+    </div>
+  );
+}
+
+/**
+ * The Insert button and its menu. The parent keeps which block's menu is open,
+ * so only one is ever shown.
+ */
+function InsertControl({
+  label,
+  open,
+  onOpen,
+  onClose,
+  onInsert,
+}: {
+  label: string;
+  open: boolean;
+  onOpen(): void;
+  onClose(): void;
+  onInsert(id: string): void;
+}) {
+  const trigger = useRef<HTMLSpanElement | null>(null);
+
+  const close = () => {
+    onClose();
+    // The menu takes the focus, so give it back to the button that opened it.
+    queueMicrotask(() => trigger.current?.querySelector('button')?.focus());
+  };
+
+  return (
+    <span className="st-visual-insert" ref={trigger}>
+      <Button
+        variant="ghost"
+        small
+        icon="plus"
+        className="ds-btn--icon"
+        aria-label={`Insert a block after the ${label} block`}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => (open ? close() : onOpen())}
+      />
+      {open && (
+        <InsertMenu
+          onClose={close}
+          onInsert={(id) => {
+            // The caret goes to the new block, so the trigger is not focused back.
+            onClose();
+            onInsert(id);
+          }}
+        />
+      )}
+    </span>
+  );
+}
+
+/** An option's id, so the search field can point at the active one. */
+function optionId(id: string): string {
+  return `st-insert-${id.replace(/[^a-z0-9-]/gi, '-')}`;
+}
+
+/**
+ * A searchable list of blocks and components. The arrow keys move, Enter
+ * inserts and Escape closes. The search field keeps the focus throughout, and
+ * the active option is marked with `aria-activedescendant`.
+ */
+function InsertMenu({ onInsert, onClose }: { onInsert(id: string): void; onClose(): void }) {
+  const [query, setQuery] = useState('');
+  const [active, setActive] = useState(0);
+  const search = useRef<HTMLInputElement | null>(null);
+  const items = filterInsertItems(query);
+  const current: InsertItem | undefined = items[Math.min(active, items.length - 1)];
+
+  useEffect(() => {
+    search.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    if (current) document.getElementById(optionId(current.id))?.scrollIntoView({ block: 'nearest' });
+  }, [current]);
+
+  const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      onClose();
+    } else if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      setActive((value) => Math.min(value + 1, items.length - 1));
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      setActive((value) => Math.max(value - 1, 0));
+    } else if (event.key === 'Enter' && current) {
+      event.preventDefault();
+      onInsert(current.id);
+    }
+  };
+
+  let group = '';
+  return (
+    <div className="st-insert-menu" role="dialog" aria-label="Insert a block" onKeyDown={onKeyDown}>
+      <input
+        ref={search}
+        className="ds-input st-insert-search"
+        type="text"
+        role="combobox"
+        aria-expanded="true"
+        aria-controls="st-insert-options"
+        aria-autocomplete="list"
+        aria-activedescendant={current ? optionId(current.id) : undefined}
+        aria-label="Search blocks and components"
+        placeholder="Search blocks and components"
+        value={query}
+        onChange={(event) => {
+          setQuery(event.target.value);
+          setActive(0);
+        }}
+      />
+      <div
+        id="st-insert-options"
+        className="st-insert-options"
+        role="listbox"
+        aria-label="Blocks and components"
+      >
+        {items.map((item, position) => {
+          const heading = item.group === group ? null : item.group;
+          group = item.group;
+          return (
+            <Fragment key={item.id}>
+              {heading && (
+                <div className="st-insert-group" role="presentation">
+                  {heading}
+                </div>
+              )}
+              <button
+                type="button"
+                id={optionId(item.id)}
+                role="option"
+                aria-selected={position === active}
+                className="st-insert-option"
+                // Keep the focus in the search field, where the keys are handled.
+                onMouseDown={(event) => event.preventDefault()}
+                onMouseEnter={() => setActive(position)}
+                onClick={() => onInsert(item.id)}
+              >
+                <span className="st-insert-label">{item.label}</span>
+                {item.hint && <span className="st-insert-hint">{item.hint}</span>}
+              </button>
+            </Fragment>
+          );
+        })}
+      </div>
+      {items.length === 0 && <p className="st-insert-empty ds-muted t-small">Nothing matches.</p>}
     </div>
   );
 }

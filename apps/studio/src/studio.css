@@ -137,6 +137,15 @@ code, pre, kbd { font-family: var(--font-mono); }
 .st-visual-source { margin: 0; padding: var(--sp-2) var(--sp-3); border: 1px dashed var(--border-strong); border-radius: var(--r-md); background: var(--code-bg); color: var(--text-2); font-size: var(--fs-sm); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
 .st-visual-link { justify-self: start; padding: 0; border: 0; background: none; color: var(--accent); font-size: var(--fs-xs); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .st-visual-link:hover { color: var(--accent-hover); }
+.st-visual-insert { position: relative; display: inline-flex; }
+.st-insert-menu { position: absolute; z-index: var(--z-drawer); top: calc(100% + var(--sp-1)); right: 0; display: grid; gap: var(--sp-2); width: min(320px, 78vw); max-height: 340px; overflow-y: auto; padding: var(--sp-2); border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow-float); text-align: left; }
+.st-insert-options { display: grid; gap: 2px; }
+.st-insert-group { padding: var(--sp-1) var(--sp-2) 0; color: var(--text-3); font-size: var(--fs-xs); font-weight: var(--fw-semibold); letter-spacing: var(--tracking-ui); text-transform: uppercase; }
+.st-insert-option { display: grid; gap: 2px; width: 100%; padding: var(--sp-1h) var(--sp-2); border: 1px solid transparent; border-radius: var(--r-sm); background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.st-insert-option[aria-selected='true'] { border-color: var(--accent-border); background: var(--accent-subtle); }
+.st-insert-label { font-size: var(--fs-sm); font-weight: var(--fw-medium); }
+.st-insert-hint { overflow: hidden; color: var(--text-3); font-size: var(--fs-xs); line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
+.st-insert-empty { padding: var(--sp-2); }
 
 @media (max-width: 1023px) {
   .st-editor-switch { display: inline-grid; }
