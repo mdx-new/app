@@ -32,6 +32,18 @@ const input = dialog.querySelector('input')!;
 const list = dialog.querySelector<HTMLElement>('#search-results')!;
 const filters = dialog.querySelector<HTMLElement>('.docs-search-filters')!;
 
+/**
+ * The site's languages, when it has more than one. Older builds leave them out, and
+ * then nothing is filtered and the site behaves as it did.
+ */
+const settings = config as typeof config & {
+  language?: string;
+  languages?: { id: string; label: string }[];
+};
+const languages = settings.languages ?? [];
+const defaultLanguage = languages[0]?.id;
+let language = settings.language ?? 'all';
+
 /** Screen readers hear what happened here; a list of choices may only contain choices. */
 const status = dialog.appendChild(document.createElement('p'));
 status.className = 'ds-sr-only';
@@ -73,10 +85,12 @@ async function ask(query: string): Promise<Answer> {
   }
   const folder = new URL('.', new URL(config.searchUrl, location.href));
   const index = (await fetchJson(config.searchUrl)) as {
-    partitions: { version: string; files: Record<string, string> }[];
+    partitions: { version: string; language?: string; files: Record<string, string> }[];
   };
   const sources: PartitionSource[] = index.partitions
     .filter((part) => version === 'all' || part.version === version)
+    // A partition from an older build has no language; it is searched as before.
+    .filter((part) => language === 'all' || !part.language || part.language === language)
     .map((part) => ({
       version: part.version,
       read: (name) => fetchJson(new URL(part.files[name]!, folder).href),
@@ -117,6 +131,17 @@ function highlighted(text: string, marks: [number, number][]): HTMLElement {
 
 const address = (hit: Hit) =>
   `${config.basePath.replace(/\/$/, '')}${hit.route}${hit.anchor ? `#${hit.anchor}` : ''}`;
+
+/**
+ * The language of a hit, from its address: another language's pages start with its id,
+ * and everything else is in the default language. A server search cannot filter its
+ * partitions by language, so its answers are filtered here.
+ */
+function hitLanguage(route: string): string | undefined {
+  const first = route.split('/')[1] ?? '';
+  const other = languages.find((l) => l.id === first && l.id !== defaultLanguage);
+  return other?.id ?? defaultLanguage;
+}
 
 const base = config.basePath.replace(/\/$/, '');
 
@@ -253,7 +278,8 @@ function showNothing(query: string): void {
   ]);
 }
 
-function showHits(query: string, hits: Hit[]): void {
+function showHits(query: string, all: Hit[]): void {
+  const hits = language === 'all' ? all : all.filter((hit) => hitLanguage(hit.route) === language);
   if (!hits.length) {
     showNothing(query);
     return;
@@ -310,6 +336,17 @@ function showFilters(tags: string[]): void {
       }),
       chip('All versions', version === 'all', () => {
         version = 'all';
+      }),
+    );
+  }
+  if (languages.length > 1) {
+    const current = languages.find((l) => l.id === settings.language) ?? languages[0]!;
+    chips.push(
+      chip(current.label, language !== 'all', () => {
+        language = current.id;
+      }),
+      chip('All languages', language === 'all', () => {
+        language = 'all';
       }),
     );
   }

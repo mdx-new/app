@@ -55,9 +55,35 @@ export interface VersionLink {
   latest: boolean;
 }
 
+/** A language the reader can switch to, and where it leads. */
+export interface LanguageLink {
+  id: string;
+  label: string;
+  /** BCP 47 tag, for hreflang. */
+  hreflang: string;
+  href: string;
+  current: boolean;
+  /** False when this page is not written in that language, so the link leads to its home. */
+  exists: boolean;
+}
+
+/** One <link rel="alternate" hreflang> entry. */
+export interface AlternateLink {
+  hreflang: string;
+  href: string;
+}
+
 export interface PageModel {
   route: string;
   version: string;
+  /** The language of this page, as its id. */
+  language?: string;
+  /** The BCP 47 tag for <html lang>, when it differs from the site's. */
+  lang?: string;
+  /** Every language of the site, for the switcher. Empty when there is only one. */
+  languages?: LanguageLink[];
+  /** This page in its other languages, for search engines. */
+  alternates?: AlternateLink[];
   title: string;
   description: string;
   body: string;
@@ -104,6 +130,7 @@ export function renderDocument(site: SiteModel, page: PageModel, slots: Slots = 
   // Examples take the column where "On this page" would otherwise be.
   const layout = page.layout === 'docs' && page.body.startsWith(API_LAYOUT) ? 'api' : page.layout;
 
+  const languageLinks = page.languages ?? [];
   const clientConfig = {
     name: site.name,
     basePath: site.basePath,
@@ -113,6 +140,18 @@ export function renderDocument(site: SiteModel, page: PageModel, slots: Slots = 
     searchOnServer: site.assets.searchOnServer,
     searchScript: site.assets.searchScript,
     versions: page.versions.map(({ id, label }) => ({ id, label })),
+    // Only a multilingual site needs them; a single-language page is unchanged.
+    ...(languageLinks.length
+      ? {
+          language: page.language,
+          languages: languageLinks.map(({ id, label, exists, current }) => ({
+            id,
+            label,
+            exists,
+            current,
+          })),
+        }
+      : {}),
     mermaidUrl: page.mermaid ? site.assets.mermaid : undefined,
     mcpUrl: site.features.mcpUrl,
     askUrl: site.features.askUrl,
@@ -122,7 +161,7 @@ export function renderDocument(site: SiteModel, page: PageModel, slots: Slots = 
 
   const appearance = page.appearance ?? site.appearance;
   return (
-    `<!doctype html>\n<html lang="${escapeHtml(site.language)}" class="no-js"${
+    `<!doctype html>\n<html lang="${escapeHtml(page.lang ?? site.language)}" class="no-js"${
       appearance && appearance !== 'system' ? ` data-default-theme="${appearance}"` : ''
     }>\n` +
     head(site, page) +
@@ -193,6 +232,12 @@ function head(site: SiteModel, page: PageModel): string {
     meta('description', description) +
     meta('robots', page.noindex ? 'noindex' : undefined) +
     (page.canonical ? `<link rel="canonical" href="${escapeHtml(page.canonical)}">\n` : '') +
+    (page.alternates ?? [])
+      .map(
+        (alt) =>
+          `<link rel="alternate" hreflang="${escapeHtml(alt.hreflang)}" href="${escapeHtml(alt.href)}">\n`,
+      )
+      .join('') +
     meta('og:type', 'article', 'property') +
     meta('og:title', page.title, 'property') +
     meta('og:description', description, 'property') +
@@ -245,6 +290,30 @@ function versionMenu(page: PageModel): string {
   );
 }
 
+/**
+ * The language switcher: plain links in a menu that opens without JavaScript, like the
+ * version menu. It leads to the same page in the chosen language, or to that language's
+ * home when the page is not written in it.
+ */
+function languageMenu(page: PageModel): string {
+  const languages = page.languages ?? [];
+  if (languages.length < 2) return '';
+  const current = languages.find((l) => l.current);
+  const items = languages
+    .map(
+      (l) =>
+        `<a class="ds-menu-item" href="${escapeHtml(l.href)}" hreflang="${escapeHtml(l.hreflang)}"${l.current ? ' aria-current="true"' : ''}>` +
+        `<span>${escapeHtml(l.label)}</span>` +
+        (l.exists ? '' : '<span class="t-meta">Home</span>') +
+        '</a>',
+    )
+    .join('');
+  return (
+    `<details class="dx-menu dx-language"><summary class="ds-btn ds-btn--ghost ds-btn--sm" aria-label="Language: ${escapeHtml(current?.label ?? '')}">${escapeHtml(current?.label ?? '')}${iconSvg('chevron-down', { class: 'ds-icon--sm' })}</summary>` +
+    `<div class="ds-menu" data-open="true"><p class="ds-menu-label">Language</p>${items}</div></details>`
+  );
+}
+
 function searchButton(site: SiteModel): string {
   if (!site.features.search) return '';
   return (
@@ -268,6 +337,7 @@ function navbar(site: SiteModel, page: PageModel, search: string): string {
     `<button type="button" class="ds-btn ds-btn--ghost ds-btn--icon dx-menu-btn" data-drawer-toggle aria-controls="sidebar" aria-expanded="false" aria-label="Open navigation">${iconSvg('menu')}</button>` +
     brand(site) +
     versionMenu(page) +
+    languageMenu(page) +
     (links ? `<nav class="dx-links" aria-label="Site">${links}</nav>` : '') +
     '<span class="ds-spacer"></span>' +
     search +

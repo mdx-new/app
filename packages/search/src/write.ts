@@ -12,6 +12,8 @@ import { terms } from './words.ts';
 export interface IndexedPage {
   route: string;
   version: string;
+  /** The language of the page, as its id. Left out, the site's language is used. */
+  language?: string;
   title: string;
   description: string;
   tags: string[];
@@ -33,28 +35,34 @@ interface Entry {
 }
 
 export function buildIndex(pages: IndexedPage[], language: string): Partition[] {
-  const groups = new Map<string, { version: string; requires: Requirement; entries: Entry[] }>();
+  const groups = new Map<
+    string,
+    { version: string; language: string; requires: Requirement; entries: Entry[] }
+  >();
 
   for (const page of pages) {
+    // One partition for each version, language and group of readers (architecture §9).
+    const pageLanguage = page.language ?? language;
     // The page's own fields are counted for every section, so they are split into words
     // once per page rather than once per section.
-    const shared = pageTerms(page, language);
+    const shared = pageTerms(page, pageLanguage);
     for (const section of page.sections) {
       const requires = [...(page.access.length ? [[...page.access].sort()] : []), ...section.requires];
-      const key = JSON.stringify([page.version, requires]);
+      const key = JSON.stringify([page.version, pageLanguage, requires]);
       let group = groups.get(key);
       if (!group) {
-        group = { version: page.version, requires, entries: [] };
+        group = { version: page.version, language: pageLanguage, requires, entries: [] };
         groups.set(key, group);
       }
-      group.entries.push(entry(shared, section, language));
+      group.entries.push(entry(shared, section, pageLanguage));
     }
   }
 
-  return [...groups.values()].map(({ version, requires, entries }) => ({
+  return [...groups.values()].map(({ version, language: partLanguage, requires, entries }) => ({
     version,
+    language: partLanguage,
     requires,
-    files: write(entries, language),
+    files: write(entries, partLanguage),
   }));
 }
 

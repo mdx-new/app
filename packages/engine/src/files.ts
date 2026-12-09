@@ -26,6 +26,8 @@ export interface Discovered {
   main: Layer;
   /** Keyed by version id. */
   overlays: Map<string, Layer>;
+  /** One tree for each language other than the default, keyed by its id. */
+  languages: Map<string, Layer>;
 }
 
 /** "01-getting started" becomes "getting-started": ordering prefixes never show in addresses. */
@@ -49,9 +51,14 @@ export function keyOf(relative: string): string {
   return parts.join('/');
 }
 
-export function discover(project: Project, diagnostics: Diagnostic[]): Discovered {
+export function discover(
+  project: Project,
+  diagnostics: Diagnostic[],
+  languageIds: string[] = [],
+): Discovered {
   const main: Layer = { pages: new Map(), metas: new Map() };
   const overlays = new Map<string, Layer>();
+  const languages = new Map<string, Layer>();
   const show = (absolute: string) => path.relative(project.root, absolute).split(path.sep).join('/');
 
   if (!existsSync(project.contentDir)) {
@@ -62,15 +69,17 @@ export function discover(project: Project, diagnostics: Diagnostic[]): Discovere
       message: 'The content folder does not exist.',
       hint: 'Create it with an index.mdx, or change "contentDir" in docs.config.json.',
     });
-    return { main, overlays };
+    return { main, overlays, languages };
   }
 
-  const walk = (folder: string, layer: Layer, layerRoot: string) => {
+  /** `skip` names top-level folders that belong to another language and are walked apart. */
+  const walk = (folder: string, layer: Layer, layerRoot: string, skip?: Set<string>) => {
     const entries = readdirSync(folder, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
     for (const entry of entries) {
       const absolute = path.join(folder, entry.name);
       const relative = path.relative(layerRoot, absolute).split(path.sep).join('/');
       if (entry.name.startsWith('.') || entry.name === 'node_modules') continue;
+      if (skip && folder === layerRoot && skip.has(entry.name)) continue;
       if (entry.isSymbolicLink() && !isInside(project.root, absolute)) {
         diagnostics.push({
           severity: 'warning',
@@ -82,7 +91,7 @@ export function discover(project: Project, diagnostics: Diagnostic[]): Discovere
       }
       if (entry.isDirectory()) {
         // Folders starting with _ hold assets, snippets and version overlays, not pages.
-        if (!entry.name.startsWith('_')) walk(absolute, layer, layerRoot);
+        if (!entry.name.startsWith('_')) walk(absolute, layer, layerRoot, skip);
         continue;
       }
       if (entry.name === '_meta.json') {
@@ -118,7 +127,18 @@ export function discover(project: Project, diagnostics: Diagnostic[]): Discovere
     }
   };
 
-  walk(project.contentDir, main, project.contentDir);
+  const others = new Set(languageIds);
+  walk(project.contentDir, main, project.contentDir, others);
+
+  // Each other language is its own tree, with its own _meta.json files, read from the
+  // folder that names it. Its pages are addressed under that name.
+  for (const id of languageIds) {
+    const folder = path.join(project.contentDir, id);
+    if (!existsSync(folder) || !isInside(project.root, folder)) continue;
+    const layer: Layer = { pages: new Map(), metas: new Map() };
+    walk(folder, layer, folder);
+    languages.set(id, layer);
+  }
 
   const versionsFolder = path.join(project.contentDir, '_versions');
   if (existsSync(versionsFolder)) {
@@ -145,5 +165,5 @@ export function discover(project: Project, diagnostics: Diagnostic[]): Discovere
     }
   }
 
-  return { main, overlays };
+  return { main, overlays, languages };
 }

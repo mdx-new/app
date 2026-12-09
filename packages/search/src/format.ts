@@ -46,6 +46,8 @@ export interface SectionRecord {
 
 export interface Partition {
   version: string;
+  /** The language of the pages in this part, as its id. Older builds leave it out. */
+  language?: string;
   requires: Requirement;
   /** File name to contents. "meta" lists the others. */
   files: Record<string, string>;

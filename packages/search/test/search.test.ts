@@ -129,6 +129,21 @@ describe('search', () => {
     expect(await find('signature', [], 'v2', 'events')).not.toContain('/retries#');
   });
 
+  it('keeps each language in its own partition, so a query finds only the reader’s', async () => {
+    const pages = [
+      page('/guide', 'Guide', tree(p('Kestrel webhooks.'))),
+      page('/ja/guide', 'ガイド', tree(p('Kestrel webhooks.')), { language: 'ja' }),
+    ];
+    const parts = buildIndex(pages, 'en');
+    expect(parts.map((part) => part.language).sort()).toEqual(['en', 'ja']);
+    const of = (language: string): PartitionSource[] =>
+      parts
+        .filter((part) => part.language === language)
+        .map((part) => ({ version: part.version, read: async (name) => JSON.parse(part.files[name]!) }));
+    expect((await search(of('en'), 'kestrel')).map((hit) => hit.route)).toEqual(['/guide']);
+    expect((await search(of('ja'), 'kestrel')).map((hit) => hit.route)).toEqual(['/ja/guide']);
+  });
+
   it('still finds every word when the index is cut into many files', async () => {
     const many = Array.from({ length: 400 }, (_, i) =>
       page(`/p${i}`, `Page ${i}`, tree(p(Array.from({ length: 30 }, (_, j) => `word${i}x${j}`).join(' ')))),

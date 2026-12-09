@@ -233,27 +233,33 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
     content.pages.some((p) => p.access.length > 0) ||
     summaries.blockRestricted ||
     content.assets.all().some((a) => a.access.length > 0);
-  const publicNav = Object.fromEntries(
-    content.versions.map((v) => [
-      v.id,
-      options.development
-        ? content.nav[v.id]!
-        : visibleNav(content.nav[v.id]!, (access) => canRead(access, PUBLIC_READER)),
-    ]),
-  );
+  const visible = (items: NavItem[]) =>
+    options.development ? items : visibleNav(items, (access) => canRead(access, PUBLIC_READER));
+  const publicNav = Object.fromEntries(content.versions.map((v) => [v.id, visible(content.nav[v.id]!)]));
+  // A page's sidebar comes from its own language's tree.
+  const navOf = (page: PageEntry): NavItem[] =>
+    page.language === content.defaultLanguage
+      ? content.nav[page.version]!
+      : (content.languageNav[page.language]?.[page.version] ?? []);
+  const publicNavOf = (page: PageEntry): NavItem[] =>
+    page.language === content.defaultLanguage
+      ? publicNav[page.version]!
+      : visible(content.languageNav[page.language]?.[page.version] ?? []);
 
   const siteMap = siteMapOf(content);
   // The same for every page, so it is serialised once rather than once per page.
   const siteJson = JSON.stringify(site);
-  const navJson = Object.fromEntries(content.versions.map((v) => [v.id, JSON.stringify(content.nav[v.id])]));
-  const publicNavJson = Object.fromEntries(
-    content.versions.map((v) => [v.id, JSON.stringify(publicNav[v.id])]),
-  );
-  // The navigations and the site model are large and the same for every page, so each
-  // is hashed once here instead of once per page.
+  // The navigations and the site model are large and the same for many pages, so each
+  // is hashed once per language and version instead of once per page.
   const siteHash = sha256(siteJson);
-  const navHash = Object.fromEntries(content.versions.map((v) => [v.id, sha256(navJson[v.id]!)]));
-  const publicNavHash = Object.fromEntries(content.versions.map((v) => [v.id, sha256(publicNavJson[v.id]!)]));
+  const navHash = new Map<string, string>();
+  const publicNavHash = new Map<string, string>();
+  for (const page of content.pages) {
+    const key = `${page.language}\0${page.version}`;
+    if (navHash.has(key)) continue;
+    navHash.set(key, sha256(JSON.stringify(navOf(page))));
+    publicNavHash.set(key, sha256(JSON.stringify(publicNavOf(page))));
+  }
   // Layout replacements are functions without a fingerprint, so a build using them
   // cannot prove a finished page is unchanged: it assembles every page again. While
   // writing for the development server the output is held in memory, so nothing can be
@@ -299,8 +305,8 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
       content,
       siteHash,
       siteMap,
-      navHash: navHash[page.version]!,
-      publicNavHash: publicNavHash[page.version]!,
+      navHash: navHash.get(`${page.language}\0${page.version}`)!,
+      publicNavHash: publicNavHash.get(`${page.language}\0${page.version}`)!,
       // The files the page uses: their stamps catch an image or include that changed
       // while the page's own source did not.
       references: item.references.map((r) => [r.file, r.restriction, r.stamp]),
@@ -334,17 +340,18 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
         const html = renderDocument(site, model, slots.slots);
         const chrome = { route: page.route, basePath: config.basePath };
         // With private content the server fills in navigation for each reader.
-        const bundled = restricted ? html : fillChrome(html, { ...chrome, nav: content.nav[page.version]! });
+        const bundled = restricted ? html : fillChrome(html, { ...chrome, nav: navOf(page) });
         entry.variants[variant.label] = { html: output.blob(bundled), md: output.blob(variant.markdown) };
         variants[variant.label] = entry.variants[variant.label]!;
 
         if (variant === staticVariant) {
           // With no private content the two navigations are usually the same tree,
           // and filling the frame twice for every page would be wasted work.
+          const navKey = `${page.language}\0${page.version}`;
           const publicHtml =
-            !restricted && publicNavJson[page.version] === navJson[page.version]
+            !restricted && publicNavHash.get(navKey) === navHash.get(navKey)
               ? bundled
-              : fillChrome(html, { ...chrome, nav: publicNav[page.version]! });
+              : fillChrome(html, { ...chrome, nav: publicNavOf(page) });
           entry.static = {
             html: output.site(htmlPath(page.route), publicHtml),
             md: output.site(markdownPath(page.route), variant.markdown),
@@ -513,8 +520,17 @@ async function drawPages(
     if (options.print && publicVariant && page.access.length === 0 && !page.hidden)
       printSections.set(page.route, { title: page.title, body: publicVariant.body });
 
-    const { version, route, title, description, tags, access } = page;
-    indexed.push({ version, route, title, description, tags, access, sections: rendered.sections });
+    const { version, language, route, title, description, tags, access } = page;
+    indexed.push({
+      version,
+      language,
+      route,
+      title,
+      description,
+      tags,
+      access,
+      sections: rendered.sections,
+    });
     drawn.push({
       page,
       labels: rendered.variants.map((v) => v.label),
@@ -558,10 +574,44 @@ function pageModel(
   const { config } = project;
   const href = (route: string) => withBase(project, route);
   const current = versions.find((v) => v.id === page.version)!;
-  const inVersion = (id: string) => content.find(id, page.key);
+  const inVersion = (id: string) => content.find(id, page.key, page.language);
+
+  // With one language none of this is written, so the page is exactly as before.
+  const multilingual = content.languages.length > 1;
+  const language = content.languages.find((l) => l.id === page.language) ?? content.languages[0]!;
+  const defaultLanguage = content.languages.find((l) => l.default) ?? content.languages[0]!;
+  const absolute = (route: string) =>
+    config.url ? `${config.url.replace(/\/$/, '')}${href(route)}` : href(route);
+  const languages: PageModel['languages'] = multilingual
+    ? content.languages.map((entry) => {
+        const other = content.find(page.version, page.key, entry.id);
+        return {
+          id: entry.id,
+          label: entry.label,
+          hreflang: entry.code,
+          href: href(other?.route ?? content.home(entry.id, page.version)),
+          current: entry.id === page.language,
+          exists: Boolean(other),
+        };
+      })
+    : [];
+  const alternates: PageModel['alternates'] = multilingual
+    ? [
+        ...content.languages.flatMap((entry) => {
+          const other = content.find(page.version, page.key, entry.id);
+          return other ? [{ hreflang: entry.code, href: absolute(other.route) }] : [];
+        }),
+        ...(() => {
+          const fallback =
+            content.find(page.version, page.key, defaultLanguage.id) ??
+            content.find(page.version, '', defaultLanguage.id);
+          return fallback ? [{ hreflang: 'x-default', href: absolute(fallback.route) }] : [];
+        })(),
+      ]
+    : [];
 
   const banners: PageModel['banners'] = [];
-  const latest = inVersion(defaultVersion) ?? content.find(defaultVersion, '');
+  const latest = inVersion(defaultVersion) ?? content.find(defaultVersion, '', page.language);
   if (page.version !== defaultVersion) {
     const link = latest ? ` <a href="${escapeHtml(href(latest.route))}">Read the latest version</a>.` : '';
     banners.push({
@@ -622,9 +672,13 @@ function pageModel(
             status: v.status ?? (v.archived ? 'Archived' : undefined),
             current: v.id === page.version,
             latest: index === 0,
-            href: href((inVersion(v.id) ?? content.find(v.id, ''))?.route ?? page.route),
+            href: href((inVersion(v.id) ?? content.find(v.id, '', page.language))?.route ?? page.route),
           }))
         : [],
+    language: page.language,
+    lang: multilingual ? language.code : undefined,
+    languages,
+    alternates,
     banners,
     canonical: config.url ? `${config.url.replace(/\/$/, '')}${href(canonicalRoute)}` : undefined,
     markdownUrl: href(markdownPath(page.route)),
@@ -691,8 +745,14 @@ interface AssemblyKeyInput {
  */
 function assemblyKeyOf(input: AssemblyKeyInput): string {
   const { page, content } = input;
+  // The language switcher and the hreflang links depend on which translations exist,
+  // so a page is assembled again when one is added, removed or moved.
+  const translations = content.languages.map((language) => [
+    language.id,
+    content.find(page.version, page.key, language.id)?.route ?? content.home(language.id, page.version),
+  ]);
   const versions = content.versions.map((version) => {
-    const other = content.find(version.id, page.key);
+    const other = content.find(version.id, page.key, page.language);
     return [
       version.id,
       version.label,
@@ -700,7 +760,7 @@ function assemblyKeyOf(input: AssemblyKeyInput): string {
       version.archived ?? false,
       other?.route ?? null,
       other?.fingerprint ?? null,
-      content.find(version.id, '')?.route ?? null,
+      content.find(version.id, '', page.language)?.route ?? null,
     ];
   });
   return sha256(
@@ -713,6 +773,7 @@ function assemblyKeyOf(input: AssemblyKeyInput): string {
       page.access,
       page.history ?? null,
       content.defaultVersion,
+      translations,
       versions,
       input.siteMap,
       input.siteHash,
@@ -848,7 +909,8 @@ function discoveryFiles(project: Project, content: Content, pages: { page: PageE
     const entries = pages
       .filter(
         ({ page }) =>
-          page.version === content.defaultVersion || !content.find(content.defaultVersion, page.key),
+          page.version === content.defaultVersion ||
+          !content.find(content.defaultVersion, page.key, page.language),
       )
       .map(({ page }) => ({ url: base + withBase(project, page.route), updatedAt: page.history?.updatedAt }));
     files.push(file('/sitemap.xml', sitemapXml(entries), 'application/xml; charset=utf-8'));
@@ -899,8 +961,10 @@ function notFoundPage(project: Project, content: Content, site: SiteModel): stri
  * writing, all of it) into the static site.
  */
 function writeSearch(output: Output, partitions: Partition[], everything: boolean): Manifest['search'] {
-  const listed: { version: string; files: Record<string, string> }[] = [];
-  const bundled = partitions.map(({ version, requires, files }) => {
+  // The public index adds the language, so the browser can keep to the reader's own.
+  // The manifest keeps its older shape, which the server reads.
+  const listed: { version: string; language?: string; files: Record<string, string> }[] = [];
+  const bundled = partitions.map(({ version, language, requires, files }) => {
     const shown = everything || requires.length === 0;
     const hashes: Record<string, string> = {};
     const names: Record<string, string> = {};
@@ -910,7 +974,7 @@ function writeSearch(output: Output, partitions: Partition[], everything: boolea
       names[name] = `${hashes[name].slice(0, 16)}.json`;
       output.site(`/_docs/search/${names[name]}`, content);
     }
-    if (shown) listed.push({ version, files: names });
+    if (shown) listed.push({ version, language, files: names });
     return { version, requires, files: hashes };
   });
   output.site('/_docs/search/index.json', JSON.stringify({ partitions: listed }));
@@ -1053,6 +1117,8 @@ function applyNavIcons(content: Content, icons: Map<string, string>, diagnostics
     }
   };
   for (const items of Object.values(content.nav)) apply(items);
+  for (const byVersion of Object.values(content.languageNav))
+    for (const items of Object.values(byVersion)) apply(items);
 }
 
 /** Logo, favicon, fonts and the project's own CSS and JavaScript. */

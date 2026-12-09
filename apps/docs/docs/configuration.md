@@ -105,7 +105,8 @@ silently change who may read a page.
 | `contentDir` | Folder holding your pages. Default `docs` |
 | `url` | The public address, used for sitemaps and agent files |
 | `basePath` | Set when the site lives under a path, such as `/docs` |
-| `language` | Language of the pages. Default `en` |
+| `language` | Language of the pages, and of `<html lang>` for the default one. Default `en` |
+| `languages` | More than one language: `[{ "id": "en", "label": "English" }, { "id": "ja", "label": "日本語", "language": "ja" }]`. The first is the default and stays at the root; the others are served under their id. Leave it out for one language. See [Pages in another language](./write-pages.md#pages-in-another-language) |
 | `versions` | Newest first: `[{ "id": "v2", "label": "2.x", "status": "...", "archived": false }]` |
 | `audiences`, `access.default` | Names of reader groups, and who may read a page that does not say |
 | `navbar`, `footer` | Links at the top and bottom of every page |

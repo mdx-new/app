@@ -32,6 +32,14 @@ const version = z.strictObject({
   archived: z.boolean().optional(),
 });
 
+/** One language of a site. The first listed language is the default, served at the root. */
+const language = z.strictObject({
+  id: slugWord,
+  label: z.string().min(1).optional(),
+  /** A BCP 47 tag for <html lang>, when it differs from the id ("pt-BR" for "pt"). */
+  language: z.string().min(1).optional(),
+});
+
 const openapiSource = z.strictObject({
   spec: z.string().min(1),
   path: z
@@ -56,7 +64,19 @@ export const configSchema = z.strictObject({
     .string()
     .regex(/^\/([a-z0-9_-]+\/?)*$/i, 'Use a path such as /docs.')
     .default('/'),
+  /** The language of the default pages, and of <html lang> for them. */
   language: z.string().default('en'),
+  /**
+   * More than one language. The first is the default and stays at the root; the others
+   * live in a folder named by their id. Left out, the site has one language: `language`.
+   */
+  languages: z
+    .array(language)
+    .default([])
+    .refine(
+      (list) => new Set(list.map((entry) => entry.id)).size === list.length,
+      'Each language needs its own id.',
+    ),
   versions: z.array(version).default([]),
   audiences: z.array(audienceName).max(8).default([]),
   access: z.strictObject({ default: audienceList.default([]) }).default({ default: [] }),

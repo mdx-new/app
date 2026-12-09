@@ -4,6 +4,38 @@ description: Put asides in the margin, show requests beside their explanation, a
 pageType: how-to
 ---
 
+## Pages in another language
+
+A site can be written in more than one language. List them in `docs.config.json`, the first
+being the default:
+
+```json
+{
+  "languages": [
+    { "id": "en", "label": "English" },
+    { "id": "ja", "label": "日本語", "language": "ja-JP" }
+  ]
+}
+```
+
+The default language keeps the root of the site. Each other language lives in a top-level
+folder named by its id, and is served under that name: `docs/ja/index.md` is `/ja`, and
+`docs/ja/guides/install.md` is `/ja/guides/install`.
+
+A page has the same address below a language when it has the same path in that folder:
+`docs/guides/install.md` and `docs/ja/guides/install.md` are one page in two languages. Then
+a language switcher appears at the top, and each page says where its other languages are
+(with `hreflang` links) so search engines can tell them apart. A page with no translation
+still appears in the switcher, but its link leads to that language's home page.
+
+Each language has its own navigation: `_meta.json` files inside `docs/ja/` arrange the
+Japanese sidebar, and pages of one language never appear in another's. Search also keeps
+to the reader's language, with an "All languages" choice.
+
+`language` is the BCP 47 tag used for `<html lang>` and `hreflang`. It defaults to the site's
+`language` for the default entry, and to the entry's id for the others; set it when the tag
+is more exact, such as `pt-BR` for `pt`.
+
 ## Margin notes
 
 A margin note holds something worth knowing that would interrupt the sentence: a definition, a

@@ -25,6 +25,7 @@ import { accentProblems } from '@mdxnew/theme';
 import { AssetRegistry } from './assets.ts';
 import { discover, type Layer, type SourceFile } from './files.ts';
 import { dayOf, type FileHistory, type GitInfo, readGit } from './git.ts';
+import { type Language, languagesOf } from './languages.ts';
 import { rewriteLinks } from './links.ts';
 import { buildNavigation, type NavPage, titleFromName } from './navigation.ts';
 import { isInside, type Project, sha256, validate } from './project.ts';
@@ -63,6 +64,8 @@ export interface FileRecord {
 
 export interface PageEntry {
   version: string;
+  /** The language this page is written in, as its id. */
+  language: string;
   key: string;
   route: string;
   /** Path inside the project, for error messages and "edit this page". */
@@ -127,13 +130,21 @@ export interface Content {
   git: GitInfo;
   versions: Version[];
   defaultVersion: string;
+  /** Every language, the default first. A one-language site has one entry. */
+  languages: Language[];
+  defaultLanguage: string;
   pages: PageEntry[];
+  /** The default language's sidebar, by version. */
   nav: Record<string, NavItem[]>;
+  /** The sidebar of each other language, by language id and version. */
+  languageNav: Record<string, Record<string, NavItem[]>>;
   redirects: Redirect[];
   assets: AssetRegistry;
   /** Problems found while reading. Link problems are reported by `resolve`. */
   diagnostics: Diagnostic[];
-  find(version: string, key: string): PageEntry | undefined;
+  find(version: string, key: string, language?: string): PageEntry | undefined;
+  /** A language's home page in a version, or its prefix when it has none. */
+  home(language: string, version?: string): string;
   resolve(page: PageEntry): ResolvedPage;
 }
 
@@ -172,7 +183,23 @@ export function loadContent(project: Project, options: LoadOptions = {}): Conten
     ? config.versions.map((v) => ({ ...v, label: v.label ?? v.id }))
     : [SINGLE_VERSION];
   const defaultVersion = versions[0]!.id;
-  const discovered = discover(project, diagnostics);
+  const languages = languagesOf(config);
+  const defaultLanguage = languages[0]!;
+  const discovered = discover(
+    project,
+    diagnostics,
+    languages.filter((language) => !language.default).map((language) => language.id),
+  );
+  for (const language of languages) {
+    if (!language.default && versions.some((version) => version.id === language.id))
+      diagnostics.push({
+        severity: 'error',
+        code: 'duplicate-address',
+        file: 'docs.config.json',
+        message: `"${language.id}" is both a language and a version, so their pages would share addresses.`,
+        hint: 'Rename one of them.',
+      });
+  }
   const git = readGit(project.root, project.contentDir);
   if (git.shallow)
     diagnostics.push({
@@ -342,21 +369,36 @@ export function loadContent(project: Project, options: LoadOptions = {}): Conten
   const pages: PageEntry[] = [];
   const index = new Map<string, PageEntry>();
   const nav: Record<string, NavItem[]> = {};
-  const routeOf = (version: string, key: string) =>
-    `/${[version === defaultVersion ? '' : version, key].filter(Boolean).join('/')}`;
+  const languageNav: Record<string, Record<string, NavItem[]>> = {};
+  // The default language has no prefix; another one is addressed under its id.
+  const routeOf = (version: string, key: string, language: string) =>
+    `/${[version === defaultVersion ? '' : version, language === defaultLanguage.id ? '' : language, key]
+      .filter(Boolean)
+      .join('/')}`;
 
   const add = (page: PageEntry) => {
     const first = page.key.split('/')[0];
-    if (versions.length > 1 && first && versions.some((v) => v.id === first)) {
-      diagnostics.push({
-        severity: 'error',
-        code: 'duplicate-address',
-        file: page.source,
-        message: `"${first}" is a version name, so a folder cannot be called that.`,
-      });
-      return;
+    if (page.language === defaultLanguage.id) {
+      if (versions.length > 1 && first && versions.some((v) => v.id === first)) {
+        diagnostics.push({
+          severity: 'error',
+          code: 'duplicate-address',
+          file: page.source,
+          message: `"${first}" is a version name, so a folder cannot be called that.`,
+        });
+        return;
+      }
+      if (first && languages.some((l) => !l.default && l.id === first)) {
+        diagnostics.push({
+          severity: 'error',
+          code: 'duplicate-address',
+          file: page.source,
+          message: `"${first}" is a language name, so a folder cannot be called that.`,
+        });
+        return;
+      }
     }
-    if (index.has(`${page.version}\0${page.key}`)) {
+    if (index.has(`${page.version}\0${page.language}\0${page.key}`)) {
       diagnostics.push({
         severity: 'error',
         code: 'duplicate-address',
@@ -366,7 +408,92 @@ export function loadContent(project: Project, options: LoadOptions = {}): Conten
       return;
     }
     pages.push(page);
-    index.set(`${page.version}\0${page.key}`, page);
+    index.set(`${page.version}\0${page.language}\0${page.key}`, page);
+  };
+
+  /**
+   * Reads one file of a language into a page, if the version has it. The key is relative
+   * to the language's folder, so a page has the same key in every language.
+   */
+  const addFile = (
+    file: SourceFile,
+    key: string,
+    layer: Layer,
+    version: Version,
+    language: Language,
+    navPages: NavPage[],
+  ) => {
+    const { record, fingerprint } = readRecord(file);
+    const front = record.frontMatter;
+    for (const [name, value] of Object.entries({ since: front.since, until: front.until })) {
+      if (value !== undefined && !versions.some((v) => v.id === value))
+        diagnostics.push({
+          severity: 'error',
+          code: 'unknown-version',
+          file: show(file.absolute),
+          message: `"${name}: ${value}" is not a listed version.`,
+        });
+    }
+    if (!inRange(versions, version.id, front.since, front.until)) return;
+
+    const title = record.title ?? (key ? titleFromName(key.split('/').at(-1)!) : config.name);
+    const source = show(file.absolute);
+    const history = git.files.get(source);
+    // A check only speaks for the day it names: a change on a later day retires it.
+    const checked = front.checked;
+    if (checked && history) {
+      const changed = dayOf(history.updatedAt);
+      if (changed > checked.at)
+        diagnostics.push({
+          severity: 'warning',
+          code: 'stale-check',
+          file: source,
+          message: `This page was checked on ${checked.at}, but changed on ${changed}.`,
+          hint: 'Read it again, then update or remove "checked".',
+        });
+    }
+    const folder = path.posix.dirname(file.path);
+    const theme = themeOf(file, front);
+    if (front.theme?.accent)
+      for (const message of accentProblems({ ...theme, accent: front.theme.accent }))
+        diagnostics.push({ severity: 'warning', code: 'low-contrast', file: source, message });
+    const page: PageEntry = {
+      version: version.id,
+      language: language.id,
+      key,
+      route: routeOf(version.id, key, language.id),
+      source,
+      fingerprint,
+      title,
+      sidebarTitle: front.sidebarTitle,
+      description: front.description ?? '',
+      icon: front.icon,
+      tags: front.tags ?? [],
+      access: narrow(folderAccess(layer, key), front.audience, source),
+      search: front.search ?? true,
+      hidden: front.hidden ?? false,
+      deprecated:
+        typeof front.deprecated === 'string'
+          ? inRange(versions, version.id, front.deprecated)
+          : (front.deprecated ?? false),
+      layout: front.layout ?? 'docs',
+      toc: front.toc === false ? null : typeof front.toc === 'object' ? front.toc : { min: 2, max: 3 },
+      words: record.words,
+      history,
+      record,
+      theme,
+      themeKey: themeKeyOf(theme),
+      folder: folder === '.' ? '' : folder,
+      directory: path.dirname(file.absolute),
+      load: () =>
+        parsePage(readFileSync(file.absolute, 'utf8'), {
+          file: source,
+          format: file.format,
+          customComponents,
+        }).tree,
+    };
+    add(page);
+    navPages.push(navPage(page, file.name));
   };
 
   versions.forEach((version, position) => {
@@ -375,86 +502,16 @@ export function loadContent(project: Project, options: LoadOptions = {}): Conten
       layer.metas.set(key, { ...meta, ...layer.metas.get(key) });
     const navPages: NavPage[] = [];
 
-    for (const [key, file] of layer.pages) {
-      const { record, fingerprint } = readRecord(file);
-      const front = record.frontMatter;
-      for (const [name, value] of Object.entries({ since: front.since, until: front.until })) {
-        if (value !== undefined && !versions.some((v) => v.id === value))
-          diagnostics.push({
-            severity: 'error',
-            code: 'unknown-version',
-            file: show(file.absolute),
-            message: `"${name}: ${value}" is not a listed version.`,
-          });
-      }
-      if (!inRange(versions, version.id, front.since, front.until)) continue;
-
-      const title = record.title ?? (key ? titleFromName(key.split('/').at(-1)!) : config.name);
-      const source = show(file.absolute);
-      const history = git.files.get(source);
-      // A check only speaks for the day it names: a change on a later day retires it.
-      const checked = front.checked;
-      if (checked && history) {
-        const changed = dayOf(history.updatedAt);
-        if (changed > checked.at)
-          diagnostics.push({
-            severity: 'warning',
-            code: 'stale-check',
-            file: source,
-            message: `This page was checked on ${checked.at}, but changed on ${changed}.`,
-            hint: 'Read it again, then update or remove "checked".',
-          });
-      }
-      const folder = path.posix.dirname(file.path);
-      const theme = themeOf(file, front);
-      if (front.theme?.accent)
-        for (const message of accentProblems({ ...theme, accent: front.theme.accent }))
-          diagnostics.push({ severity: 'warning', code: 'low-contrast', file: source, message });
-      const page: PageEntry = {
-        version: version.id,
-        key,
-        route: routeOf(version.id, key),
-        source,
-        fingerprint,
-        title,
-        sidebarTitle: front.sidebarTitle,
-        description: front.description ?? '',
-        icon: front.icon,
-        tags: front.tags ?? [],
-        access: narrow(folderAccess(layer, key), front.audience, source),
-        search: front.search ?? true,
-        hidden: front.hidden ?? false,
-        deprecated:
-          typeof front.deprecated === 'string'
-            ? inRange(versions, version.id, front.deprecated)
-            : (front.deprecated ?? false),
-        layout: front.layout ?? 'docs',
-        toc: front.toc === false ? null : typeof front.toc === 'object' ? front.toc : { min: 2, max: 3 },
-        words: record.words,
-        history,
-        record,
-        theme,
-        themeKey: themeKeyOf(theme),
-        folder: folder === '.' ? '' : folder,
-        directory: path.dirname(file.absolute),
-        load: () =>
-          parsePage(readFileSync(file.absolute, 'utf8'), {
-            file: source,
-            format: file.format,
-            customComponents,
-          }).tree,
-      };
-      add(page);
-      navPages.push(navPage(page, file.name));
-    }
+    for (const [key, file] of layer.pages) addFile(file, key, layer, version, defaultLanguage, navPages);
 
     for (const generated of options.generated ?? []) {
       if (generated.version !== version.id) continue;
       const page = generatedEntry(
         generated,
-        routeOf(version.id, generated.key),
+        routeOf(version.id, generated.key, defaultLanguage.id),
         narrow(folderAccess(layer, generated.key), generated.audience, generated.source),
         project,
+        defaultLanguage.id,
       );
       add(page);
       navPages.push(navPage(page, generated.key.split('/').at(-1) ?? ''));
@@ -466,9 +523,29 @@ export function loadContent(project: Project, options: LoadOptions = {}): Conten
       folderAccess: (key) => folderAccess(layer, key),
       diagnostics,
     });
+
+    // Another language is a tree of its own, and in this slice it follows the newest
+    // version: translations of an older version are not written separately.
+    if (version.id !== defaultVersion) return;
+    for (const language of languages) {
+      if (language.default) continue;
+      const other = discovered.languages.get(language.id);
+      if (!other) continue;
+      const otherNav: NavPage[] = [];
+      for (const [key, file] of other.pages) addFile(file, key, other, version, language, otherNav);
+      languageNav[language.id] = {
+        ...(languageNav[language.id] ?? {}),
+        [version.id]: buildNavigation({
+          pages: otherNav,
+          metas: other.metas,
+          folderAccess: (key) => folderAccess(other, key),
+          diagnostics,
+        }),
+      };
+    }
   });
 
-  if (!index.has(`${defaultVersion}\0`))
+  if (!index.has(`${defaultVersion}\0${defaultLanguage.id}\0`))
     diagnostics.push({
       severity: 'warning',
       code: 'no-home-page',
@@ -483,7 +560,10 @@ export function loadContent(project: Project, options: LoadOptions = {}): Conten
     : [];
 
   const assets = new AssetRegistry();
-  const find = (version: string, key: string) => index.get(`${version}\0${key}`);
+  const find = (version: string, key: string, language = defaultLanguage.id) =>
+    index.get(`${version}\0${language}\0${key}`);
+  const home = (language: string, version = defaultVersion) =>
+    find(version, '', language)?.route ?? (language === defaultLanguage.id ? '/' : `/${language}`);
 
   const resolve = (page: PageEntry): ResolvedPage => {
     const problems: Diagnostic[] = [];
@@ -532,10 +612,11 @@ export function loadContent(project: Project, options: LoadOptions = {}): Conten
         defaultVersion,
         versionIds: config.versions.map((v) => v.id),
         find: (version, key) => {
-          const target = find(version, key);
+          const target = find(version, key, page.language);
           return target && { route: target.route, anchors: new Set(target.record.anchors) };
         },
-        keys: (version) => pages.filter((p) => p.version === version).map((p) => p.key),
+        keys: (version) =>
+          pages.filter((p) => p.version === version && p.language === page.language).map((p) => p.key),
         diagnostics: problems,
       },
       page.access,
@@ -556,12 +637,16 @@ export function loadContent(project: Project, options: LoadOptions = {}): Conten
     git,
     versions,
     defaultVersion,
+    languages,
+    defaultLanguage: defaultLanguage.id,
     pages,
     nav,
+    languageNav,
     redirects,
     assets,
     diagnostics: unique(project.settingsUnreadable ? project.diagnostics : diagnostics),
     find,
+    home,
     resolve,
   };
 }
@@ -611,6 +696,7 @@ function generatedEntry(
   route: string,
   access: string[],
   project: Project,
+  language: string,
 ): PageEntry {
   const record = recordOf({
     frontMatter: {},
@@ -620,6 +706,7 @@ function generatedEntry(
   });
   return {
     version: generated.version,
+    language,
     key: generated.key,
     route,
     source: generated.source,
