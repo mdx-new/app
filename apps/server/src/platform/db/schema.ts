@@ -172,6 +172,16 @@ export interface Database {
     outcome: 'ok' | 'refused' | 'failed';
     created_at: number;
   };
+  /** One message in the conversation on a proposed change. */
+  agent_change_comment: {
+    id: string;
+    project_id: string;
+    change_id: string;
+    /** The member who wrote it, as a user id. */
+    author: string;
+    body: string;
+    created_at: number;
+  };
   /** One tool call made against a site through the remote MCP server. */
   agent_call: {
     id: string;

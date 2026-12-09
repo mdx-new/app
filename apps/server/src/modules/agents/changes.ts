@@ -10,7 +10,7 @@
  * the server, so accepting means a commit on a docs branch and a pull request; the row only
  * remembers the decision and where the pull request is.
  */
-import type { AgentChange, ChangeFile } from '@mdxnew/api-contract';
+import type { AgentChange, ChangeComment, ChangeFile } from '@mdxnew/api-contract';
 import {
   type ChangeOperation,
   type ChangeSet,
@@ -22,7 +22,7 @@ import {
   type Workspace,
 } from '@mdxnew/authoring';
 import type { Db } from '../../platform/db/index.ts';
-import { conflict, notFound } from '../../platform/http/errors.ts';
+import { conflict, forbidden, invalid, notFound } from '../../platform/http/errors.ts';
 import { newId } from '../../platform/ids.ts';
 import type { Audit } from './audit.ts';
 
@@ -49,6 +49,22 @@ type Row = {
   pull_request_url: string | null;
   pull_request_number: number | null;
 };
+
+type CommentRow = {
+  id: string;
+  project_id: string;
+  change_id: string;
+  author: string;
+  body: string;
+  created_at: number;
+};
+
+/** The longest comment kept. A thread is a conversation, not a document. */
+const COMMENT_MAX = 2_000;
+
+function toComment(row: CommentRow): ChangeComment {
+  return { id: row.id, author: row.author, body: row.body, createdAt: row.created_at };
+}
 
 /** A stored row as the change set the authoring package works with. */
 function toSet(row: Row): ChangeSet {
@@ -259,6 +275,83 @@ export function createAgentChanges(deps: ChangeDependencies) {
 
     async get(projectId: string, id: string): Promise<AgentChange> {
       return present(projectId, await row(projectId, id));
+    },
+
+    /**
+     * The conversation on one change, oldest first so it reads in the order it happened.
+     *
+     * A change of another project is not found, by the same rule as reading it.
+     */
+    async comments(projectId: string, changeId: string): Promise<ChangeComment[]> {
+      await row(projectId, changeId);
+      const rows = (await db
+        .selectFrom('agent_change_comment')
+        .selectAll()
+        .where('project_id', '=', projectId)
+        .where('change_id', '=', changeId)
+        .orderBy('created_at')
+        .orderBy('id')
+        .execute()) as CommentRow[];
+      return rows.map(toComment);
+    },
+
+    /**
+     * Adds a comment. Anyone who may read the change may write one: a proposal is
+     * better decided together, and a comment changes nothing on its own.
+     */
+    async addComment(
+      projectId: string,
+      changeId: string,
+      author: string,
+      body: string,
+    ): Promise<ChangeComment> {
+      await row(projectId, changeId);
+      const text = body.trim();
+      if (!text) throw invalid('Write something first.', { field: 'body' });
+      if (text.length > COMMENT_MAX) throw invalid('That comment is too long.', { field: 'body' });
+      const now = Date.now();
+      const id = newId(now);
+      await db
+        .insertInto('agent_change_comment')
+        .values({
+          id,
+          project_id: projectId,
+          change_id: changeId,
+          author,
+          body: text,
+          created_at: now,
+        })
+        .execute();
+      return { id, author, body: text, createdAt: now };
+    },
+
+    /**
+     * Deletes a comment. Its author may always; a reviewer may delete anyone's, because a
+     * thread on a decision is part of the decision. Anyone else is refused.
+     */
+    async removeComment(
+      projectId: string,
+      changeId: string,
+      commentId: string,
+      actor: { userId: string; reviewer: boolean },
+    ): Promise<void> {
+      await row(projectId, changeId);
+      const found = (await db
+        .selectFrom('agent_change_comment')
+        .selectAll()
+        .where('project_id', '=', projectId)
+        .where('change_id', '=', changeId)
+        .where('id', '=', commentId)
+        .executeTakeFirst()) as CommentRow | undefined;
+      if (!found) throw notFound('That comment');
+      if (found.author !== actor.userId && !actor.reviewer)
+        throw forbidden('Only the author or a reviewer may delete a comment.');
+      await db
+        .deleteFrom('agent_change_comment')
+        .where('project_id', '=', projectId)
+        .where('change_id', '=', changeId)
+        .where('id', '=', commentId)
+        .execute();
     },
 
     /** The change set, for the code that writes it or turns it into a pull request. */

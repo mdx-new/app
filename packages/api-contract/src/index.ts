@@ -350,6 +350,15 @@ export interface AgentChange {
   pullRequestNumber: number | null;
 }
 
+/** One message in the conversation on a proposed change. */
+export interface ChangeComment {
+  id: string;
+  /** The member who wrote it, as a user id. The dashboard turns it into a name. */
+  author: string;
+  body: string;
+  createdAt: number;
+}
+
 /** The file behind a page, as it is in the repository. */
 export interface PageSource {
   /** Path inside the project, such as `docs/guide/install.mdx`. */

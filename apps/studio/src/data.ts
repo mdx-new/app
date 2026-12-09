@@ -6,6 +6,7 @@ import type {
   AgentToken,
   ApiToken,
   AuditEntry,
+  ChangeComment,
   ChangelogEntry,
   FeedbackAnalytics,
   FeedbackBoard,
@@ -101,6 +102,16 @@ export const useChanges = (id: string) =>
     queryFn: () => api.get<{ changes: AgentChange[] }>(`/projects/${id}/changes`),
     select: (data) => data.changes,
     enabled: id !== '',
+  });
+
+/** The conversation on one change. Only asked for once the card is open. */
+export const useChangeComments = (projectId: string, changeId: string, enabled: boolean) =>
+  useQuery({
+    queryKey: [...keys.project(projectId), 'changes', changeId, 'comments'],
+    queryFn: () =>
+      api.get<{ comments: ChangeComment[] }>(`/projects/${projectId}/changes/${changeId}/comments`),
+    select: (data) => data.comments,
+    enabled,
   });
 
 /** What agents read through MCP: totals by tool, top pages and recent failures. */

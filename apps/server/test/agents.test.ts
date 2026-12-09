@@ -19,7 +19,14 @@ import { createServer, type Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { ModelPort, ModelRequest } from '@mdxnew/agent-core';
-import type { AgentChange, AgentRunEvent, AgentToken, AuditEntry, Project } from '@mdxnew/api-contract';
+import type {
+  AgentChange,
+  AgentRunEvent,
+  AgentToken,
+  AuditEntry,
+  ChangeComment,
+  Project,
+} from '@mdxnew/api-contract';
 import type { PullRequestFile, PullRequestPort } from '@mdxnew/authoring';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { allows, createAgents } from '../src/modules/agents/index.ts';
@@ -923,6 +930,130 @@ describe('the checkout', () => {
     for (const checkout of results) {
       expect(readFileSync(path.join(checkout.root, 'docs/index.md'), 'utf8')).toContain('Welcome');
     }
+  });
+});
+
+describe('comments on a change', () => {
+  let viewer: ReturnType<typeof createClient>;
+  let change: AgentChange;
+
+  /** The signed-in person's id, which is what a comment stores as its author. */
+  const userId = async (client: ReturnType<typeof createClient>) =>
+    (await client.json<{ user: { id: string } }>(`${ADMIN}/api/v1/session`)).body.user.id;
+
+  const commentsOf = async (changeId: string, projectId = project.id) =>
+    (
+      await owner.client.json<{ comments: ChangeComment[] }>(
+        `${ADMIN}/api/v1/projects/${projectId}/changes/${changeId}/comments`,
+      )
+    ).body.comments;
+
+  beforeAll(async () => {
+    await owner.client.json(`${ADMIN}/api/v1/organizations/${owner.orgId}/invitations`, {
+      method: 'POST',
+      json: { email: 'commenter@kestrel.example', role: 'viewer' },
+    });
+    viewer = await server.signIn('commenter@kestrel.example');
+    change = await server.services.agents.changes.propose(
+      project.id,
+      changeSet({
+        title: 'Add a page to comment on',
+        operations: [{ kind: 'create', path: 'docs/guide/commented.md', content: '# Commented\n' }],
+      }),
+      'agent:test',
+    );
+  });
+
+  it('adds a comment and lists the thread in order', async () => {
+    const first = await owner.client.json<{ comment: ChangeComment }>(api(`/changes/${change.id}/comments`), {
+      method: 'POST',
+      json: { body: 'Is the retry count right?' },
+    });
+    expect(first.status).toBe(200);
+    expect(first.body.comment).toMatchObject({
+      author: await userId(owner.client),
+      body: 'Is the retry count right?',
+    });
+
+    await viewer.json(api(`/changes/${change.id}/comments`), {
+      method: 'POST',
+      json: { body: '  Three is what the API team said.  ' },
+    });
+    const listed = await commentsOf(change.id);
+    expect(listed.map((comment) => comment.body)).toEqual([
+      'Is the retry count right?',
+      // Trimmed when stored, so a pasted blank line does not become part of the thread.
+      'Three is what the API team said.',
+    ]);
+  });
+
+  it('lets the author delete their own comment', async () => {
+    const mine = await viewer.json<{ comment: ChangeComment }>(api(`/changes/${change.id}/comments`), {
+      method: 'POST',
+      json: { body: 'A note I may take back.' },
+    });
+    const removed = await viewer.json(api(`/changes/${change.id}/comments/${mine.body.comment.id}`), {
+      method: 'DELETE',
+    });
+    expect(removed.status).toBe(200);
+    expect(removed.body).toEqual({ removed: true });
+    expect((await commentsOf(change.id)).map((comment) => comment.id)).not.toContain(mine.body.comment.id);
+  });
+
+  it('refuses a delete from another viewer, while a reviewer may delete', async () => {
+    const byOwner = await owner.client.json<{ comment: ChangeComment }>(
+      api(`/changes/${change.id}/comments`),
+      {
+        method: 'POST',
+        json: { body: 'A reviewer wrote this.' },
+      },
+    );
+    const refused = await viewer.json<{ detail: string }>(
+      api(`/changes/${change.id}/comments/${byOwner.body.comment.id}`),
+      { method: 'DELETE' },
+    );
+    expect(refused.status).toBe(403);
+    expect(refused.body.detail).toContain('author or a reviewer');
+
+    const allowed = await owner.client.json(
+      api(`/changes/${change.id}/comments/${byOwner.body.comment.id}`),
+      {
+        method: 'DELETE',
+      },
+    );
+    expect(allowed.status).toBe(200);
+  });
+
+  it('does not find a comment through another project', async () => {
+    const other = (
+      await owner.client.json<Project>(`${ADMIN}/api/v1/organizations/${owner.orgId}/projects`, {
+        method: 'POST',
+        json: { name: 'Elsewhere' },
+      })
+    ).body;
+    const wrong = await owner.client.json(
+      `${ADMIN}/api/v1/projects/${other.id}/changes/${change.id}/comments`,
+    );
+    expect(wrong.status).toBe(404);
+  });
+
+  it('refuses a body that is too long', async () => {
+    const tooLong = await owner.client.json<{ detail: string }>(api(`/changes/${change.id}/comments`), {
+      method: 'POST',
+      json: { body: 'x'.repeat(2_001) },
+    });
+    expect(tooLong.status).toBe(400);
+    expect(tooLong.body.detail).toContain('body');
+  });
+
+  it('answers 404 for a change that does not exist', async () => {
+    const missing = await owner.client.json(api('/changes/change_missing/comments'));
+    expect(missing.status).toBe(404);
+    const write = await owner.client.json(api('/changes/change_missing/comments'), {
+      method: 'POST',
+      json: { body: 'Anyone there?' },
+    });
+    expect(write.status).toBe(404);
   });
 });
 

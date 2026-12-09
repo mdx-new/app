@@ -487,12 +487,39 @@ const agentCalls: Migration = {
   },
 };
 
+/**
+ * The conversation on a proposed change.
+ *
+ * A comment belongs to one change, and a change belongs to one project, so both ids are
+ * kept: a thread is read by change, and a change named under another project is never
+ * found. The index is the order a thread is read in.
+ */
+const changeComments: Migration = {
+  async up(db: AnyDb) {
+    await db.schema
+      .createTable('agent_change_comment')
+      .addColumn('project_id', 'text', (c) => c.notNull().references('project.id').onDelete('cascade'))
+      .addColumn('id', 'text', (c) => c.primaryKey())
+      .addColumn('change_id', 'text', (c) => c.notNull().references('agent_change.id').onDelete('cascade'))
+      .addColumn('author', 'text', (c) => c.notNull())
+      .addColumn('body', 'text', (c) => c.notNull())
+      .addColumn('created_at', 'bigint', (c) => c.notNull())
+      .execute();
+    await db.schema
+      .createIndex('agent_change_comment_thread')
+      .on('agent_change_comment')
+      .columns(['change_id', 'created_at'])
+      .execute();
+  },
+};
+
 const migrations: Record<string, Migration> = {
   '0001_initial': initial,
   '0002_agents': agents,
   '0003_feedback': feedback,
   '0004_questions': questions,
   '0005_agent_calls': agentCalls,
+  '0006_change_comments': changeComments,
 };
 
 export async function migrate(db: AnyDb): Promise<void> {

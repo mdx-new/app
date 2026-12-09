@@ -7,6 +7,7 @@
  * role; deciding one needs the reviewer role, because applying a change writes files and
  * opening a pull request writes to a repository.
  */
+import { roleAtLeast } from '@mdxnew/access-policy';
 import type { AgentRunEvent, AgentTokenScope } from '@mdxnew/api-contract';
 import { z } from 'zod';
 import { createAgentReport } from '../../modules/agents/index.ts';
@@ -108,6 +109,47 @@ export function agentRoutes(api: Api, services: Services): void {
       policy: agentReader,
     },
     async ({ project, param }) => agents.changes.get(project.id, param('changeId')),
+  );
+
+  api.route(
+    {
+      method: 'get',
+      path: '/projects/:projectId/changes/:changeId/comments',
+      summary: 'The conversation on a change, oldest first',
+      policy: viewer,
+    },
+    async ({ project, param }) => ({
+      comments: await agents.changes.comments(project.id, param('changeId')),
+    }),
+  );
+
+  api.route(
+    {
+      method: 'post',
+      path: '/projects/:projectId/changes/:changeId/comments',
+      summary: 'Comment on a change. Any member who may read it may write here.',
+      policy: viewer,
+      body: z.object({ body: z.string().trim().min(1).max(2_000) }),
+    },
+    async ({ project, param, body, user }) => ({
+      comment: await agents.changes.addComment(project.id, param('changeId'), user.id, body.body),
+    }),
+  );
+
+  api.route(
+    {
+      method: 'delete',
+      path: '/projects/:projectId/changes/:changeId/comments/:commentId',
+      summary: 'Delete a comment: its author, or a reviewer',
+      policy: viewer,
+    },
+    async ({ project, param, user, role }) => {
+      await agents.changes.removeComment(project.id, param('changeId'), param('commentId'), {
+        userId: user.id,
+        reviewer: roleAtLeast(role, 'reviewer'),
+      });
+      return { removed: true };
+    },
   );
 
   api.route(

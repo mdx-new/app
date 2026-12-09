@@ -2,12 +2,12 @@
  * Changes waiting for a person: edits made here and drafts proposed by agents. The mark
  * beside each one says where it came from, as it does everywhere in the product.
  */
-import type { AgentChange, AgentRunEvent } from '@mdxnew/api-contract';
+import type { AgentChange, AgentRunEvent, Member } from '@mdxnew/api-contract';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { type FormEvent, Fragment, useId, useRef, useState } from 'react';
 import { ApiError, api } from '../api.ts';
-import { keys, useAgentReport, useChanges, useMembers } from '../data.ts';
+import { keys, useAgentReport, useChangeComments, useChanges, useMembers } from '../data.ts';
 import { plural, timeAgo } from '../format.ts';
 import { useWorkspace } from '../shell.tsx';
 import { useAction } from '../ui/action.ts';
@@ -385,6 +385,8 @@ function Change({ change, open }: { change: AgentChange; open: boolean }) {
   const author = useAuthor(change.actor);
   const toast = useToast();
   const [confirming, setConfirming] = useState(false);
+  // The thread is fetched only once the card is opened, so a long list stays cheap.
+  const [shown, setShown] = useState(open);
   const refresh = [[...keys.project(project.id), 'changes']];
   const url = `/projects/${project.id}/changes/${change.id}`;
   const accept = useAction((body: { confirmLeak?: boolean }) => api.post(`${url}/apply`, body), {
@@ -407,7 +409,7 @@ function Change({ change, open }: { change: AgentChange; open: boolean }) {
   };
 
   return (
-    <details className="st-change" open={open}>
+    <details className="st-change" open={open} onToggle={(event) => setShown(event.currentTarget.open)}>
       <summary>
         <span className={`ds-pip ds-pip--${pip}`} aria-hidden="true" />
         <span className="st-change-title">
@@ -455,6 +457,7 @@ function Change({ change, open }: { change: AgentChange; open: boolean }) {
               </a>
             )}
           </div>
+          <ChangeThread changeId={change.id} enabled={shown} canReview={can('reviewer')} />
         </div>
         {change.notes.length > 0 && (
           <aside className="st-margin" aria-label="Notes from the author">
@@ -488,5 +491,115 @@ function Change({ change, open }: { change: AgentChange; open: boolean }) {
         </Dialog>
       )}
     </details>
+  );
+}
+
+/** A member's name as the change author's is shown: "You" for yourself, then their name. */
+function memberName(id: string, members: Member[], currentUserId: string): string {
+  if (id === currentUserId) return 'You';
+  return members.find((member) => member.userId === id)?.name || 'A member';
+}
+
+/**
+ * The conversation under a change: comments in order, and a small form to add one.
+ *
+ * Anyone who may read the change may comment, because a proposal is decided together.
+ * A comment is deleted by its author or by a reviewer. A thread longer than a few
+ * comments folds into a details element, so a busy change does not push the next one
+ * far down the page.
+ */
+function ChangeThread({
+  changeId,
+  enabled,
+  canReview,
+}: {
+  changeId: string;
+  enabled: boolean;
+  canReview: boolean;
+}) {
+  const { project } = useProject();
+  const { org, session } = useWorkspace();
+  const members = useMembers(org.id).data?.members ?? [];
+  const comments = useChangeComments(project.id, changeId, enabled);
+  const [body, setBody] = useState('');
+  const thread = [...keys.project(project.id), 'changes', changeId, 'comments'];
+  const url = `/projects/${project.id}/changes/${changeId}/comments`;
+  const add = useAction(() => api.post(url, { body }), {
+    refresh: [thread],
+    done: 'Comment added',
+    inline: true,
+    onDone: () => setBody(''),
+  });
+  const remove = useAction((commentId: string) => api.delete(`${url}/${commentId}`), {
+    refresh: [thread],
+    done: 'Comment deleted',
+  });
+
+  const list = (comments.data ?? []).map((comment) => (
+    <li className="st-comment" key={comment.id}>
+      <span className="st-comment-head">
+        <b>{memberName(comment.author, members, session.user.id)}</b>
+        <span className="ds-muted t-small">{timeAgo(comment.createdAt)}</span>
+        {(canReview || comment.author === session.user.id) && (
+          <Button
+            variant="ghost"
+            small
+            icon="trash"
+            aria-label="Delete comment"
+            busy={remove.busy}
+            onClick={() => remove.run(comment.id)}
+          />
+        )}
+      </span>
+      <span className="st-pre">{comment.body}</span>
+    </li>
+  ));
+
+  return (
+    <section className="st-thread" aria-label="Comments">
+      <h3 className="st-panel-title">{plural(comments.data?.length ?? 0, 'comment')}</h3>
+      {enabled && comments.isPending ? (
+        <p className="ds-muted">Loading comments…</p>
+      ) : list.length === 0 ? (
+        <p className="ds-muted">Nothing said yet.</p>
+      ) : list.length > 3 ? (
+        <details className="st-thread-more">
+          <summary>Show all {list.length} comments</summary>
+          <ul className="st-comments">{list}</ul>
+        </details>
+      ) : (
+        <ul className="st-comments">{list}</ul>
+      )}
+      <form
+        className="st-comment-form"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (body.trim()) add.run();
+        }}
+      >
+        <label className="ds-sr-only" htmlFor={`comment-${changeId}`}>
+          Add a comment
+        </label>
+        <textarea
+          id={`comment-${changeId}`}
+          className="ds-textarea"
+          rows={2}
+          value={body}
+          maxLength={2_000}
+          placeholder="Ask a question or say what you think…"
+          onChange={(event) => setBody(event.target.value)}
+        />
+        <div className="st-actions">
+          <Button type="submit" small icon="send" busy={add.busy} disabled={!body.trim()}>
+            Comment
+          </Button>
+        </div>
+        {add.problem && (
+          <p className="ds-error" role="alert">
+            {add.problem.detail}
+          </p>
+        )}
+      </form>
+    </section>
   );
 }
