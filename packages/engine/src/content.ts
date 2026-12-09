@@ -3,7 +3,7 @@
  * sidebar and the redirects. Pages are rewritten one at a time by `resolve`, so the
  * trees of a large site are never all in memory.
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { accessLabel, narrowAudience } from '@mdxnew/access-policy';
 import { parsePage } from '@mdxnew/compiler';
@@ -34,6 +34,21 @@ import { filterVersion, inRange, layerFor, SINGLE_VERSION, type Version } from '
 
 /** More restricted audiences on one page than this would multiply its copies too far. */
 const MAX_BLOCK_AUDIENCES = 4;
+
+/**
+ * A file's stamp: its size and its modification and change times.
+ *
+ * The change time is in it as well as the modification time: a tool that restores a
+ * file's date (cp -p, a build cache) still leaves a new change time behind on every
+ * write, so a replaced file is noticed. A file whose content changed while all three
+ * stayed the same would be missed; that needs a write that updates neither time, which
+ * no ordinary filesystem does.
+ */
+export const stampOf = (file: string): string => {
+  if (!existsSync(file)) return '';
+  const { size, mtimeMs, ctimeMs } = statSync(file);
+  return `${size}:${mtimeMs}:${ctimeMs}`;
+};
 
 /** What is remembered about a source file after reading it once. */
 export interface FileRecord {
@@ -122,12 +137,32 @@ export interface Content {
   resolve(page: PageEntry): ResolvedPage;
 }
 
+/**
+ * A source file's record kept from a previous build, so an unchanged file is neither
+ * read nor parsed again. Keyed by the file's path inside the project.
+ */
+export interface CachedRecord {
+  /** The file's stamp when it was read (see `stampOf`). */
+  stamp: string;
+  /** What the parse depends on besides the file: the tool and the project's components. */
+  parseKey: string;
+  /** Fingerprint of the file's text, which the page cache keys on even when unread. */
+  fingerprint: string;
+  record: FileRecord;
+}
+
+/** Where earlier records are kept. The build reads it at the start and saves it at the end. */
+export interface RecordCache {
+  get(file: string): CachedRecord | undefined;
+  set(file: string, value: CachedRecord): void;
+}
+
 export interface LoadOptions {
   generated?: GeneratedPage[];
   /** Folder titles for generated pages, per version. A _meta.json file wins over these. */
   generatedMetas?: Map<string, Map<string, Meta>>;
-  /** Records from a previous run, keyed by file fingerprint. Updated in place. */
-  cache?: Map<string, FileRecord>;
+  /** Records from a previous run, keyed by file path. Updated in place. */
+  cache?: RecordCache;
 }
 
 export function loadContent(project: Project, options: LoadOptions = {}): Content {
@@ -189,6 +224,17 @@ export function loadContent(project: Project, options: LoadOptions = {}): Conten
     return merged;
   };
 
+  // Most pages share the project's theme object, so its key is worked out once per object.
+  const themeKeys = new Map<Theme, string>();
+  const themeKeyOf = (theme: Theme): string => {
+    let key = themeKeys.get(theme);
+    if (key === undefined) {
+      key = sha256(JSON.stringify(theme));
+      themeKeys.set(theme, key);
+    }
+    return key;
+  };
+
   /** The look of one page, after its folders and its own front matter. */
   const themeOf = (file: SourceFile, front: FrontMatter): Theme => {
     let theme = project.theme;
@@ -211,22 +257,37 @@ export function loadContent(project: Project, options: LoadOptions = {}): Conten
     return theme;
   };
 
+  // Everything a cached record depends on besides the file itself. A different tool or a
+  // changed set of components must invalidate it, even when the file is untouched.
+  const parseKey = sha256([TOOL_FINGERPRINT, customComponents.join()].join('\0'));
+
+  /**
+   * Reads one source file, or reuses what an earlier build remembered about it.
+   *
+   * The cache is keyed by the file's path and accepted only when its stamp and parse key
+   * both match, so a changed file, a new tool or a changed component set is read again.
+   * Its failure mode is the one in `stampOf`'s comment: a content change that leaves
+   * size, modification time and change time all the same would go unnoticed. The
+   * fingerprint of the text is kept with the record because the page cache keys on it;
+   * an unchanged file therefore costs one stat, not a read and a hash.
+   */
   const readRecord = (file: SourceFile) => {
     const done = records.get(file.absolute);
     if (done) return done;
-    const source = readFileSync(file.absolute, 'utf8');
-    const fingerprint = sha256(
-      [TOOL_FINGERPRINT, show(file.absolute), customComponents.join(), source].join('\0'),
-    );
-    let record = options.cache?.get(fingerprint);
-    if (!record) {
-      record = recordOf(
-        parsePage(source, { file: show(file.absolute), format: file.format, customComponents }),
-      );
-      options.cache?.set(fingerprint, record);
+    const source = show(file.absolute);
+    const stamp = stampOf(file.absolute);
+    const kept = options.cache?.get(source);
+    let entry: { record: FileRecord; fingerprint: string };
+    if (kept && kept.stamp === stamp && kept.parseKey === parseKey) {
+      entry = { record: kept.record, fingerprint: kept.fingerprint };
+    } else {
+      const text = readFileSync(file.absolute, 'utf8');
+      const fingerprint = sha256([TOOL_FINGERPRINT, source, customComponents.join(), text].join('\0'));
+      const record = recordOf(parsePage(text, { file: source, format: file.format, customComponents }));
+      options.cache?.set(source, { stamp, parseKey, fingerprint, record });
+      entry = { record, fingerprint };
     }
-    diagnostics.push(...record.diagnostics);
-    const entry = { record, fingerprint };
+    diagnostics.push(...entry.record.diagnostics);
     records.set(file.absolute, entry);
     return entry;
   };
@@ -373,7 +434,7 @@ export function loadContent(project: Project, options: LoadOptions = {}): Conten
         history,
         record,
         theme,
-        themeKey: sha256(JSON.stringify(theme)),
+        themeKey: themeKeyOf(theme),
         folder: folder === '.' ? '' : folder,
         directory: path.dirname(file.absolute),
         load: () =>

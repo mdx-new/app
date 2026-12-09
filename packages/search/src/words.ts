@@ -68,6 +68,14 @@ const PARTS = /\p{Lu}+(?=\p{Lu}\p{Ll})|\p{Lu}?\p{Ll}+|\p{Lu}+|\p{N}+|[^\p{Lu}\p{
 const SIMPLE = /[A-Za-z0-9_]+(?:(?:['.]|(?<=[0-9]),(?=[0-9]))[A-Za-z0-9_]+)*/g;
 
 function* pieces(text: string, language: string): Generator<{ segment: string; index: number }> {
+  // Plain ASCII text is the common case: the fast rule can then run over the whole text
+  // in one pass, without splitting it into chunks first. It never matches whitespace, so
+  // the words and their places come out exactly as they would chunk by chunk.
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: "every character is ASCII"
+  if (/^[\x00-\x7f]*$/.test(text)) {
+    for (const word of text.matchAll(SIMPLE)) yield { segment: word[0], index: word.index };
+    return;
+  }
   for (const chunk of text.matchAll(/\S+/g)) {
     // biome-ignore lint/suspicious/noControlCharactersInRegex: "every character is ASCII"
     if (/^[\x00-\x7f]*$/.test(chunk[0])) {

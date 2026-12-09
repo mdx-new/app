@@ -33,14 +33,20 @@ import { buildIndex, type IndexedPage, type Partition } from '@mdxnew/search';
 import { accentProblems, type FontRole, type FontUrls, PRESETS, themeCss } from '@mdxnew/theme';
 import { type AssemblyEntry, readAssemblyCache } from './assembly.ts';
 import { sanitizeSvg } from './assets.ts';
-import { type Content, differsBetween, type FileRecord, type PageEntry } from './content.ts';
+import { type CachedRecord, type Content, differsBetween, type PageEntry } from './content.ts';
 import { runExamples } from './examples.ts';
 import { dayOf } from './git.ts';
 import { type OptimizedImage, optimizeImage } from './images.ts';
 import { withBase } from './links.ts';
 import { openContent } from './open.ts';
 import { diskOutput, type Output } from './output.ts';
-import { type PageRenderer, pageRenderer, type RenderedVariant, siteMapOf } from './pages.ts';
+import {
+  type PageRenderer,
+  pageRenderer,
+  type RenderedPage,
+  type RenderedVariant,
+  siteMapOf,
+} from './pages.ts';
 import { loadPlugins } from './plugins.ts';
 import { printDocument, printOrder } from './print.ts';
 import { isInside, loadProject, type Project, sha256 } from './project.ts';
@@ -153,7 +159,21 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
     },
   });
 
-  const summaries = await drawPages(content, render, diagnostics);
+  const manifestPages: ManifestPage[] = [];
+  const publicPages: { page: PageEntry; markdown: string }[] = [];
+  // The print copy: one section per public page, kept as each page is drawn so that
+  // nothing is drawn twice. It is joined once, after the loop.
+  const printSections = new Map<string, { title: string; body: string }>();
+  const indexed: IndexedPage[] = [];
+  const { summary: summaries, drawn } = await drawPages(
+    content,
+    render,
+    { development: options.development ?? false, print: config.print },
+    diagnostics,
+    indexed,
+    publicPages,
+    printSections,
+  );
 
   // ---- 2. files shared by every page -------------------------------------------------
 
@@ -222,12 +242,6 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
     ]),
   );
 
-  const manifestPages: ManifestPage[] = [];
-  const publicPages: { page: PageEntry; markdown: string }[] = [];
-  // The print copy: one section per public page, kept as the loop draws it so
-  // that nothing is drawn twice. It is joined once, after the loop.
-  const printSections = new Map<string, { title: string; body: string }>();
-  const indexed: IndexedPage[] = [];
   const siteMap = siteMapOf(content);
   // The same for every page, so it is serialised once rather than once per page.
   const siteJson = JSON.stringify(site);
@@ -266,23 +280,18 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
     return href;
   };
 
-  for (const page of content.pages) {
-    const { rendered } = await render(page);
-    // The print copy is a public document: only pages everyone may read, and only
-    // the copy of them that leaves out blocks for other audiences.
-    if (config.print && page.access.length === 0 && !page.hidden) {
-      const variant = rendered.variants.find((v) => v.label === 'public');
-      if (variant) printSections.set(page.route, { title: page.title, body: variant.body });
-    }
+  // A blob's address is its content, so once one is known to be on disk there is no need
+  // to ask again for every page that shares it.
+  const checkedBlobs = new Set<string>();
+
+  for (const item of drawn) {
+    const page = item.page;
     // Worked out even when the page is reused, so its stylesheet is still written.
     const themeLink = themeHref(page);
     const variants: ManifestPage['variants'] = {};
     const shownStatically = options.development || page.access.length === 0;
     // The static site shows what everyone may see; while writing, it shows everything.
-    const staticLabel = options.development ? rendered.variants.at(-1)!.label : 'public';
-    const staticVariant = shownStatically
-      ? rendered.variants.find((v) => v.label === staticLabel)
-      : undefined;
+    const staticLabel = options.development ? item.labels.at(-1)! : 'public';
 
     const key = assemblyKeyOf({
       renderFingerprint,
@@ -294,7 +303,7 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
       publicNavHash: publicNavHash[page.version]!,
       // The files the page uses: their stamps catch an image or include that changed
       // while the page's own source did not.
-      references: rendered.references.map((r) => [r.file, r.restriction, r.stamp]),
+      references: item.references.map((r) => [r.file, r.restriction, r.stamp]),
       restricted,
       development: options.development ?? false,
       shownStatically,
@@ -302,21 +311,23 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
     });
     const saved = reusableAssembly(
       assemblies?.get(page, key),
-      rendered.variants,
-      staticVariant,
+      item.labels,
+      shownStatically,
       output,
       page,
+      checkedBlobs,
     );
 
     if (saved) {
       assembled++;
-      for (const variant of rendered.variants) {
-        const file = saved.variants[variant.label]!;
-        variants[variant.label] = { html: file.html, md: file.md };
-        if (variant === staticVariant && page.access.length === 0 && !page.hidden)
-          publicPages.push({ page, markdown: variant.markdown });
-      }
+      Object.assign(variants, saved.variants);
     } else {
+      // Nothing could be reused, so this page is drawn again; its page cache answers
+      // unless it changed too, in which case only this page is drawn from source.
+      const { rendered } = await render(page);
+      const staticVariant = shownStatically
+        ? rendered.variants.find((v) => v.label === staticLabel)
+        : undefined;
       const entry: AssemblyEntry = { key, variants: {} };
       for (const variant of rendered.variants) {
         const model = pageModel(content, page, variant, themeLink);
@@ -338,15 +349,10 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
             html: output.site(htmlPath(page.route), publicHtml),
             md: output.site(markdownPath(page.route), variant.markdown),
           };
-          if (page.access.length === 0 && !page.hidden)
-            publicPages.push({ page, markdown: variant.markdown });
         }
       }
       assemblies?.set(page, entry);
     }
-
-    const { version, route, title, description, tags, access } = page;
-    indexed.push({ version, route, title, description, tags, access, sections: rendered.sections });
 
     manifestPages.push({
       route: page.route,
@@ -355,7 +361,7 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
       title: page.title,
       description: page.description,
       access: page.access,
-      blockAudiences: rendered.blockAudiences,
+      blockAudiences: item.blockAudiences,
       variants,
     });
   }
@@ -454,8 +460,35 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
   };
 }
 
-async function drawPages(content: Content, render: PageRenderer, diagnostics: Diagnostic[]) {
+/** What the assembly pass still needs from a drawn page, without its drawn text. */
+interface DrawnPage {
+  page: PageEntry;
+  /** Labels of the audience variants, in drawing order. */
+  labels: string[];
+  blockAudiences: string[];
+  /** The files the page used, with their stamps: part of the assembly key. */
+  references: RenderedPage['references'];
+}
+
+/**
+ * Draws every page once and keeps only what the later passes need from each: the labels
+ * of its variants, its references, its search sections and the two texts that go into the
+ * print copy and the agent files. The drawn HTML is not kept, so a large site never holds
+ * every rendered page in memory; when assembly cannot reuse a page it draws that one page
+ * again (which reads its page cache, not its source). It also fills the search list, the
+ * public page list and the print sections, so nothing is drawn twice for them.
+ */
+async function drawPages(
+  content: Content,
+  render: PageRenderer,
+  options: { development: boolean; print: boolean },
+  diagnostics: Diagnostic[],
+  indexed: IndexedPage[],
+  publicPages: { page: PageEntry; markdown: string }[],
+  printSections: Map<string, { title: string; body: string }>,
+) {
   const summary = { classes: new Set<string>(), mermaid: false, blockRestricted: false, rendered: 0 };
+  const drawn: DrawnPage[] = [];
   for (const page of content.pages) {
     const { rendered, reused } = await render(page);
     if (!reused) summary.rendered++;
@@ -465,8 +498,31 @@ async function drawPages(content: Content, render: PageRenderer, diagnostics: Di
       summary.mermaid ||= variant.mermaid;
       for (const name of variant.classes) summary.classes.add(name);
     }
+
+    // The static site shows what everyone may see; while writing, it shows everything.
+    const shownStatically = options.development || page.access.length === 0;
+    const staticLabel = options.development ? rendered.variants.at(-1)!.label : 'public';
+    const staticVariant = shownStatically
+      ? rendered.variants.find((v) => v.label === staticLabel)
+      : undefined;
+    if (staticVariant && page.access.length === 0 && !page.hidden)
+      publicPages.push({ page, markdown: staticVariant.markdown });
+    // The print copy is a public document: only pages everyone may read, and only the
+    // copy of them that leaves out blocks for other audiences.
+    const publicVariant = rendered.variants.find((v) => v.label === 'public');
+    if (options.print && publicVariant && page.access.length === 0 && !page.hidden)
+      printSections.set(page.route, { title: page.title, body: publicVariant.body });
+
+    const { version, route, title, description, tags, access } = page;
+    indexed.push({ version, route, title, description, tags, access, sections: rendered.sections });
+    drawn.push({
+      page,
+      labels: rendered.variants.map((v) => v.label),
+      blockAudiences: rendered.blockAudiences,
+      references: rendered.references,
+    });
   }
-  return summary;
+  return { summary, drawn };
 }
 
 const htmlPath = (route: string) => (route === '/' ? '/index.html' : `${route}/index.html`);
@@ -586,17 +642,23 @@ function pageModel(
  */
 function reusableAssembly(
   saved: AssemblyEntry | undefined,
-  variants: RenderedVariant[],
-  staticVariant: RenderedVariant | undefined,
+  labels: string[],
+  staticWanted: boolean,
   output: Output,
   page: PageEntry,
+  checkedBlobs: Set<string>,
 ): AssemblyEntry | undefined {
-  if (!saved || Object.keys(saved.variants).length !== variants.length) return undefined;
-  for (const variant of variants) {
-    const file = saved.variants[variant.label];
-    if (!file || !output.hasBlob(file.html) || !output.hasBlob(file.md)) return undefined;
+  if (!saved || Object.keys(saved.variants).length !== labels.length) return undefined;
+  for (const label of labels) {
+    const file = saved.variants[label];
+    if (!file) return undefined;
+    for (const hash of [file.html, file.md]) {
+      if (checkedBlobs.has(hash)) continue;
+      if (!output.hasBlob(hash)) return undefined;
+      checkedBlobs.add(hash);
+    }
   }
-  if (staticVariant) {
+  if (staticWanted) {
     if (!saved.static) return undefined;
     if (!output.hasSite(htmlPath(page.route), saved.static.html)) return undefined;
     if (!output.hasSite(markdownPath(page.route), saved.static.md)) return undefined;
@@ -1053,19 +1115,42 @@ function brandFiles(project: Project, content: Content, diagnostics: Diagnostic[
 
 // ---- the record cache ------------------------------------------------------------------
 
+/**
+ * Reads records.json: one record for each source file, keyed by its path. The key and the
+ * failure mode are described at `readRecord` in content.ts. Entries for files that no
+ * longer exist are dropped when it is saved, so it never grows without bound.
+ */
 function readRecordCache(cacheDir: string) {
   const location = path.join(cacheDir, 'records.json');
-  let cache = new Map<string, FileRecord>();
+  let entries: Record<string, CachedRecord> = {};
   try {
-    cache = new Map(Object.entries(JSON.parse(readFileSync(location, 'utf8')) as Record<string, FileRecord>));
+    entries = JSON.parse(readFileSync(location, 'utf8')) as Record<string, CachedRecord>;
   } catch {
     // No cache yet, or an unreadable one: everything is simply read again.
   }
-  const loaded = new Set(cache.keys());
+  const cache = new Map(Object.entries(entries));
+  // Files looked up or written this build: anything else is gone from the project.
+  const used = new Set<string>();
+  let changed = false;
   return {
-    cache,
+    cache: {
+      get: (file: string) => {
+        used.add(file);
+        return cache.get(file);
+      },
+      set: (file: string, value: CachedRecord) => {
+        used.add(file);
+        changed = true;
+        cache.set(file, value);
+      },
+    },
     save: () => {
-      if (cache.size !== loaded.size) writeFileSync(location, JSON.stringify(Object.fromEntries(cache)));
+      for (const file of [...cache.keys()])
+        if (!used.has(file)) {
+          cache.delete(file);
+          changed = true;
+        }
+      if (changed) writeFileSync(location, JSON.stringify(Object.fromEntries(cache)));
     },
   };
 }

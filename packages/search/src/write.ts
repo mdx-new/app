@@ -36,6 +36,9 @@ export function buildIndex(pages: IndexedPage[], language: string): Partition[] 
   const groups = new Map<string, { version: string; requires: Requirement; entries: Entry[] }>();
 
   for (const page of pages) {
+    // The page's own fields are counted for every section, so they are split into words
+    // once per page rather than once per section.
+    const shared = pageTerms(page, language);
     for (const section of page.sections) {
       const requires = [...(page.access.length ? [[...page.access].sort()] : []), ...section.requires];
       const key = JSON.stringify([page.version, requires]);
@@ -44,7 +47,7 @@ export function buildIndex(pages: IndexedPage[], language: string): Partition[] 
         group = { version: page.version, requires, entries: [] };
         groups.set(key, group);
       }
-      group.entries.push(entry(page, section, language));
+      group.entries.push(entry(shared, section, language));
     }
   }
 
@@ -55,27 +58,47 @@ export function buildIndex(pages: IndexedPage[], language: string): Partition[] 
   }));
 }
 
-function entry(page: IndexedPage, section: Section, language: string): Entry {
+/** The words of a page's own fields, which every section of it counts. */
+interface PageTerms {
+  page: IndexedPage;
+  title: string[];
+  route: string[];
+  description: string[];
+  tags: string[];
+}
+
+function pageTerms(page: IndexedPage, language: string): PageTerms {
+  return {
+    page,
+    title: terms(page.title, language),
+    route: terms(page.route, language),
+    description: terms(page.description, language),
+    tags: terms(page.tags.join(' '), language),
+  };
+}
+
+function entry(shared: PageTerms, section: Section, language: string): Entry {
   const weights = new Map<string, number>();
   let length = 0;
-  const count = (text: string, weight: number, lengthens: boolean) => {
-    for (const term of terms(text, language)) {
+  const count = (list: string[], weight: number, lengthens: boolean) => {
+    for (const term of list) {
       weights.set(term, (weights.get(term) ?? 0) + weight);
       if (lengthens) length++;
     }
   };
   const first = section.anchor === '' && section.requires.length === 0;
-  count(page.title, first ? WEIGHT.title : WEIGHT.otherTitle, false);
+  count(shared.title, first ? WEIGHT.title : WEIGHT.otherTitle, false);
   // The address is what a reader sees and remembers, even when the title says it differently.
-  count(page.route, WEIGHT.route, false);
+  count(shared.route, WEIGHT.route, false);
   if (first) {
-    count(page.description, WEIGHT.description, true);
-    count(page.tags.join(' '), WEIGHT.tag, false);
+    count(shared.description, WEIGHT.description, true);
+    count(shared.tags, WEIGHT.tag, false);
   }
-  count(section.heading, WEIGHT.heading, true);
-  count(section.text, WEIGHT.text, true);
-  count(section.code, WEIGHT.code, true);
+  count(terms(section.heading, language), WEIGHT.heading, true);
+  count(terms(section.text, language), WEIGHT.text, true);
+  count(terms(section.code, language), WEIGHT.code, true);
 
+  const { page } = shared;
   const text = [first ? page.description : '', section.text || section.code].filter(Boolean).join(' ');
   return {
     record: {

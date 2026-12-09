@@ -2,13 +2,13 @@
  * Draws the content of one page (every audience copy of it). This is the slow part of
  * a build, so the result is remembered and reused until something it depends on changes.
  */
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { type Diagnostic, type Json, type Root, walk } from '@mdxnew/content-model';
 import { type Heading, hasIcon, type RenderOptions, renderBody, toMarkdown } from '@mdxnew/renderer';
 import { type Section, sectionsOf } from '@mdxnew/search';
 import type { Reference } from './assets.ts';
-import type { Content, PageEntry } from './content.ts';
+import { type Content, type PageEntry, stampOf } from './content.ts';
 import type { LoadedPlugins } from './plugins.ts';
 import { sha256 } from './project.ts';
 
@@ -31,14 +31,6 @@ export interface RenderedPage {
 }
 
 export type PageRenderer = (page: PageEntry) => Promise<{ rendered: RenderedPage; reused: boolean }>;
-
-const stampOf = (file: string) => {
-  if (!existsSync(file)) return '';
-  // The change time is in it as well: a tool that restores a file's date (cp -p, a build
-  // cache) still leaves a new one behind on every write, so a replaced file is noticed.
-  const { size, mtimeMs, ctimeMs } = statSync(file);
-  return `${size}:${mtimeMs}:${ctimeMs}`;
-};
 
 export interface PageRendererOptions {
   content: Content;

@@ -3,13 +3,16 @@
  * the same parser, the same renderer and the project's own theme. The dashboard editor
  * shows the result beside the text being written, with the problems a build would report.
  */
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { parsePage } from '@mdxnew/compiler';
 import type { Diagnostic, Theme } from '@mdxnew/content-model';
 import { escapeHtml, renderBody } from '@mdxnew/renderer';
 import { siteCss } from '@mdxnew/theme';
-import { type FileRecord, recordOf } from './content.ts';
+import { type FileRecord, type RecordCache, recordOf, stampOf } from './content.ts';
 import { openContent } from './open.ts';
-import type { Project } from './project.ts';
+import { type Project, sha256 } from './project.ts';
+import { TOOL_FINGERPRINT } from './tool.ts';
 
 export interface Preview {
   /** A whole HTML page, to be shown in a frame that runs no scripts. */
@@ -31,7 +34,12 @@ export async function previewPage(
     format: page.path.endsWith('.md') ? 'md' : 'mdx',
     customComponents: [...project.components.keys()],
   });
-  const { tree, linkProblems } = await resolveAmongOtherPages(project, page.path, parsed, cache);
+  const { tree, linkProblems } = await resolveAmongOtherPages(
+    project,
+    page.path,
+    parsed,
+    parsedRecords(project, cache),
+  );
   const { html } = await renderBody(tree);
   const description = parsed.frontMatter.description;
   const document =
@@ -46,6 +54,35 @@ export async function previewPage(
 }
 
 /**
+ * The editor keeps a plain map of parsed records between previews, keyed by the
+ * fingerprint of a file's text (what earlier builds used). It is adapted here to the
+ * file-keyed cache the content loader now asks for: an entry is found by reading the
+ * file, and is only offered while its stamp is current, so a changed file is read again.
+ */
+function parsedRecords(project: Project, cache?: Map<string, FileRecord>): RecordCache | undefined {
+  if (!cache) return undefined;
+  const components = [...project.components.keys()];
+  const parseKey = sha256([TOOL_FINGERPRINT, components.join()].join('\0'));
+  return {
+    get(file) {
+      const absolute = path.join(project.root, file);
+      let text: string;
+      try {
+        text = readFileSync(absolute, 'utf8');
+      } catch {
+        return undefined;
+      }
+      const fingerprint = sha256([TOOL_FINGERPRINT, file, components.join(), text].join('\0'));
+      const record = cache.get(fingerprint);
+      return record ? { stamp: stampOf(absolute), parseKey, fingerprint, record } : undefined;
+    },
+    set(_file, value) {
+      cache.set(value.fingerprint, value.record);
+    },
+  };
+}
+
+/**
  * Checks the unsaved page's links against the rest of the site, and leaves only the parts
  * that belong to its version.
  */
@@ -53,7 +90,7 @@ async function resolveAmongOtherPages(
   project: Project,
   path: string,
   parsed: ReturnType<typeof parsePage>,
-  cache?: Map<string, FileRecord>,
+  cache?: RecordCache,
 ) {
   // Drawing a preview must not make the server download anything.
   const noDownloads = () => Promise.reject(new Error('Not downloaded for previews.'));
