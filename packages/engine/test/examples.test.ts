@@ -53,6 +53,24 @@ describe('running examples', () => {
     }
   });
 
+  it('runs a node example, and reports one that fails', async () => {
+    const { content, dispose } = projectOf(
+      { code: { run: true } },
+      {
+        'docs/index.md':
+          '# Home\n\n```js run\nconsole.log("ok")\n```\n\n```javascript run\nprocess.exit(2)\n```\n',
+      },
+    );
+    try {
+      const diagnostics = await runExamples(content);
+      expect(diagnostics).toHaveLength(1);
+      expect(diagnostics[0]).toMatchObject({ code: 'example-fails', file: 'docs/index.md' });
+      expect(diagnostics[0]!.message).toContain('exit code 2');
+    } finally {
+      dispose();
+    }
+  });
+
   it('cuts off an example that takes too long', async () => {
     const { content, dispose } = projectOf(
       { code: { run: true } },
@@ -116,14 +134,14 @@ describe('running examples', () => {
     const { content, dispose } = projectOf(
       { code: { run: true } },
       {
-        'docs/index.md': '# Home\n\n```python run\nprint("hi")\n```\n',
+        'docs/index.md': '# Home\n\n```ruby run\nputs "hi"\n```\n',
       },
     );
     try {
       const diagnostics = await runExamples(content);
       expect(diagnostics).toHaveLength(1);
       expect(diagnostics[0]).toMatchObject({ code: 'example-language', file: 'docs/index.md', line: 3 });
-      expect(diagnostics[0]!.message).toContain('python');
+      expect(diagnostics[0]!.message).toContain('ruby');
     } finally {
       dispose();
     }

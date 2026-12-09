@@ -17,8 +17,20 @@ import path from 'node:path';
 import { type Diagnostic, type Node, walk } from '@mdxnew/content-model';
 import type { Content } from './content.ts';
 
-/** Languages whose lines are shell commands, which is all `sh -c` can run. */
-const RUNNABLE = new Set(['bash', 'sh', 'shell']);
+/**
+ * The languages an example may be written in, and how each is run: a program and the
+ * argument that tells it to run the text (`sh -c`, `python3 -c`, `node -e`).
+ */
+const RUNNERS: Record<string, { command: string; args: string[] }> = {
+  bash: { command: 'sh', args: ['-c'] },
+  sh: { command: 'sh', args: ['-c'] },
+  shell: { command: 'sh', args: ['-c'] },
+  python: { command: 'python3', args: ['-c'] },
+  python3: { command: 'python3', args: ['-c'] },
+  node: { command: 'node', args: ['-e'] },
+  javascript: { command: 'node', args: ['-e'] },
+  js: { command: 'node', args: ['-e'] },
+};
 
 /** How much of each stream is kept. Output past this is dropped, not buffered. */
 const OUTPUT_LIMIT = 4_000;
@@ -75,7 +87,7 @@ export async function runExamples(content: Content, options: RunExamplesOptions 
       const fence = fenceOptions(node.meta);
       if (!fence.run) continue;
       const lang = node.lang?.toLowerCase() ?? '';
-      if (!RUNNABLE.has(lang)) {
+      if (!RUNNERS[lang]) {
         diagnostics.push({
           severity: 'error',
           code: 'example-language',
@@ -84,11 +96,11 @@ export async function runExamples(content: Content, options: RunExamplesOptions 
           message: node.lang
             ? `An example in "${node.lang}" cannot be run.`
             : 'An example with no language cannot be run.',
-          hint: 'Only bash, sh and shell examples are run. Remove "run" from the fence, or use one of those.',
+          hint: 'Only bash, sh, shell, python and node examples are run. Remove "run" from the fence, or use one of those.',
         });
         continue;
       }
-      const result = await runExample(node.value, timeoutMs);
+      const result = await runExample(node.value, timeoutMs, lang);
       if (!result.ok) diagnostics.push(failure(page.source, node.line, result, timeoutMs));
     }
   }
@@ -108,10 +120,12 @@ export function fenceOptions(meta: string | null): { run: boolean } {
 }
 
 /**
- * Runs one example with `sh -c` in a new temporary folder, which is removed after.
- * The example may create files there; nothing from the project is copied in.
+ * Runs one example with the program for its language (`sh -c` by default) in a new
+ * temporary folder, which is removed after. The example may create files there; nothing
+ * from the project is copied in.
  */
-export function runExample(code: string, timeoutMs = DEFAULT_TIMEOUT): Promise<ExampleResult> {
+export function runExample(code: string, timeoutMs = DEFAULT_TIMEOUT, lang = 'sh'): Promise<ExampleResult> {
+  const runner = RUNNERS[lang] ?? RUNNERS.sh!;
   const folder = mkdtempSync(path.join(tmpdir(), 'docs-example-'));
   return new Promise((resolve) => {
     let stdout = '';
@@ -133,7 +147,7 @@ export function runExample(code: string, timeoutMs = DEFAULT_TIMEOUT): Promise<E
       });
     };
 
-    const child = spawn('sh', ['-c', code], {
+    const child = spawn(runner.command, [...runner.args, code], {
       cwd: folder,
       // No secrets from the build's environment: a shell needs little more than these.
       env: { PATH: process.env.PATH ?? '/usr/local/bin:/usr/bin:/bin', HOME: folder },

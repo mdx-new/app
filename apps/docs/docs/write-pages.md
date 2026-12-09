@@ -63,8 +63,9 @@ Running is off unless your project turns it on in `docs.config.json`:
 { "code": { "run": true } }
 ```
 
-Only `bash`, `sh` and `shell` examples are run. Another language marked `run` is reported
-as a mistake and is not run. Each example gets a new, empty temporary folder (it may create
+Shell examples (`bash`, `sh`, `shell`), Python (`python`, `python3`) and JavaScript
+(`js`, `javascript`, `node`) are run, each with its own program. Another language marked
+`run` is reported as a mistake and is not run. Each example gets a new, empty temporary folder (it may create
 files there), a small environment (`PATH` and `HOME`, nothing else from the build), 10
 seconds and a limited amount of output. An example that exits with an error, takes too long
 or cannot start is reported at its file and line, with the first lines of its error.
