@@ -131,6 +131,7 @@ code, pre, kbd { font-family: var(--font-mono); }
 .st-visual-top { display: flex; align-items: center; gap: var(--sp-2); min-height: 24px; }
 .st-visual-label { font-size: var(--fs-xs); font-weight: var(--fw-medium); color: var(--text-3); }
 .st-visual-actions { display: flex; gap: 2px; margin-left: auto; }
+.st-visual-format { display: flex; gap: 2px; align-items: center; }
 .st-visual-area { width: 100%; min-height: 2.25rem; resize: none; overflow: hidden; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); color: var(--text); font-family: var(--font-mono); font-size: var(--fs-sm); line-height: 1.6; tab-size: 2; caret-color: var(--highlight); }
 .st-visual-area:focus-visible { outline: 2px solid var(--highlight); outline-offset: -2px; border-radius: var(--r-md); }
 .st-visual-locked { display: grid; gap: var(--sp-1); }

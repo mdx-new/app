@@ -31,7 +31,9 @@ import {
 } from './block-edits.ts';
 import { Button } from './button.tsx';
 import { TextField } from './field.tsx';
+import { applyMark, detectMarks, type MarkKind, type MarkMarks, NO_MARKS } from './inline-marks.ts';
 import { filterInsertItems, findInsertItem, type InsertItem } from './insert-blocks.ts';
+import { MOD } from './markdown.tsx';
 import { type Block, type BlockKind, replaceBlock, setFrontMatter, splitBlocks } from './markdown-blocks.ts';
 
 /** The kinds a writer edits as text in place. */
@@ -420,7 +422,31 @@ function InsertMenu({ onInsert, onClose }: { onInsert(id: string): void; onClose
   );
 }
 
-/** A textarea that grows with its text, so a block is never cramped or cut off. */
+/** The inline formats, in the order the toolbar shows them. */
+const FORMATS: { kind: MarkKind; label: string; icon: string; key?: string }[] = [
+  { kind: 'bold', label: 'Bold', icon: 'bold', key: 'b' },
+  { kind: 'italic', label: 'Italic', icon: 'italic', key: 'i' },
+  { kind: 'code', label: 'Inline code', icon: 'code', key: '`' },
+  { kind: 'link', label: 'Link', icon: 'link', key: 'k' },
+];
+
+/** The format a keyboard shortcut asks for, if any. */
+function shortcutFor(event: ReactKeyboardEvent<HTMLTextAreaElement>): MarkKind | null {
+  if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return null;
+  const key = event.key.toLowerCase();
+  if (key === 'b') return 'bold';
+  if (key === 'i') return 'italic';
+  if (key === 'k') return 'link';
+  if (key === '`') return 'code';
+  return null;
+}
+
+/**
+ * A textarea that grows with its text, so a block is never cramped or cut off.
+ * While it has the focus, a small toolbar above it formats the selection with
+ * the same Markdown markers the Write pane's shortcuts use. Every change goes
+ * back through the block's own replacement, so the rest of the page is untouched.
+ */
 function BlockArea({
   value,
   start,
@@ -435,6 +461,9 @@ function BlockArea({
   onChange(value: string, start: number, end: number): void;
 }) {
   const area = useRef<HTMLTextAreaElement | null>(null);
+  const tools = useRef<HTMLDivElement | null>(null);
+  const [focused, setFocused] = useState(false);
+  const [marks, setMarks] = useState<MarkMarks>(NO_MARKS);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: the height follows the text, which is read through the DOM
   useLayoutEffect(() => {
@@ -444,20 +473,80 @@ function BlockArea({
     node.style.height = `${node.scrollHeight}px`;
   }, [value]);
 
+  /** Reads the selection again, for the pressed state of the buttons. */
+  const refresh = () => {
+    const node = area.current;
+    if (node) setMarks(detectMarks(node.value, node.selectionStart, node.selectionEnd));
+  };
+
+  /** Formats the selection in this block, through the block's replacement path. */
+  const run = (kind: MarkKind) => {
+    const node = area.current;
+    if (!node) return;
+    const edit = applyMark(node.value, node.selectionStart, node.selectionEnd, kind);
+    setMarks(detectMarks(edit.text, edit.start, edit.end));
+    if (edit.text !== node.value) {
+      onChange(edit.text, edit.start, edit.end);
+      return;
+    }
+    // Nothing changed (the address of a link was chosen): move the selection here.
+    node.focus();
+    node.setSelectionRange(edit.start, edit.end);
+  };
+
   return (
-    <textarea
-      ref={(node) => {
-        area.current = node;
-        register(start, node);
-      }}
-      className="st-visual-area"
-      aria-label={label}
-      spellCheck
-      rows={1}
-      value={value}
-      onChange={(event) =>
-        onChange(event.target.value, event.target.selectionStart, event.target.selectionEnd)
-      }
-    />
+    <>
+      {focused && (
+        <div
+          ref={tools}
+          className="st-visual-format"
+          role="toolbar"
+          aria-label={`Format ${label.toLowerCase()}`}
+        >
+          {FORMATS.map((item) => (
+            <Button
+              key={item.kind}
+              variant="ghost"
+              small
+              icon={item.icon}
+              className="ds-btn--icon"
+              aria-label={item.label}
+              title={item.key ? `${item.label} (${MOD}${item.key.toUpperCase()})` : item.label}
+              aria-pressed={marks[item.kind]}
+              onClick={() => run(item.kind)}
+            />
+          ))}
+        </div>
+      )}
+      <textarea
+        ref={(node) => {
+          area.current = node;
+          register(start, node);
+        }}
+        className="st-visual-area"
+        aria-label={label}
+        spellCheck
+        rows={1}
+        value={value}
+        onFocus={() => {
+          setFocused(true);
+          refresh();
+        }}
+        onBlur={(event) => {
+          // A toolbar button keeps the toolbar up, so its click still lands.
+          if (!tools.current?.contains(event.relatedTarget as Node | null)) setFocused(false);
+        }}
+        onSelect={refresh}
+        onKeyDown={(event) => {
+          const kind = shortcutFor(event);
+          if (!kind) return;
+          event.preventDefault();
+          run(kind);
+        }}
+        onChange={(event) =>
+          onChange(event.target.value, event.target.selectionStart, event.target.selectionEnd)
+        }
+      />
+    </>
   );
 }

@@ -231,7 +231,8 @@ interface Action {
 }
 
 /** On a Mac the shortcut reads ⌘, elsewhere Ctrl. */
-const MOD = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘' : 'Ctrl+';
+export const MOD =
+  typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘' : 'Ctrl+';
 
 const GROUPS: { label: string; actions: Action[] }[] = [
   {
