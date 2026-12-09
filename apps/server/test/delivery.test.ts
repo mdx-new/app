@@ -3,8 +3,10 @@
  * contain made-up words; if one of those words reaches someone who should not see it,
  * through any address at all, the test fails (architecture/08 §5).
  */
+import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import type { AgentChange } from '@mdxnew/api-contract';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { type Fixture, fixture } from '../../../packages/engine/test/fixture.ts';
 import { deploy } from '../../cli/src/commands/deploy.ts';
@@ -40,7 +42,7 @@ const publish = (environment = 'production') =>
 
 beforeAll(async () => {
   vi.spyOn(console, 'log').mockImplementation(() => {});
-  server = await testServer();
+  server = await testServer({ ALLOW_LOCAL_REPOS: 'true' });
   owner = await setUpOwner(server);
   project = (
     await owner.client.json<Project>(`${ADMIN}/api/v1/organizations/${owner.orgId}/projects`, {
@@ -64,6 +66,32 @@ beforeAll(async () => {
     'docs/team/runbook.md': `---\ntitle: ${TITLE_SECRET} runbook\ndescription: How ${PAGE_SECRET} works\ntags: [${PAGE_SECRET}]\n---\n\nRestart ${PAGE_SECRET} first.\n\n![diagram](./plan.svg)\n`,
     'docs/team/plan.svg': `<svg xmlns="http://www.w3.org/2000/svg"><text>${FILE_SECRET}</text></svg>`,
   });
+  // The suggestion form turns a reader's edit into a proposed change, and a change is
+  // checked against a checkout. So the same folder is also a repository, connected below.
+  const git = (...args: string[]) =>
+    execFileSync(
+      'git',
+      ['-C', site.root, '-c', 'user.name=Kestrel', '-c', 'user.email=docs@kestrel.example', ...args],
+      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] },
+    );
+  git('init', '--quiet', '--initial-branch=main');
+  git('add', '-A');
+  git('commit', '--quiet', '-m', 'docs: first');
+  // Written straight into the database, as the feedback test does: connecting through the
+  // API would also queue a build, and this test is about the suggestion, not the build.
+  await server.platform.database.db
+    .insertInto('repository')
+    .values({
+      project_id: project.id,
+      provider: 'generic',
+      remote: site.root,
+      branch: 'main',
+      docs_root: '',
+      installation_id: null,
+      secret_id: null,
+      created_at: Date.now(),
+    })
+    .execute();
   expect(await publish()).toBe(0);
 });
 
@@ -291,6 +319,94 @@ describe('request body limits', () => {
 
     const normal = await form({ email: 'sam@example.com', next: '/' });
     expect(normal.status).toBe(200);
+  });
+});
+
+describe('suggesting a change from a page', () => {
+  /** Posts the suggestion form as a reader would, from this site unless told otherwise. */
+  const suggest = (
+    client: ReturnType<typeof createClient>,
+    fields: Record<string, string>,
+    headers: Record<string, string> = {},
+  ) =>
+    client.request(`${DOCS}/_suggest`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded', ...headers },
+      body: new URLSearchParams(fields).toString(),
+    });
+
+  const proposed = async () =>
+    (await owner.client.json<{ changes: AgentChange[] }>(api('/changes'))).body.changes;
+
+  it('opens from the page, prefilled with its Markdown, and becomes a proposal', async () => {
+    const client = createClient(server.app);
+    const page = await client.request(`${DOCS}/guide`);
+    expect(await page.text()).toContain('/_suggest?path=%2Fguide');
+
+    const form = await client.request(`${DOCS}/_suggest?path=%2Fguide`);
+    expect(form.status).toBe(200);
+    expect(await form.text()).toContain('Public text.');
+
+    const sent = await suggest(client, {
+      path: '/guide',
+      page: '# Guide\n\nPublic text, with the typo fixed.\n',
+      note: 'A typo in the first paragraph.',
+    });
+    expect(sent.status).toBe(303);
+
+    const change = (await proposed()).find((c) => c.title === 'Suggested edit on /guide');
+    expect(change).toMatchObject({
+      summary: 'A typo in the first paragraph.',
+      status: 'proposed',
+    });
+    // A short random name, never the reader's address.
+    expect(change!.actor).toMatch(/^reader:[0-9a-f]{12}$/);
+    expect(change!.files[0]!.path).toBe('docs/guide.mdx');
+  });
+
+  it('scans the suggested text for secrets like any proposal', async () => {
+    const sent = await suggest(createClient(server.app), {
+      path: '/guide',
+      page: '# Guide\n\naws_access_key_id = AKIAIOSFODNN7EXAMPLE\n',
+      note: 'Add an example key.',
+    });
+    expect(sent.status).toBe(303);
+    const change = (await proposed()).find((c) => c.summary === 'Add an example key.');
+    expect(change!.notes.join('\n')).toContain('Possible secret (aws access key)');
+  });
+
+  it('answers a private page as it answers a missing one', async () => {
+    const client = createClient(server.app);
+    const hidden = await suggest(client, { path: '/team/runbook', page: 'x', note: '' });
+    const missing = await suggest(client, { path: '/team/nothing', page: 'x', note: '' });
+    expect([hidden.status, missing.status]).toEqual([401, 401]);
+    const strip = (body: string) => body.replace(/name="next" value="[^"]*"|next=[^"&]*/g, '');
+    expect(strip(await hidden.text())).toBe(strip(await missing.text()));
+  });
+
+  it('a member may suggest on a private page', async () => {
+    const member = await server.signIn('maya@kestrel.example', DOCS);
+    const sent = await suggest(member, {
+      path: '/team/runbook',
+      page: 'Restart the service first, then the cache.\n',
+      note: 'The order was wrong.',
+    });
+    expect(sent.status).toBe(303);
+    const change = (await proposed()).find((c) => c.summary === 'The order was wrong.');
+    expect(change).toMatchObject({ actor: expect.stringMatching(/^reader:/), status: 'proposed' });
+    expect(change!.files[0]!.path).toBe('docs/team/runbook.md');
+  });
+
+  it('refuses another origin, and an oversized body', async () => {
+    const client = createClient(server.app);
+    const offSite = await suggest(
+      client,
+      { path: '/guide', page: '# Other\n', note: '' },
+      { origin: 'http://evil.example' },
+    );
+    expect(offSite.status).toBe(403);
+    const huge = await suggest(client, { path: '/guide', page: 'x'.repeat(300 * 1024), note: '' });
+    expect(huge.status).toBe(413);
   });
 });
 

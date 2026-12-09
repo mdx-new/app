@@ -14,6 +14,7 @@ import { createBaseApp } from './http/base.ts';
 import { API_PREFIX, createApi } from './http/route.ts';
 import { ASK_PATH } from './modules/delivery/ask.ts';
 import { FEEDBACK_PATH } from './modules/delivery/feedback.ts';
+import { SUGGEST_PATH, suggestRoute } from './modules/delivery/suggest.ts';
 import { AUTH_PATH } from './modules/identity/auth.ts';
 import { withClientIp } from './platform/http/client-ip.ts';
 import { forbidden, Problem, problemResponse } from './platform/http/errors.ts';
@@ -35,6 +36,7 @@ export async function createApp(platform: Platform) {
   const publicLimits: [string, number, string][] = [
     [ASK_PATH, 64 * 1024, 'That question is too long.'],
     [`${FEEDBACK_PATH}/*`, 256 * 1024, 'That form is too large.'],
+    [SUGGEST_PATH, 256 * 1024, 'That suggestion is too large.'],
     ['/_docs/auth/*', 256 * 1024, 'That form is too large.'],
     [`${AUTH_PATH}/*`, 256 * 1024, 'That sign-in request is too large.'],
   ];
@@ -47,6 +49,17 @@ export async function createApp(platform: Platform) {
       }),
     );
   }
+
+  // A reader's suggestion is only a proposed change, and the change pipeline belongs to
+  // the agents module, so the form is wired here where delivery and agents are both known.
+  // It is registered before the middleware below, which hands every other path to delivery.
+  suggestRoute(app, {
+    platform,
+    view: services.view,
+    visit: services.delivery.visit,
+    ...services.delivery.shared,
+    changes: services.agents.changes,
+  });
 
   // Every address except the admin one serves documentation. When both share one address,
   // the management paths (which all start with names no page can have) come first.

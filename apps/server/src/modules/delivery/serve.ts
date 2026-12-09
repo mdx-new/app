@@ -408,7 +408,17 @@ export function createDelivery(deps: DeliveryDependencies) {
 
   app.all('*', (c) => c.text('Method not allowed', 405));
 
-  return { app, visit };
+  return {
+    app,
+    visit,
+    /**
+     * The checks a public form shares with a page: who may enter, the site's look, the rate
+     * limit, and the answer a missing page gets. The suggestion form is registered by the
+     * composition root, because turning it into a proposal needs the change pipeline, which
+     * delivery does not own.
+     */
+    shared: { mayEnter, lookFor, limited, nothingHere },
+  };
 }
 
 /** Keeps "return here afterwards" addresses on this site. */

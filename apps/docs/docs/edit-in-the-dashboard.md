@@ -49,6 +49,23 @@ and a solid one has been accepted. Open a change to read it line by line.
 - **Copy diff** copies the change, so you can apply it yourself with `git apply`. Use this with
   other Git hosts.
 
+## Suggestions from readers
+
+When the docs are served by the server (not exported as static files), every page has a
+**Suggest a change to this page** link at its foot, next to the page's authors. A reader who
+can already read the page may open it, edit the page's Markdown and say what is wrong, with
+no account and no Git host.
+
+A suggestion arrives on **Changes** like any other proposal. It is titled
+`Suggested edit on <page>`, its summary is the reader's note, and its author reads
+**A reader**. It is scanned for secrets like every proposal, and nothing is published until a
+person accepts it and its pull request is merged.
+
+The rules are the page's own rules: a private page can only be suggested on by someone who
+may read it, and the answer for one they may not read is the same as for a page that does not
+exist. Suggestions are rate limited per address, the form is refused when posted from another
+site, and the request body is capped like the other public forms.
+
 ## What the preview leaves out
 
 The preview runs no scripts and downloads nothing from elsewhere. Pictures stored in your

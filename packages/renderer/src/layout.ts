@@ -158,7 +158,7 @@ export function renderDocument(site: SiteModel, page: PageModel, slots: Slots = 
     '</header>' +
     `<div class="ds-prose dx-body">${page.body}</div>` +
     '</article>' +
-    updated(page) +
+    updated(site, page) +
     (page.layout === 'plain' ? '' : CHROME_MARKERS.pager) +
     '</main>' +
     (layout === 'docs'
@@ -400,10 +400,18 @@ function tocFoot(page: PageModel): string {
 }
 
 /** At the foot: who wrote the page and where to change it. */
-function updated(page: PageModel): string {
-  if (page.actions === false || (!page.authors.length && !page.editUrl)) return '';
-  const edit = page.editUrl
-    ? `<a href="${escapeHtml(safeUrl(page.editUrl))}">Suggest a change to this page</a>`
+function updated(site: SiteModel, page: PageModel): string {
+  // A build served by the server can take a suggestion itself, at /_suggest; the one sign
+  // of such a build in the page model is that search runs on the server. A static site has
+  // nowhere to send it, so it links to the repository when one is configured.
+  const suggest = site.assets.searchOnServer
+    ? `/_suggest?path=${encodeURIComponent(page.route)}`
+    : page.editUrl
+      ? safeUrl(page.editUrl)
+      : undefined;
+  if (page.actions === false || (!page.authors.length && !suggest)) return '';
+  const edit = suggest
+    ? `<a href="${escapeHtml(suggest)}">Suggest a change to this page</a>`
     : '<span></span>';
   const people = page.authors
     .map((a) =>

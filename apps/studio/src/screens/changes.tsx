@@ -253,6 +253,8 @@ function AgentPanel() {
 function useAuthor(actor: string): { name: string; agent: boolean } {
   const { org, session } = useWorkspace();
   const members = useMembers(org.id).data?.members ?? [];
+  // A suggestion sent from a published page: an anonymous reader, not an agent.
+  if (actor.startsWith('reader:')) return { name: 'A reader', agent: false };
   if (!actor.startsWith('user:')) return { name: 'An agent', agent: true };
   const id = actor.slice('user:'.length);
   if (id === session.user.id) return { name: 'You', agent: false };
