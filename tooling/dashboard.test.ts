@@ -1,0 +1,341 @@
+/**
+ * Drives the built dashboard in headless Chromium, at a desktop and a phone width.
+ *
+ * A real server runs in this process on a free port, with a temporary data folder and a
+ * small git repository connected to a project. The browser signs in, opens the page
+ * editor, and the test checks what a writer would: the Visual pane shows the blocks,
+ * editing a paragraph changes only that line, moving a block loses nothing, the toolbar
+ * formats the selection, and Propose change asks before it saves. Then it opens Changes
+ * and expects the empty state.
+ *
+ * The browser is not part of the repository. Install it once with:
+ *   pnpm exec playwright install chromium
+ * The dashboard must be built first (`pnpm build`). Without either, the tests are
+ * reported as skipped with the reason, never silently passed.
+ */
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { type Browser, chromium, type Page } from 'playwright';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { type App, createApp } from '../apps/server/src/app.ts';
+import { createClient } from '../apps/server/test/helpers/client.ts';
+import { type TestPlatform, testPlatform } from '../apps/server/test/helpers/platform.ts';
+
+const root = path.resolve(import.meta.dirname, '..');
+const studio = path.join(root, 'apps/studio/dist/index.html');
+
+/** Generous, because this runs beside other work on a busy laptop. */
+const TIME = 20_000;
+
+const OWNER = { email: 'maya@kestrel.example', name: 'Maya Reyes' };
+
+const PARAGRAPH = 'A short paragraph about the product.';
+const NEW_PARAGRAPH = 'A paragraph rewritten by the test.';
+
+/** The sample page: a heading, a paragraph, a list and a code block. */
+const markdown = [
+  '# Kestrel',
+  '',
+  PARAGRAPH,
+  '',
+  '- First item',
+  '- Second item',
+  '',
+  '```ts',
+  'const answer = 42;',
+  '```',
+  '',
+].join('\n');
+
+let skip = '';
+let origin = '';
+let closeHttp = async () => {};
+let browser: Browser | null = null;
+let platform: TestPlatform | null = null;
+let services: App['services'] | null = null;
+let projectId = '';
+let work = '';
+
+/** A port nobody is using yet, so the address is known before the server starts. */
+async function freePort(): Promise<number> {
+  const probe = createServer();
+  await new Promise<void>((resolve) => probe.listen(0, '127.0.0.1', resolve));
+  const { port } = probe.address() as AddressInfo;
+  await new Promise<void>((resolve) => probe.close(() => resolve()));
+  return port;
+}
+
+/**
+ * Serves a Hono app over real HTTP, so a browser can reach it. Headers are copied one by
+ * one, and each cookie separately, because Set-Cookie cannot be joined into one line.
+ */
+function listen(app: App['app'], port: number): Promise<{ close: () => Promise<void> }> {
+  const server = createServer(async (incoming, outgoing) => {
+    try {
+      const chunks: Buffer[] = [];
+      for await (const chunk of incoming) chunks.push(chunk as Buffer);
+      const headers = new Headers();
+      for (const [name, value] of Object.entries(incoming.headers)) {
+        if (value === undefined) continue;
+        if (Array.isArray(value)) for (const item of value) headers.append(name, item);
+        else headers.set(name, value);
+      }
+      // Hop-by-hop headers belong to this connection, not to the request inside it.
+      headers.delete('connection');
+      headers.delete('transfer-encoding');
+      const method = incoming.method ?? 'GET';
+      const answer = await app.fetch(
+        new Request(`http://${incoming.headers.host}${incoming.url}`, {
+          method,
+          headers,
+          body: method === 'GET' || method === 'HEAD' ? undefined : Buffer.concat(chunks),
+        }),
+      );
+      outgoing.statusCode = answer.status;
+      answer.headers.forEach((value, name) => {
+        if (name.toLowerCase() !== 'set-cookie') outgoing.setHeader(name, value);
+      });
+      for (const cookie of answer.headers.getSetCookie()) outgoing.appendHeader('set-cookie', cookie);
+      outgoing.end(Buffer.from(await answer.arrayBuffer()));
+    } catch (error) {
+      outgoing.statusCode = 500;
+      outgoing.end(String(error));
+    }
+  });
+  return new Promise((resolve) => {
+    server.listen(port, '127.0.0.1', () =>
+      resolve({
+        close: () =>
+          new Promise((done) => {
+            server.closeAllConnections();
+            server.close(() => done());
+          }),
+      }),
+    );
+  });
+}
+
+/** On a narrow screen one pane shows at a time; wide screens show all three. */
+async function showPane(page: Page, name: 'Write' | 'Visual'): Promise<void> {
+  const group = page.locator('.st-editor-switch');
+  if (await group.isVisible()) await group.locator('label', { hasText: name }).click();
+  const section = page.locator(name === 'Write' ? '.st-editor-write' : '.st-editor-visual');
+  await section.waitFor({ state: 'visible', timeout: TIME });
+}
+
+async function checkDashboard(instance: Browser, viewport: { width: number; height: number }): Promise<void> {
+  const context = await instance.newContext({ viewport });
+  const page = await context.newPage();
+  try {
+    // A fresh sign-in link for each browser context: the earlier ones have been used.
+    await page.goto(await services!.identity.createSignInLink(OWNER.email, '/_studio/', origin), {
+      waitUntil: 'load',
+    });
+    await page.goto(`${origin}/_studio/`, { waitUntil: 'load' });
+    await page.getByRole('heading', { name: 'Projects' }).waitFor({ state: 'visible', timeout: TIME });
+    await page.locator('a.ds-item', { hasText: 'Kestrel' }).first().click();
+    await page.waitForURL((url) => url.pathname.startsWith(`/_studio/projects/${projectId}`), {
+      timeout: TIME,
+    });
+
+    await page.goto(`${origin}/_studio/projects/${projectId}/edit?route=%2F`, { waitUntil: 'load' });
+    // A CSS locator, not a role one: on a narrow screen the Write pane is hidden while the
+    // Visual pane is shown, and role locators leave hidden elements out.
+    const write = page.locator('textarea.st-editor-text');
+    await write.waitFor({ state: 'visible', timeout: TIME });
+    await expect.poll(() => write.inputValue(), { timeout: TIME }).toBe(markdown);
+
+    // The Visual pane shows each block as a unit, and the code block is read-only.
+    await showPane(page, 'Visual');
+    const blocks = page.locator('.st-visual-block');
+    await blocks.first().waitFor({ state: 'attached', timeout: TIME });
+    expect(await blocks.evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-kind')))).toEqual([
+      'heading',
+      'paragraph',
+      'list',
+      'code',
+    ]);
+    expect(await page.locator('.st-visual-locked').count()).toBe(1);
+
+    // Moving a block changes the order and keeps every line. This comes before any
+    // typing on purpose: on a narrow screen the Write pane is hidden, and after a text
+    // edit a move corrupts the page, because the browser applies the edit to the block
+    // textarea that still holds the selection rather than to the hidden source.
+    await page.getByRole('button', { name: 'Move paragraph block up' }).click();
+    await expect.poll(() => write.inputValue(), { timeout: TIME }).not.toBe(markdown);
+    const moved = await write.inputValue();
+    expect([...moved.split('\n')].sort()).toEqual([...markdown.split('\n')].sort());
+    expect(moved.indexOf(PARAGRAPH)).toBeLessThan(moved.indexOf('# Kestrel'));
+
+    // Start the editing checks again from the saved version.
+    await page.evaluate(() => localStorage.clear());
+    await page.reload({ waitUntil: 'load' });
+    await write.waitFor({ state: 'visible', timeout: TIME });
+    await expect.poll(() => write.inputValue(), { timeout: TIME }).toBe(markdown);
+
+    // Editing a paragraph changes exactly its line of the Write source.
+    await showPane(page, 'Visual');
+    const paragraph = page.getByRole('textbox', { name: 'Paragraph block' });
+    await paragraph.waitFor({ state: 'visible', timeout: TIME });
+    const block = await paragraph.inputValue();
+    expect(block).toContain(PARAGRAPH);
+    await paragraph.fill(block.replace(PARAGRAPH, NEW_PARAGRAPH));
+    await expect.poll(() => write.inputValue(), { timeout: TIME }).toContain(NEW_PARAGRAPH);
+
+    const edited = await write.inputValue();
+    const before = markdown.split('\n');
+    const after = edited.split('\n');
+    expect(after.length).toBe(before.length);
+    expect(after.map((line, at) => (line === before[at] ? -1 : at)).filter((at) => at !== -1)).toEqual([
+      before.indexOf(PARAGRAPH),
+    ]);
+
+    // Moving a block after typing is safe too: the hidden source pane cannot take focus,
+    // so the edit is written directly. This used to corrupt the page with the paragraph
+    // written twice.
+    await page.getByRole('button', { name: 'Move paragraph block down' }).click();
+    const afterMove = await write.inputValue();
+    expect([...afterMove.split('\n')].sort()).toEqual([...after].sort());
+    expect(afterMove.split(NEW_PARAGRAPH)).toHaveLength(2);
+    expect(afterMove.indexOf(NEW_PARAGRAPH)).toBeGreaterThan(afterMove.indexOf('- First item'));
+
+    // The toolbar's bold wraps just the selection.
+    await showPane(page, 'Write');
+    const at = await write.evaluate((node) => {
+      const area = node as HTMLTextAreaElement;
+      const start = area.value.indexOf('rewritten');
+      area.focus();
+      area.setSelectionRange(start, start + 'rewritten'.length);
+      return start;
+    });
+    expect(at).toBeGreaterThan(-1);
+    await page.getByRole('button', { name: 'Bold', exact: true }).click();
+    await expect.poll(() => write.inputValue(), { timeout: TIME }).toContain('**rewritten**');
+
+    // Propose change asks first; the test closes the dialog without saving.
+    await page.getByRole('button', { name: 'Propose change' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.waitFor({ state: 'visible', timeout: TIME });
+    await dialog.getByRole('heading', { name: 'Propose this change' }).waitFor({
+      state: 'visible',
+      timeout: TIME,
+    });
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'detached', timeout: TIME });
+
+    // Nothing was proposed, so Changes shows its empty state.
+    await page.goto(`${origin}/_studio/projects/${projectId}/changes`, { waitUntil: 'load' });
+    await page
+      .getByRole('heading', { name: 'Changes', exact: true, level: 1 })
+      .waitFor({ state: 'visible', timeout: TIME });
+    await page.getByText('No changes yet').waitFor({ state: 'visible', timeout: TIME });
+  } finally {
+    await context.close();
+  }
+}
+
+beforeAll(async () => {
+  const missing: string[] = [];
+  if (!existsSync(chromium.executablePath()))
+    missing.push('browser not installed: run pnpm exec playwright install chromium');
+  if (!existsSync(studio)) missing.push('dashboard not built: run pnpm build');
+  try {
+    execFileSync('git', ['--version'], { stdio: 'ignore' });
+  } catch {
+    missing.push('git is not installed');
+  }
+  skip = missing.join('; ');
+  if (skip) return;
+
+  work = mkdtempSync(path.join(tmpdir(), 'docs-dashboard-'));
+  const repository = path.join(work, 'repository');
+  mkdirSync(path.join(repository, 'docs'), { recursive: true });
+  writeFileSync(path.join(repository, 'docs.config.json'), JSON.stringify({ name: 'Kestrel' }));
+  writeFileSync(path.join(repository, 'docs/index.mdx'), markdown);
+  const git = (...args: string[]) =>
+    execFileSync(
+      'git',
+      [
+        '-C',
+        repository,
+        '-c',
+        'core.hooksPath=/dev/null',
+        '-c',
+        'commit.gpgsign=false',
+        '-c',
+        'user.name=Maya',
+        '-c',
+        'user.email=maya@kestrel.example',
+        ...args,
+      ],
+      {
+        stdio: 'ignore',
+      },
+    );
+  git('init', '--quiet', '--initial-branch=main');
+  git('add', '-A');
+  git('commit', '--quiet', '-m', 'docs: start');
+
+  const port = await freePort();
+  origin = `http://127.0.0.1:${port}`;
+  platform = await testPlatform({
+    APP_SECRET: 'dashboard-browser-test-secret-0123456789abcdef',
+    DOCS_URL: origin,
+    ADMIN_URL: origin,
+    MAIL_TO_LOG: 'true',
+    ALLOW_LOCAL_REPOS: 'true',
+  });
+  const app = await createApp(platform.platform);
+  services = app.services;
+  closeHttp = (await listen(app.app, port)).close;
+
+  // The owner, through the API, with the setup token read from the services.
+  const token = await services.identity.prepareSetup();
+  const client = createClient(app.app);
+  const setup = await client.json<{ signInUrl: string }>(`${origin}/api/v1/setup`, {
+    method: 'POST',
+    json: { token, ...OWNER, organization: 'Kestrel' },
+  });
+  if (setup.status !== 200) throw new Error(`Setup failed: ${JSON.stringify(setup.body)}`);
+  await client.open(setup.body.signInUrl);
+  const session = await client.json<{ organizations: { id: string }[] }>(`${origin}/api/v1/session`);
+  const orgId = session.body.organizations[0]!.id;
+
+  const project = await client.json<{ id: string }>(`${origin}/api/v1/organizations/${orgId}/projects`, {
+    method: 'POST',
+    json: { name: 'Kestrel' },
+  });
+  projectId = project.body.id;
+  const connected = await client.request(`${origin}/api/v1/projects/${projectId}/repository`, {
+    method: 'PUT',
+    json: { provider: 'generic', remote: repository, branch: 'main' },
+  });
+  if (!connected.ok) throw new Error(`Connecting the repository failed: ${await connected.text()}`);
+  // Builds run as jobs; wait for the first release before the dashboard shows the page.
+  await platform.platform.jobs.drain();
+
+  browser = await chromium.launch();
+}, 180_000);
+
+afterAll(async () => {
+  await browser?.close();
+  await closeHttp();
+  await platform?.dispose();
+  if (work) rmSync(work, { recursive: true, force: true });
+}, 60_000);
+
+describe('dashboard in Chromium', () => {
+  it('edits a page at a desktop width', async (context) => {
+    if (skip || !browser) return context.skip(skip || 'the browser did not start');
+    await checkDashboard(browser, { width: 1440, height: 900 });
+  }, 120_000);
+
+  it('edits a page at a phone width', async (context) => {
+    if (skip || !browser) return context.skip(skip || 'the browser did not start');
+    await checkDashboard(browser, { width: 390, height: 844 });
+  }, 120_000);
+});
