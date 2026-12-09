@@ -49,6 +49,10 @@ and a solid one has been accepted. Open a change to read it line by line.
 - **Copy diff** copies the change, so you can apply it yourself with `git apply`. Use this with
   other Git hosts.
 
+Each change also has a comment thread under its diff, for asking a question or saying what to
+fix before it is accepted. Anyone who can read the change may comment; a comment is deleted by
+its author or by a reviewer. Comments are a conversation, so they are not in the audit log.
+
 ## Suggestions from readers
 
 When the docs are served by the server (not exported as static files), every page has a

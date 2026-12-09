@@ -287,6 +287,11 @@ Built from the owner's brand kit; it replaces the Marginalia look of milestone 1
   project (`_meta.json`/`_meta.js` navigation, Callout, Tabs, Steps, Cards, FileTree), copies
   `public/` assets, rewrites links, reads `theme.config.jsx` and `next.config.js` as text
   (never runs them), and reports what it cannot read. Tried on fixtures only.
+* **ReadMe importer (2026-12-07).** `docs import readme <folder> --into <folder>` reads a
+  ReadMe project pulled to disk: `[block:…]` payloads become callouts, code, images,
+  headings, parameter tables and links; unknown blocks are kept as JSON and named.
+  `_order.yaml` becomes `_meta.json`, `readme.json` is read as data, assets and OpenAPI
+  specs are copied. Tried on fixtures only.
 * **Waiting for the owner:** five teams willing to move a site over.
 
 ## Security and correctness (2026-12-07)
@@ -358,6 +363,9 @@ Found by a read-only audit of the server modules and fixed the same day:
   drafts were keyed without the version (two versions collided), the preview's scroll
   listener accumulated, and ⌘S could reopen the propose dialog under itself. Verified by
   type check and build only.
+* **Comments on a change (2026-12-08).** A change's card has a comment thread (any member
+  who can read it may comment; the author or a reviewer may delete), and the guide says
+  so.
 * **Visual mode (2026-12-08).** Beside Write and Preview, the editor shows each block of the
   page as a unit to edit (headings, paragraphs, lists, quotes, tables), with metadata fields
   for the front matter and move/insert/delete actions; code, components and HTML stay as
