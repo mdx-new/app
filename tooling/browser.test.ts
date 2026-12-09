@@ -179,13 +179,15 @@ for (const [engineName, engine] of ENGINES) {
       await page.keyboard.press('/');
       const dialog = page.locator('#search');
       // Generous timeouts: on a busy machine a browser can take many seconds to paint.
-      await dialog.waitFor({ state: 'visible', timeout: 20_000 });
+      await dialog.waitFor({ state: 'visible', timeout: 30_000 });
       await dialog.locator('input').fill('retries');
       const results = dialog.locator('#search-results a[role="option"]');
-      await results.first().waitFor({ state: 'visible', timeout: 20_000 });
+      // The dialog lists recent pages before the typed words filter them, so the first
+      // option is only the right one once its address says so.
+      await expect.poll(() => results.first().getAttribute('href'), { timeout: 30_000 }).toContain('retries');
       expect(await results.count()).toBeGreaterThan(0);
       await results.first().click();
-      await page.waitForURL(/retries/, { timeout: 20_000 });
+      await page.waitForURL(/retries/, { timeout: 30_000 });
       expect(page.url()).toContain('retries');
       await page.close();
     }, 120_000);
