@@ -8,6 +8,7 @@
  * the test shows the exact bytes on the wire and leaves no background connection open.
  */
 import path from 'node:path';
+import type { AgentReport } from '@mdxnew/api-contract';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { type Fixture, fixture } from '../../../packages/engine/test/fixture.ts';
 import { deploy } from '../../cli/src/commands/deploy.ts';
@@ -23,6 +24,7 @@ let owner: Owner;
 let project: Project;
 let site: Fixture;
 let deployToken: string;
+let agentToken: { id: string; token: string };
 
 const api = (route = '') => `${ADMIN}/api/v1/projects/${project.id}${route}`;
 
@@ -42,6 +44,12 @@ beforeAll(async () => {
       json: { name: 'CI', kind: 'deploy' },
     })
   ).body.token;
+  agentToken = (
+    await owner.client.json<{ id: string; token: string }>(api('/agent-tokens'), {
+      method: 'POST',
+      json: { name: 'Claude Code', scopes: ['read'] },
+    })
+  ).body;
 
   site = fixture({
     'docs.config.json': { name: 'Kestrel', audiences: ['staff'], url: DOCS },
@@ -98,7 +106,7 @@ function readAnswer(body: string, contentType: string): { result?: unknown; erro
 async function callTool(
   name: string,
   args: Record<string, unknown>,
-  options: { cookie?: string; origin?: string } = {},
+  options: { cookie?: string; origin?: string; token?: string } = {},
 ): Promise<RpcResult> {
   const headers: Record<string, string> = {
     'content-type': 'application/json',
@@ -106,6 +114,7 @@ async function callTool(
   };
   if (options.cookie) headers.cookie = options.cookie;
   if (options.origin) headers.origin = options.origin;
+  if (options.token) headers.authorization = `Bearer ${options.token}`;
   const response = await createClient(server.app).request(`${DOCS}/_mcp`, {
     method: 'POST',
     headers,
@@ -197,5 +206,100 @@ describe('the remote MCP server', () => {
     const answer = readAnswer(await response.text(), response.headers.get('content-type') ?? '');
     const result = answer.result as { serverInfo?: { name: string } } | undefined;
     expect(result?.serverInfo?.name).toBe('Kestrel');
+  });
+});
+
+/**
+ * The record of what agents read. Each test compares the report before and after its own
+ * calls, so the order of the tests cannot make them pass or fail.
+ */
+describe('the agent report', () => {
+  const report = async (): Promise<AgentReport> =>
+    (await owner.client.json<AgentReport>(api('/agent-report'))).body;
+  const calls = (data: AgentReport, tool: string) => data.totals.find((row) => row.tool === tool)?.calls ?? 0;
+
+  it('records a tool call with its tool and the pages it read', async () => {
+    const before = await report();
+    const result = await callTool('read_page', { route: '/guide' });
+    expect(result.isError).toBe(false);
+    const after = await report();
+    expect(calls(after, 'read_page')).toBe(calls(before, 'read_page') + 1);
+    expect(after.pages.map((page) => page.route)).toContain('/guide');
+  });
+
+  it('does not record a private page as read, but records the failure', async () => {
+    // A member read this page earlier in the file, so it may already be counted. What
+    // matters is that this refused read does not add to it.
+    const reads = (data: AgentReport, route: string) =>
+      data.pages.find((page) => page.route === route)?.reads ?? 0;
+    const before = await report();
+    const result = await callTool('read_page', { route: '/team/runbook' });
+    expect(result.isError).toBe(true);
+    const after = await report();
+    expect(reads(after, '/team/runbook')).toBe(reads(before, '/team/runbook'));
+    const failure = after.recent.find((call) => call.question === '/team/runbook');
+    expect(failure?.failed).toBe(true);
+    expect(failure?.pages).toEqual([]);
+    // The caller is a kind, never an address.
+    expect(failure?.caller).toBe('anonymous');
+    expect(failure?.tokenId).toBeNull();
+  });
+
+  it('attributes an agent token’s calls to the token, not a person', async () => {
+    await callTool('search_docs', { query: 'instructions' }, { token: agentToken.token });
+    const data = await report();
+    const call = data.recent.find((one) => one.tool === 'search_docs' && one.question === 'instructions');
+    expect(call?.caller).toBe('agent');
+    expect(call?.tokenId).toBe(agentToken.id);
+    expect(call?.failed).toBe(false);
+  });
+
+  it('records a member as a member, with no token', async () => {
+    const member = await server.signIn('maya@kestrel.example', DOCS);
+    await callTool('search_docs', { query: 'welcome' }, { cookie: cookieFor(member) });
+    const data = await report();
+    const call = data.recent.find((one) => one.tool === 'search_docs' && one.question === 'welcome');
+    expect(call?.caller).toBe('member');
+    expect(call?.tokenId).toBeNull();
+  });
+
+  it('redacts what an agent asked, keeping no address', async () => {
+    await callTool('search_docs', { query: 'reach ops@kestrel.example' });
+    const data = await report();
+    const call = data.recent.find((one) => one.question?.includes('[email]'));
+    expect(call).toBeDefined();
+    expect(call?.question).not.toContain('ops@kestrel.example');
+  });
+
+  it('records one call for list_pages, and the versions tool on its own', async () => {
+    const before = await report();
+    await callTool('list_pages', {});
+    const after = await report();
+    expect(calls(after, 'list_pages')).toBe(calls(before, 'list_pages') + 1);
+    // Listing pages looks the versions up first; that is not a second tool call.
+    expect(calls(after, 'list_versions')).toBe(calls(before, 'list_versions'));
+
+    await callTool('list_versions', {});
+    const last = await report();
+    expect(calls(last, 'list_versions')).toBe(calls(after, 'list_versions') + 1);
+  });
+
+  it('summarises one project only, and the totals add up', async () => {
+    const data = await report();
+    expect(data.calls).toBeGreaterThan(0);
+    expect(data.calls).toBe(data.totals.reduce((sum, row) => sum + row.calls, 0));
+    expect(data.since).toBeLessThan(Date.now());
+
+    const other = (
+      await owner.client.json<Project>(`${ADMIN}/api/v1/organizations/${owner.orgId}/projects`, {
+        method: 'POST',
+        json: { name: 'Other' },
+      })
+    ).body;
+    const otherReport = (
+      await owner.client.json<AgentReport>(`${ADMIN}/api/v1/projects/${other.id}/agent-report`)
+    ).body;
+    expect(otherReport.calls).toBe(0);
+    expect(otherReport.totals).toEqual([]);
   });
 });

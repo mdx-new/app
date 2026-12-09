@@ -397,6 +397,49 @@ export type AgentRunEvent =
   /** The run stopped with an error (a model that failed, a stream that broke). */
   | { type: 'error'; message: string };
 
+/** One MCP tool, counted over the report's window. */
+export interface AgentReportTool {
+  /** The tool name an agent called, such as `read_page`. */
+  tool: string;
+  calls: number;
+  failed: number;
+}
+
+/** A page an agent read or searched, and how many calls returned it. */
+export interface AgentReportPage {
+  route: string;
+  reads: number;
+}
+
+/** One call worth looking at: one that failed, or one that asked something. */
+export interface AgentReportCall {
+  id: string;
+  tool: string;
+  /** How the caller identified itself. Never an address or a person. */
+  caller: 'anonymous' | 'member' | 'agent';
+  /** The agent token used, when one was. A token id, never a person. */
+  tokenId: string | null;
+  /** The routes the call actually returned. Empty when it failed. */
+  pages: string[];
+  /** The redacted query, pattern or attempted route, when there was one. */
+  question: string | null;
+  failed: boolean;
+  createdAt: number;
+}
+
+/**
+ * What agents read through the remote MCP server of a site, over one window.
+ * Kept rows are deleted after 90 days, so no window can be longer than that.
+ */
+export interface AgentReport {
+  /** The start of the window, in milliseconds. */
+  since: number;
+  calls: number;
+  totals: AgentReportTool[];
+  pages: AgentReportPage[];
+  recent: AgentReportCall[];
+}
+
 // ---- the community feedback board -------------------------------------------------------
 
 export type FeedbackKind = 'feature' | 'bug';

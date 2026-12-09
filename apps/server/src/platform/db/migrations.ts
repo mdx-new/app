@@ -456,11 +456,43 @@ const questions: Migration = {
   },
 };
 
+/**
+ * What agents read through the remote MCP server, one row per tool call.
+ *
+ * A row keeps only what a project member needs to answer "what have agents been doing
+ * with my docs?": the tool, who called (a kind, or an agent token id, never a person),
+ * the routes the call returned, the redacted words it asked, and whether it failed. It
+ * is a log, so rows are pruned after 90 days rather than edited.
+ */
+const agentCalls: Migration = {
+  async up(db: AnyDb) {
+    await db.schema
+      .createTable('agent_call')
+      .addColumn('project_id', 'text', (c) => c.notNull().references('project.id').onDelete('cascade'))
+      .addColumn('id', 'text', (c) => c.primaryKey())
+      .addColumn('tool', 'text', (c) => c.notNull())
+      .addColumn('caller', 'text', (c) => c.notNull())
+      .addColumn('token_id', 'text')
+      .addColumn('pages', 'text', (c) => c.notNull())
+      .addColumn('question', 'text')
+      .addColumn('failed', 'integer', (c) => c.notNull())
+      .addColumn('created_at', 'bigint', (c) => c.notNull())
+      .execute();
+    // The report reads a project's rows newest first, and pruning deletes by age.
+    await db.schema
+      .createIndex('agent_call_recent')
+      .on('agent_call')
+      .columns(['project_id', 'created_at'])
+      .execute();
+  },
+};
+
 const migrations: Record<string, Migration> = {
   '0001_initial': initial,
   '0002_agents': agents,
   '0003_feedback': feedback,
   '0004_questions': questions,
+  '0005_agent_calls': agentCalls,
 };
 
 export async function migrate(db: AnyDb): Promise<void> {

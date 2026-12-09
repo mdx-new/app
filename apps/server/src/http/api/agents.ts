@@ -9,6 +9,7 @@
  */
 import type { AgentRunEvent, AgentTokenScope } from '@mdxnew/api-contract';
 import { z } from 'zod';
+import { createAgentReport } from '../../modules/agents/index.ts';
 import type { Services } from '../../services.ts';
 import type { Api } from '../route.ts';
 
@@ -164,6 +165,21 @@ export function agentRoutes(api: Api, services: Services): void {
     async ({ project, query }) => ({
       entries: await agents.audit.list(project.id, query.limit ? { limit: query.limit } : {}),
     }),
+  );
+
+  api.route(
+    {
+      method: 'get',
+      path: '/projects/:projectId/agent-report',
+      summary: 'What agents read through MCP: totals by tool, the top pages and recent failures',
+      policy: viewer,
+      query: z.object({ days: z.coerce.number().int().min(1).max(90).optional() }),
+    },
+    async ({ project, query }) =>
+      createAgentReport(services.platform.database.db).summary(
+        project.id,
+        query.days ? { days: query.days } : {},
+      ),
   );
 
   api.route(

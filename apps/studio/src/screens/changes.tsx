@@ -5,16 +5,16 @@
 import type { AgentChange, AgentRunEvent } from '@mdxnew/api-contract';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { type FormEvent, useId, useRef, useState } from 'react';
+import { type FormEvent, Fragment, useId, useRef, useState } from 'react';
 import { ApiError, api } from '../api.ts';
-import { keys, useChanges, useMembers } from '../data.ts';
+import { keys, useAgentReport, useChanges, useMembers } from '../data.ts';
 import { plural, timeAgo } from '../format.ts';
 import { useWorkspace } from '../shell.tsx';
 import { useAction } from '../ui/action.ts';
 import { Button } from '../ui/button.tsx';
 import { Dialog } from '../ui/dialog.tsx';
 import { Diff } from '../ui/diff.tsx';
-import { Page } from '../ui/page.tsx';
+import { Page, Panel } from '../ui/page.tsx';
 import { Callout, Empty, Loaded } from '../ui/states.tsx';
 import { useToast } from '../ui/toast.tsx';
 import { useProject } from './project.tsx';
@@ -30,6 +30,7 @@ export function ChangesScreen() {
     >
       <div className="ds-stack st-column">
         {can('reviewer') && <AgentPanel />}
+        <AgentReads />
         <Loaded query={changes}>
           {(list) =>
             list.length === 0 ? (
@@ -246,6 +247,112 @@ function AgentPanel() {
         </div>
       </div>
     </section>
+  );
+}
+
+/** Who made an MCP call, in words. A token is shown by its id, never a person. */
+const CALLER = { anonymous: 'A reader', member: 'A member', agent: 'An agent' } as const;
+
+/**
+ * What agents read through the remote MCP server: which tools they called, the pages
+ * they looked at most, and the recent calls that failed or asked something. Only the
+ * project's members see this, and nothing in it identifies a reader.
+ */
+function AgentReads() {
+  const { project } = useProject();
+  const report = useAgentReport(project.id);
+
+  return (
+    <Panel title="What agents read">
+      <Loaded query={report}>
+        {(data) =>
+          data.calls === 0 ? (
+            <p className="ds-muted">
+              Nothing yet. When an agent reads this documentation over MCP, its tools and the pages it read
+              are summarised here. Calls are kept for 90 days.
+            </p>
+          ) : (
+            <div className="ds-stack st-column">
+              <dl className="ds-kv">
+                {data.totals.map((row) => (
+                  <Fragment key={row.tool}>
+                    <dt>
+                      <code>{row.tool}</code>
+                    </dt>
+                    <dd>
+                      {plural(row.calls, 'call')}
+                      {row.failed > 0 && (
+                        <>
+                          {' '}
+                          <span className="ds-badge ds-badge--danger">{row.failed} failed</span>
+                        </>
+                      )}
+                    </dd>
+                  </Fragment>
+                ))}
+              </dl>
+
+              {data.pages.length > 0 && (
+                <div>
+                  <h3 className="st-strong">Most-read pages</h3>
+                  <ol className="st-agent-pages">
+                    {data.pages.map((page) => (
+                      <li key={page.route}>
+                        <code>{page.route}</code>{' '}
+                        <span className="ds-muted">{plural(page.reads, 'call')}</span>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              )}
+
+              {data.recent.length > 0 && (
+                <div className="ds-table-wrap">
+                  <table className="ds-table st-table">
+                    <caption className="ds-sr-only">Recent calls that failed or asked something</caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">When</th>
+                        <th scope="col">Who</th>
+                        <th scope="col">Tool</th>
+                        <th scope="col">Asked</th>
+                        <th scope="col">Outcome</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.recent.map((call) => (
+                        <tr key={call.id}>
+                          <td className="st-nowrap" data-label="When">
+                            {timeAgo(call.createdAt)}
+                          </td>
+                          <td data-label="Who">
+                            {CALLER[call.caller]}
+                            {call.tokenId && <span className="ds-muted"> · {call.tokenId.slice(0, 8)}</span>}
+                          </td>
+                          <td className="ds-mono" data-label="Tool">
+                            {call.tool}
+                          </td>
+                          <td data-label="Asked">
+                            <code>{call.question ?? '–'}</code>
+                          </td>
+                          <td data-label="Outcome">
+                            {call.failed ? (
+                              <span className="ds-badge ds-badge--danger">Failed</span>
+                            ) : (
+                              <span className="ds-badge ds-badge--success">Answered</span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          )
+        }
+      </Loaded>
+    </Panel>
   );
 }
 

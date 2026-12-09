@@ -200,6 +200,8 @@ code, pre, kbd { font-family: var(--font-mono); }
 .st-agent-result { min-width: 0; color: var(--text-3); overflow-wrap: anywhere; }
 .st-agent-done { display: grid; gap: var(--sp-2); min-width: 0; }
 .st-agent-changes a { overflow-wrap: anywhere; }
+.st-agent-pages { margin: 0; padding-left: var(--sp-4); display: grid; gap: var(--sp-1); font-size: var(--fs-xs); color: var(--text-2); }
+.st-agent-pages code { color: var(--text); overflow-wrap: anywhere; }
 
 /* Appears only for keyboard users, to jump past the navigation. */
 .st-skip { position: absolute; left: var(--sp-2); top: -100px; z-index: var(--z-toast); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-sm); background: var(--ink); color: var(--on-ink); font-size: var(--fs-sm); }

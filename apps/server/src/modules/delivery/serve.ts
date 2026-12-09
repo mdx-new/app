@@ -15,7 +15,7 @@ import type { Platform } from '../../platform/index.ts';
 import { hit } from '../../platform/ratelimit.ts';
 import { checkPassword } from '../../platform/secrets.ts';
 import type { Access, ReadingAccess } from '../access/index.ts';
-import { type AgentTokens, allows } from '../agents/index.ts';
+import { type AgentTokens, allows, createAgentReport } from '../agents/index.ts';
 import type { Assistant } from '../assistant/index.ts';
 import type { Feedback } from '../feedback/index.ts';
 import type { Identity, Tokens } from '../identity/index.ts';
@@ -48,6 +48,8 @@ export interface DeliveryDependencies {
 export interface Visit {
   site: Site;
   reader: ReadingAccess;
+  /** The agent token that is reading, when an agent is. Never a person's identity. */
+  agentTokenId?: string;
 }
 
 export function createDelivery(deps: DeliveryDependencies) {
@@ -56,6 +58,12 @@ export function createDelivery(deps: DeliveryDependencies) {
   const { config, secrets, database } = platform;
   const secure = config.docsUrl.startsWith('https:');
   let defaultCss: string | undefined;
+
+  // What agents read through MCP is written down for the dashboard's report. A failed
+  // write is logged, never shown to the agent whose call it was.
+  const ledger = createAgentReport(database.db, {
+    onError: (error) => platform.log.error({ err: error }, 'An MCP call could not be recorded'),
+  });
 
   /** Who is asking, for one project. */
   async function visit(c: Context): Promise<Visit | 'unknown-site' | 'bad-token'> {
@@ -79,6 +87,7 @@ export function createDelivery(deps: DeliveryDependencies) {
       return {
         site,
         reader: { all: allowed, audiences: [], identified: allowed, member: allowed },
+        agentTokenId: agent.tokenId,
       };
     }
     const reader = await access.readerFor(site.project, {
@@ -262,7 +271,7 @@ export function createDelivery(deps: DeliveryDependencies) {
   // ---- content -------------------------------------------------------------------------
 
   // The agent-facing server. Registered before the page routes so /_mcp is never a page.
-  mcpRoute(app, { view, visit, mayEnter, limited });
+  mcpRoute(app, { view, visit, mayEnter, limited, ledger });
 
   // The reader assistant, also before the page routes so /_ask is never a page.
   askRoute(app, { platform, assistant, visit, mayEnter });

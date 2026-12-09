@@ -31,6 +31,13 @@ export type { AgentChange, AuditEntry, ChangeFile, ChangeStatus } from '@mdxnew/
 export { type AuditInput, type AuditOutcome, createAudit } from './audit.ts';
 export { type AgentChanges, createAgentChanges } from './changes.ts';
 export { type Checkout, type Checkouts, createCheckouts, forgetCheckout } from './checkouts.ts';
+export {
+  type AgentCaller,
+  type AgentReportStore,
+  type CallerInfo,
+  createAgentReport,
+  type WatchedSource,
+} from './report.ts';
 export { type RunInput, runDocumentationAgent } from './run.ts';
 export {
   AGENT_SCOPES,

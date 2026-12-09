@@ -172,6 +172,23 @@ export interface Database {
     outcome: 'ok' | 'refused' | 'failed';
     created_at: number;
   };
+  /** One tool call made against a site through the remote MCP server. */
+  agent_call: {
+    id: string;
+    project_id: string;
+    /** The MCP tool, such as `read_page` or `search_docs`. */
+    tool: string;
+    /** Who called: a reader, a member or an agent token. Never an address. */
+    caller: 'anonymous' | 'member' | 'agent';
+    /** The agent token, when one was used. Null for people. */
+    token_id: string | null;
+    /** A JSON array of the routes the call actually returned. */
+    pages: string;
+    /** The redacted query, pattern or attempted route, when there was one. */
+    question: string | null;
+    failed: number;
+    created_at: number;
+  };
 
   feedback_settings: {
     project_id: string;

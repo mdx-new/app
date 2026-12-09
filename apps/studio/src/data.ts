@@ -2,6 +2,7 @@
 import type {
   AccessSettings,
   AgentChange,
+  AgentReport,
   AgentToken,
   ApiToken,
   AuditEntry,
@@ -99,6 +100,14 @@ export const useChanges = (id: string) =>
     queryKey: [...keys.project(id), 'changes'],
     queryFn: () => api.get<{ changes: AgentChange[] }>(`/projects/${id}/changes`),
     select: (data) => data.changes,
+    enabled: id !== '',
+  });
+
+/** What agents read through MCP: totals by tool, top pages and recent failures. */
+export const useAgentReport = (id: string) =>
+  useQuery({
+    queryKey: [...keys.project(id), 'agent-report'],
+    queryFn: () => api.get<AgentReport>(`/projects/${id}/agent-report`),
     enabled: id !== '',
   });
 
