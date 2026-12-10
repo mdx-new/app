@@ -19,6 +19,7 @@ import { NeedsRole, useProject } from './project.tsx';
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
+/** The five presets as cards; each swatch trio is page, text and accent. */
 const PRESET_CARDS: {
   id: ThemeSettings['preset'];
   label: string;
@@ -52,6 +53,11 @@ const PRESET_CARDS: {
   },
 ];
 
+/**
+ * Every colour a theme may override, with the Proof value as its fallback. The
+ * fallback is what the picker starts from, so a slot always shows the colour the
+ * reader actually sees rather than an empty input.
+ */
 const PALETTE_SLOTS: {
   key: keyof ThemePaletteOverrides;
   label: string;
@@ -69,6 +75,11 @@ const PALETTE_SLOTS: {
   { key: 'codeBg', label: 'Code blocks', lightFallback: '#EFEFF2', darkFallback: '#121216' },
 ];
 
+/**
+ * The value, but only after it has stopped changing for `delay`. The preview is
+ * rebuilt on the server, so this waits for a slider to come to rest instead of
+ * requesting a render for every step.
+ */
 function useSettled<T>(value: T, delay: number): T {
   const [settled, setSettled] = useState(value);
   useEffect(() => {
@@ -99,6 +110,12 @@ function usesAdvancedSettings(theme: ThemeSettings): boolean {
   );
 }
 
+/**
+ * The Theme screen: presets in Quick mode, every token in Full mode, a live
+ * preview of a real page beside them, and one button that proposes the result
+ * as a `theme.json` change. A reviewer is needed because it reads the
+ * repository and queues a change.
+ */
 export function ThemeScreen() {
   const { project, can } = useProject();
   const source = useQuery({
