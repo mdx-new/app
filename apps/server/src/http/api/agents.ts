@@ -11,6 +11,8 @@ import { roleAtLeast } from '@mdxnew/access-policy';
 import type { AgentRunEvent, AgentTokenScope } from '@mdxnew/api-contract';
 import { z } from 'zod';
 import { createAgentReport } from '../../modules/agents/index.ts';
+import { Problem } from '../../platform/http/errors.ts';
+import { hit } from '../../platform/ratelimit.ts';
 import type { Services } from '../../services.ts';
 import type { Api } from '../route.ts';
 
@@ -237,6 +239,45 @@ export function agentRoutes(api: Api, services: Services): void {
       }),
     },
     async ({ project, body, actor, c }) => {
+      const limit = await hit(services.platform.database.db, `agent:${project.id}`, 30, 3_600_000);
+      if (!limit.allowed) {
+        c.header('retry-after', String(limit.retryAfterSeconds));
+        throw new Problem(429, 'rate_limited', 'Too many agent runs this hour. Try again shortly.');
+      }
+
+      const settings = await services.assistantSettings.get(project.id);
+      if (settings?.monthlyCapMicros !== null && settings?.monthlyCapMicros !== undefined) {
+        const usage = await services.assistantSettings.usage(project.id);
+        if (usage.costMicros >= settings.monthlyCapMicros) {
+          await agents.audit.record(project.id, {
+            actor,
+            action: 'agent.run',
+            outcome: 'refused',
+            detail: { reason: 'monthly cap reached' },
+          });
+          throw new Problem(
+            429,
+            'budget_reached',
+            'This project reached its monthly AI budget cap. Increase the limit in Assistant settings.',
+          );
+        }
+      }
+
+      const recordUsage = async (event: AgentRunEvent) => {
+        if (event.type !== 'done' || (!event.inputTokens && !event.outputTokens)) return;
+        const inputRate = settings?.inputPriceMicros ?? 0;
+        const outputRate = settings?.outputPriceMicros ?? 0;
+        const costMicros = Math.round(
+          (event.inputTokens * inputRate + event.outputTokens * outputRate) / 1_000_000,
+        );
+        await services.assistantSettings.record(project.id, {
+          inputTokens: event.inputTokens,
+          outputTokens: event.outputTokens,
+          costMicros,
+          outcome: event.outcome === 'failed' ? 'error' : 'answered',
+        });
+      };
+
       const events = agents.run({
         projectId: project.id,
         task: body.task,
@@ -247,7 +288,10 @@ export function agentRoutes(api: Api, services: Services): void {
 
       if (body.stream === false) {
         const all: AgentRunEvent[] = [];
-        for await (const event of events) all.push(event);
+        for await (const event of events) {
+          all.push(event);
+          await recordUsage(event);
+        }
         return { events: all };
       }
 
@@ -257,6 +301,7 @@ export function agentRoutes(api: Api, services: Services): void {
         async start(controller) {
           try {
             for await (const event of events) {
+              await recordUsage(event);
               controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`));
             }
           } catch (error) {

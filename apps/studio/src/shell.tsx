@@ -9,6 +9,7 @@ import { api, auth } from './api.ts';
 import { keys, useChanges, useProjectDetail, useProjects } from './data.ts';
 import { initials } from './format.ts';
 import { useAction } from './ui/action.ts';
+import { AgentBar } from './ui/agent-bar.tsx';
 import { Dialog } from './ui/dialog.tsx';
 import { TextField } from './ui/field.tsx';
 import { Icon } from './ui/icon.tsx';
@@ -64,7 +65,21 @@ export function Shell({ session, children }: { session: Workspace['session']; ch
   const org = session.organizations.find((o) => o.id === wanted) ?? session.organizations[0]!;
 
   const [drawer, setDrawer] = useState(false);
+  const [agentOpen, setAgentOpen] = useState(false);
   const isPhone = usePhone();
+  const canUseAgent = Boolean(projectId && detail && roleAtLeast(detail.role, 'reviewer'));
+
+  useEffect(() => {
+    if (!canUseAgent) return;
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'j') {
+        event.preventDefault();
+        setAgentOpen((open) => !open);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [canUseAgent]);
 
   useEffect(() => {
     store(ORG_KEY, org.id);
@@ -112,6 +127,18 @@ export function Shell({ session, children }: { session: Workspace['session']; ch
             </button>
             <Crumbs org={org} path={path} projectName={projectId ? detail?.project.name : undefined} />
             <span className="ds-spacer" />
+            {canUseAgent && (
+              <button
+                type="button"
+                className="ds-btn ds-btn--secondary ds-btn--sm st-agent-trigger"
+                aria-keyshortcuts="Meta+J Control+J"
+                onClick={() => setAgentOpen(true)}
+              >
+                <Icon name="agent" small />
+                <span>Ask agent</span>
+                <kbd className="ds-kbd hide-mobile">⌘J</kbd>
+              </button>
+            )}
             <ThemeToggle />
             <AccountMenu />
           </header>
@@ -120,6 +147,13 @@ export function Shell({ session, children }: { session: Workspace['session']; ch
           </main>
         </div>
       </div>
+      {agentOpen && projectId && detail && (
+        <AgentBar
+          projectId={projectId}
+          projectName={detail.project.name}
+          onClose={() => setAgentOpen(false)}
+        />
+      )}
     </WorkspaceContext.Provider>
   );
 }
@@ -127,7 +161,9 @@ export function Shell({ session, children }: { session: Workspace['session']; ch
 const PROJECT_SCREENS = [
   { to: '/projects/$projectId', label: 'Overview', icon: 'home', role: 'viewer' },
   { to: '/projects/$projectId/pages', label: 'Pages', icon: 'file-text', role: 'viewer' },
+  { to: '/projects/$projectId/navigation', label: 'Navigation', icon: 'layers', role: 'reviewer' },
   { to: '/projects/$projectId/changes', label: 'Changes', icon: 'git-pull-request', role: 'viewer' },
+  { to: '/projects/$projectId/theme', label: 'Theme', icon: 'palette', role: 'reviewer' },
   { to: '/projects/$projectId/releases', label: 'Releases', icon: 'history', role: 'viewer' },
   { to: '/projects/$projectId/feedback', label: 'Feedback', icon: 'message', role: 'viewer' },
   { to: '/projects/$projectId/roadmap', label: 'Roadmap', icon: 'columns', role: 'viewer' },
@@ -141,7 +177,9 @@ const PROJECT_SCREENS = [
 
 const SCREEN_NAMES: Record<string, string> = {
   pages: 'Pages',
+  navigation: 'Navigation',
   changes: 'Changes',
+  theme: 'Theme',
   edit: 'Edit page',
   releases: 'Releases',
   feedback: 'Feedback',

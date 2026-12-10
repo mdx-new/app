@@ -8,12 +8,15 @@
  * to let a model attempt.
  */
 
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import { type AgentTool, tool } from '@mdxnew/agent-core';
 import {
   type AuthoringOptions,
   addedText,
   audienceFolders,
   type ChangeSet,
+  changeSet,
   coverageReport,
   createPageChange,
   deletePageChange,
@@ -32,6 +35,9 @@ import {
   validateWorkspace,
   type Workspace,
 } from '@mdxnew/authoring';
+import { themeSchema } from '@mdxnew/content-model';
+import { loadProject } from '@mdxnew/engine';
+import { accentProblems, fixThemeContrast } from '@mdxnew/theme';
 import { z } from 'zod';
 import type { AgentChanges } from './changes.ts';
 
@@ -85,7 +91,7 @@ const version = z.string().optional().describe('The version, when the page is no
 
 /** Every page in the folder, as route and title, in the order the files are in. */
 async function pagesOf(workspace: Workspace, options: AuthoringOptions) {
-  const found: { route: string; version: string; path: string; title: string }[] = [];
+  const found: { route: string; version: string; path: string; title: string; description: string }[] = [];
   for (const file of await workspace.list()) {
     const page = locatePage(file, options);
     if (!page) continue;
@@ -96,6 +102,7 @@ async function pagesOf(workspace: Workspace, options: AuthoringOptions) {
       version: page.version,
       path: file,
       title: String(parsed.data.title ?? page.route),
+      description: typeof parsed.data.description === 'string' ? parsed.data.description.trim() : '',
     });
   }
   return found.sort((a, b) => a.route.localeCompare(b.route));
@@ -107,17 +114,14 @@ export function documentationTools(deps: ToolDependencies): AgentTool[] {
   /**
    * The access labels in force for a page: the project default, each folder's `_meta.json`
    * from the content root down, then the page's own front matter.
-   *
-   * The same rule the build uses, so the guard judges a page the way a reader would. Front
-   * matter alone would call a page public when its folder, or the whole project, is not.
    */
-  const audiencesFor = async (path: string, text: string): Promise<string[]> => {
-    const located = locatePage(path, options);
-    const version = located?.version ?? options.defaultVersion;
+  const audiencesFor = async (filePath: string, text: string): Promise<string[]> => {
+    const located = locatePage(filePath, options);
+    const ver = located?.version ?? options.defaultVersion;
     const folderAudiences: Record<string, string[] | undefined> = {};
-    for (const folder of audienceFolders(path, options.contentDir))
-      folderAudiences[folder] = (await readMeta(workspace, folder, version, options)).audience;
-    return effectiveAudiences(path, options.contentDir, {
+    for (const folder of audienceFolders(filePath, options.contentDir))
+      folderAudiences[folder] = (await readMeta(workspace, folder, ver, options)).audience;
+    return effectiveAudiences(filePath, options.contentDir, {
       defaultAudiences: accessDefault,
       folderAudiences,
       pageAudiences: pageAudiences(text),
@@ -126,9 +130,6 @@ export function documentationTools(deps: ToolDependencies): AgentTool[] {
 
   /**
    * Notes for text a change copies out of a page with access labels into a more public one.
-   *
-   * The target's own audience decides whether it is more public: a page with no audience is
-   * public, and a page that keeps every label of the source is not more public at all.
    */
   const leakNotes = async (set: ChangeSet): Promise<string[]> => {
     const before: Record<string, string> = {};
@@ -144,18 +145,17 @@ export function documentationTools(deps: ToolDependencies): AgentTool[] {
     }
     const added = addedText(set, before);
     const targetAudiences = new Map<string, string[]>();
-    for (const { path } of added) {
-      if (targetAudiences.has(path)) continue;
+    for (const { path: targetPath } of added) {
+      if (targetAudiences.has(targetPath)) continue;
       let text: string | null = null;
       try {
-        text = await workspace.read(path);
+        text = await workspace.read(targetPath);
       } catch {
         // A path the workspace refuses is reported, with a reason, when the change is checked.
       }
-      // The new side of a move is not on disk yet, so its own text stands in for the file.
-      const moved = movedTo.get(path);
+      const moved = movedTo.get(targetPath);
       if (text === null && moved !== undefined) text = before[moved] ?? null;
-      targetAudiences.set(path, await audiencesFor(path, text ?? ''));
+      targetAudiences.set(targetPath, await audiencesFor(targetPath, text ?? ''));
     }
     return leakSources({
       added,
@@ -220,7 +220,6 @@ export function documentationTools(deps: ToolDependencies): AgentTool[] {
             if (matches.length + found.length >= most) break;
           }
           if (found.length === 0) continue;
-          // Only the lines the agent was shown are recorded, not the whole page.
           ledger.record({
             route: page.route,
             audiences: await audiencesFor(page.path, body),
@@ -229,6 +228,241 @@ export function documentationTools(deps: ToolDependencies): AgentTool[] {
           matches.push(...found);
         }
         return matches.length ? matches.join('\n') : `Nothing mentions "${text}".`;
+      },
+    }),
+
+    tool({
+      name: 'get_site_config',
+      description:
+        'Read the project docs.config.json summary (name, description, versions, languages, navbar, footer, OpenAPI specs). Read-only.',
+      parameters: {},
+      run: async () => {
+        const configPath = path.join(workspace.root, 'docs.config.json');
+        if (!existsSync(configPath)) return 'No docs.config.json found; defaults are in use.';
+        const loaded = loadProject(workspace.root);
+        const { name, description, url, basePath, language, languages, versions, navbar, footer, openapi } =
+          loaded.config;
+        return JSON.stringify(
+          { name, description, url, basePath, language, languages, versions, navbar, footer, openapi },
+          null,
+          2,
+        );
+      },
+    }),
+
+    tool({
+      name: 'get_theme',
+      description: 'Read the current theme.json settings and any WCAG contrast warnings.',
+      parameters: {},
+      run: async () => {
+        const raw = await workspace.read('theme.json');
+        let parsed: unknown = {};
+        if (raw) {
+          try {
+            parsed = JSON.parse(raw);
+          } catch {
+            return { text: 'theme.json is not valid JSON.', isError: true };
+          }
+        }
+        const validated = themeSchema.safeParse(parsed);
+        if (!validated.success) {
+          return {
+            text: `theme.json has invalid settings: ${validated.error.issues[0]?.message}`,
+            isError: true,
+          };
+        }
+        const warnings = accentProblems(validated.data);
+        return JSON.stringify(
+          { exists: raw !== null, theme: validated.data, contrastWarnings: warnings },
+          null,
+          2,
+        );
+      },
+    }),
+
+    tool({
+      name: 'update_theme',
+      description:
+        'Propose a theme.json update (preset: proof|minimal|graphite|meadow|editorial, brand, colors.light/dark, font, fontFamily, fontSize, lineHeight, readingWidth, fullWidth, radius, radiusPx, callouts, density, customCss). Automatically validates WCAG contrast and can auto-fix contrast when autoFixContrast is true.',
+      parameters: {
+        settings: z
+          .record(z.string(), z.unknown())
+          .describe('Theme fields to set or override on top of the current theme.json.'),
+        title: z.string().min(1).describe('Short proposal title, e.g. "Switch to Minimal preset".'),
+        summary: z.string().optional().describe('Why this visual change was proposed.'),
+        autoFixContrast: z
+          .boolean()
+          .optional()
+          .describe('When true, automatically nudge failing custom colours to meet WCAG AA (4.5:1).'),
+      },
+      writes: true,
+      run: async ({ settings, title, summary, autoFixContrast }) => {
+        const raw = await workspace.read('theme.json');
+        let existing: Record<string, unknown> = {};
+        if (raw) {
+          try {
+            existing = JSON.parse(raw) as Record<string, unknown>;
+          } catch {
+            existing = {};
+          }
+        }
+        const merged = { ...existing, ...settings };
+        const parsed = themeSchema.safeParse(merged);
+        if (!parsed.success) {
+          const issue = parsed.error.issues[0];
+          return {
+            text: `Theme settings are not valid (${issue?.path.join('.') || 'theme'}): ${issue?.message ?? 'invalid'}`,
+            isError: true,
+          };
+        }
+        const finalTheme = autoFixContrast ? fixThemeContrast(parsed.data) : parsed.data;
+        const warnings = accentProblems(finalTheme);
+        const content = `${JSON.stringify(finalTheme, null, 2)}\n`;
+        if (raw !== null && raw.trim() === content.trim()) {
+          return 'theme.json already has those exact settings. No change proposed.';
+        }
+        return propose(
+          changeSet({
+            title,
+            summary: summary ?? 'Proposed theme update.',
+            operations: [{ kind: raw !== null ? 'update' : 'create', path: 'theme.json', content }],
+            notes: warnings,
+          }),
+        );
+      },
+    }),
+
+    tool({
+      name: 'get_navigation',
+      description:
+        'Read every _meta.json file in the documentation folder to see the exact sidebar structure.',
+      parameters: {},
+      run: async () => {
+        const metas = (await workspace.list()).filter((file) => path.posix.basename(file) === '_meta.json');
+        if (metas.length === 0) return 'No _meta.json files exist yet; sidebar uses alphabetical order.';
+        const parts: string[] = [];
+        for (const file of metas) {
+          const text = (await workspace.read(file)) ?? '';
+          parts.push(`## ${file}\n${text.trim()}`);
+        }
+        return parts.join('\n\n');
+      },
+    }),
+
+    tool({
+      name: 'set_navigation',
+      description: 'Propose the sidebar order for one folder. Names are file names without the extension.',
+      parameters: {
+        folder: z
+          .string()
+          .optional()
+          .describe('The folder inside the documentation. Empty for the top level.'),
+        order: z.array(z.string()).describe('Names in the order they should appear.'),
+        version,
+      },
+      writes: true,
+      run: async (input) =>
+        propose(
+          await setNavigationChange(workspace, options, {
+            ...(input.folder ? { folder: input.folder } : {}),
+            order: input.order,
+            ...(input.version ? { version: input.version } : {}),
+          }),
+        ),
+    }),
+
+    tool({
+      name: 'list_redirects',
+      description: 'List every redirect rule currently in redirects.txt.',
+      parameters: {},
+      run: async () => {
+        const raw = await workspace.read('redirects.txt');
+        if (!raw?.trim()) return 'There are no redirects yet.';
+        return raw.trim();
+      },
+    }),
+
+    tool({
+      name: 'add_redirect',
+      description: 'Propose adding an internal /old /new redirect rule to redirects.txt.',
+      parameters: {
+        from: z
+          .string()
+          .regex(/^\/[a-z0-9/_.-]*$/i, 'Start with / and use URL path characters.')
+          .describe('The old path, such as /old-guide.'),
+        to: z
+          .string()
+          .regex(/^\/[a-z0-9/_.-]*$/i, 'Start with / and use internal path characters.')
+          .describe('The new internal path, such as /guides/new-guide.'),
+      },
+      writes: true,
+      run: async ({ from, to }) => {
+        if (from === to) return { text: 'Redirect source and target must be different.', isError: true };
+        const existing = await workspace.read('redirects.txt');
+        const lines = (existing ?? '')
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter(Boolean);
+        const rule = `${from} ${to}`;
+        if (lines.includes(rule)) return `Redirect "${rule}" already exists.`;
+        const next = `${[...lines, rule].join('\n')}\n`;
+        return propose(
+          changeSet({
+            title: `Redirect ${from} to ${to}`,
+            summary: `Add redirect rule from ${from} to ${to} in redirects.txt.`,
+            operations: [
+              { kind: existing !== null ? 'update' : 'create', path: 'redirects.txt', content: next },
+            ],
+          }),
+        );
+      },
+    }),
+
+    tool({
+      name: 'audit_seo',
+      description:
+        'Audit every page for SEO & discoverability issues: missing or oversized descriptions, duplicate titles, missing headings, broken links, and orphan pages not listed in navigation.',
+      parameters: {},
+      run: async () => {
+        const [pages, validation, coverage] = await Promise.all([
+          pagesOf(workspace, options),
+          validateWorkspace(workspace.root),
+          coverageReport(workspace.root),
+        ]);
+        const titleMap = new Map<string, string[]>();
+        const shortDescriptions: string[] = [];
+        const longDescriptions: string[] = [];
+        for (const page of pages) {
+          const key = page.title.trim().toLowerCase();
+          titleMap.set(key, [...(titleMap.get(key) ?? []), page.route]);
+          if (page.description.length > 0 && page.description.length < 30) shortDescriptions.push(page.route);
+          if (page.description.length > 165) longDescriptions.push(page.route);
+        }
+        const duplicateTitles = [...titleMap.entries()]
+          .filter(([, routes]) => routes.length > 1)
+          .map(([t, routes]) => `"${t}" (${routes.join(', ')})`);
+        const lines = [
+          `Audited ${pages.length} page(s). Coverage score: ${Math.round(coverage.score * 100)}%.`,
+          coverage.missingDescription.length
+            ? `Missing description (${coverage.missingDescription.length}): ${coverage.missingDescription.join(', ')}`
+            : 'Descriptions: every page has one.',
+          shortDescriptions.length ? `Short descriptions (<30 chars): ${shortDescriptions.join(', ')}` : '',
+          longDescriptions.length ? `Long descriptions (>165 chars): ${longDescriptions.join(', ')}` : '',
+          duplicateTitles.length ? `Duplicate titles: ${duplicateTitles.join('; ')}` : '',
+          coverage.missingHeading.length
+            ? `Missing section headings: ${coverage.missingHeading.join(', ')}`
+            : '',
+          coverage.notInNavigation.length
+            ? `Orphan pages (not in _meta.json): ${coverage.notInNavigation.join(', ')}`
+            : '',
+          validation.brokenLinks.length
+            ? `Broken links (${validation.brokenLinks.length}): ${validation.brokenLinks
+                .slice(0, 15)
+                .map((l) => `${l.file}:${l.line} -> ${l.target}`)
+                .join('; ')}`
+            : 'Links: no broken links.',
+        ].filter(Boolean);
+        return lines.join('\n');
       },
     }),
 
@@ -314,28 +548,6 @@ export function documentationTools(deps: ToolDependencies): AgentTool[] {
           await movePageChange(workspace, options, {
             from: input.from,
             to: input.to,
-            ...(input.version ? { version: input.version } : {}),
-          }),
-        ),
-    }),
-
-    tool({
-      name: 'set_navigation',
-      description: 'Propose the sidebar order for one folder. Names are file names without the extension.',
-      parameters: {
-        folder: z
-          .string()
-          .optional()
-          .describe('The folder inside the documentation. Empty for the top level.'),
-        order: z.array(z.string()).describe('Names in the order they should appear.'),
-        version,
-      },
-      writes: true,
-      run: async (input) =>
-        propose(
-          await setNavigationChange(workspace, options, {
-            ...(input.folder ? { folder: input.folder } : {}),
-            order: input.order,
             ...(input.version ? { version: input.version } : {}),
           }),
         ),
