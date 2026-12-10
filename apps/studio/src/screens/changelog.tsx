@@ -18,6 +18,7 @@ import { Page, Panel } from '../ui/page.tsx';
 import { Callout, Empty, Loaded } from '../ui/states.tsx';
 import { useProject } from './project.tsx';
 
+/** The list of entries, and the form that publishes a new one. */
 export function ChangelogScreen() {
   const { project, can } = useProject();
   const entries = useChangelog(project.id);
