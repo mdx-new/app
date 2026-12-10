@@ -88,13 +88,26 @@ export async function createApp(platform: Platform) {
     const url = new URL(c.req.url);
     // Browsers attach cookies to cross-site requests, so changes must come from our own pages.
     if (!SAFE_METHODS.has(c.req.method) && c.req.header('cookie')) {
+      const secFetchSite = c.req.header('sec-fetch-site');
+      if (secFetchSite === 'cross-site') {
+        throw forbidden('Cross-site requests to the API are not allowed.');
+      }
       const origin = c.req.header('origin');
-      if (!origin || new URL(origin).host !== url.host) {
+      let originHost: string | null = null;
+      if (origin) {
+        try {
+          originHost = new URL(origin).host;
+        } catch {
+          originHost = null;
+        }
+      }
+      if (!originHost || originHost !== url.host) {
         throw forbidden('This request did not come from the dashboard.');
       }
     }
     await next();
     c.header('cache-control', 'no-store');
+    c.header('cross-origin-resource-policy', 'same-origin');
   });
 
   app.on(['GET', 'POST'], `${AUTH_PATH}/*`, (c) =>

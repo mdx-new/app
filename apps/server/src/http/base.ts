@@ -12,8 +12,10 @@ export function createBaseApp(platform: Platform) {
     c.header('x-content-type-options', 'nosniff');
     c.header('referrer-policy', 'strict-origin-when-cross-origin');
     c.header('x-frame-options', 'SAMEORIGIN');
+    c.header('permissions-policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+    c.header('cross-origin-opener-policy', 'same-origin');
     if (platform.config.docsUrl.startsWith('https:')) {
-      c.header('strict-transport-security', 'max-age=31536000');
+      c.header('strict-transport-security', 'max-age=31536000; includeSubDomains');
     }
   });
 
