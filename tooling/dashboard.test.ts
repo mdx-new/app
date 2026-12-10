@@ -238,6 +238,118 @@ async function checkDashboard(instance: Browser, viewport: { width: number; heig
   }
 }
 
+/**
+ * Exercises the Stage 3 non-coder authoring flows end to end in a real browser:
+ * creating a brand-new page from a template, customizing the site theme with live
+ * preview, and previewing both proposed changes visually on the Changes screen.
+ */
+async function checkStage3Flows(
+  instance: Browser,
+  viewport: { width: number; height: number },
+): Promise<void> {
+  const context = await instance.newContext({ viewport });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') errors.push(msg.text());
+  });
+  page.on('pageerror', (error) => errors.push(error.message));
+
+  try {
+    await page.goto(await services!.identity.createSignInLink(OWNER.email, '/_studio/', origin), {
+      waitUntil: 'load',
+    });
+
+    // 1. Visual Theme Editor: change preset & brand, verify live preview, propose theme.json.
+    await page.goto(`${origin}/_studio/projects/${projectId}/theme`, { waitUntil: 'load' });
+    await page.getByRole('heading', { name: 'theme.json' }).waitFor({ state: 'visible', timeout: TIME });
+    await page.locator('label', { hasText: 'Meadow' }).click();
+    const brandInput = page.getByRole('textbox', { name: 'Brand colour', exact: true });
+    await brandInput.fill('#1D6A4B');
+    const previewSwitch = page.locator('.st-editor-switch');
+    if (await previewSwitch.isVisible()) await previewSwitch.locator('label', { hasText: 'Preview' }).click();
+    const themeFrame = page.locator('iframe.st-theme-frame');
+    await themeFrame.waitFor({ state: 'visible', timeout: TIME });
+    await expect
+      .poll(
+        async () => themeFrame.evaluate((node) => (node as HTMLIFrameElement).getAttribute('srcdoc') ?? ''),
+        { timeout: TIME },
+      )
+      .toContain('/preview.css?theme=');
+
+    // Confirm no horizontal overflow at this viewport.
+    const themeOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(themeOverflow, 'theme editor sideways scroll').toBeLessThanOrEqual(1);
+
+    await page.getByRole('button', { name: 'Propose theme change' }).click();
+    const themeDialog = page.getByRole('dialog');
+    await themeDialog.waitFor({ state: 'visible', timeout: TIME });
+    await themeDialog.getByRole('button', { name: 'Propose change' }).click();
+    await page.waitForURL((url) => url.pathname.endsWith('/changes'), { timeout: TIME });
+    await page.getByText('Update site theme').waitFor({ state: 'visible', timeout: TIME });
+
+    // 2. Preview the proposed theme.json change visually on the Changes screen.
+    const themeFileView = page.locator('.st-file-view', { hasText: 'theme.json' }).first();
+    await themeFileView.locator('label', { hasText: 'Preview' }).click();
+    const themeChangeFrame = themeFileView.locator('iframe.st-change-preview-frame');
+    await themeChangeFrame.waitFor({ state: 'visible', timeout: TIME });
+    await expect
+      .poll(
+        async () =>
+          themeChangeFrame.evaluate((node) => (node as HTMLIFrameElement).getAttribute('srcdoc') ?? ''),
+        { timeout: TIME },
+      )
+      .toContain('/preview.css?theme=');
+
+    // 3. Create a brand-new page from the Pages screen using a template and propose it.
+    await page.goto(`${origin}/_studio/projects/${projectId}/pages`, { waitUntil: 'load' });
+    await page.getByRole('button', { name: 'New page' }).click();
+    const newDialog = page.getByRole('dialog');
+    await newDialog.waitFor({ state: 'visible', timeout: TIME });
+    await newDialog.getByRole('textbox', { name: 'Title' }).fill('Quickstart Guide');
+    expect(await newDialog.getByRole('textbox', { name: 'Address' }).inputValue()).toBe('/quickstart-guide');
+    await newDialog.getByRole('combobox', { name: 'Template' }).selectOption('tutorial');
+    await newDialog.getByRole('button', { name: 'Start writing' }).click();
+
+    await page.waitForURL(
+      (url) => url.pathname.endsWith('/edit') && url.searchParams.get('create') === 'true',
+      {
+        timeout: TIME,
+      },
+    );
+    await page.getByRole('heading', { name: /docs\/quickstart-guide\.mdx/ }).waitFor({
+      state: 'visible',
+      timeout: TIME,
+    });
+
+    await page.getByRole('button', { name: 'Propose page' }).click();
+    const proposeDialog = page.getByRole('dialog');
+    await proposeDialog.waitFor({ state: 'visible', timeout: TIME });
+    await proposeDialog.getByRole('button', { name: 'Propose page' }).click();
+    await page.waitForURL((url) => url.pathname.endsWith('/changes'), { timeout: TIME });
+    await page.getByText('Add /quickstart-guide').waitFor({ state: 'visible', timeout: TIME });
+
+    // 4. Preview the newly proposed Markdown page visually on the Changes screen.
+    const pageFileView = page.locator('.st-file-view', { hasText: 'docs/quickstart-guide.mdx' }).first();
+    await pageFileView.locator('label', { hasText: 'Preview' }).click();
+    const pageChangeFrame = pageFileView.locator('iframe.st-change-preview-frame');
+    await pageChangeFrame.waitFor({ state: 'visible', timeout: TIME });
+    await expect
+      .poll(
+        async () =>
+          pageChangeFrame.evaluate((node) => (node as HTMLIFrameElement).getAttribute('srcdoc') ?? ''),
+        { timeout: TIME },
+      )
+      .toContain('<h1>Quickstart Guide</h1>');
+
+    expect(errors, 'console/page errors during Stage 3 flows').toEqual([]);
+  } finally {
+    await context.close();
+  }
+}
+
 beforeAll(async () => {
   const missing: string[] = [];
   if (!existsSync(chromium.executablePath()))
@@ -337,5 +449,10 @@ describe('dashboard in Chromium', () => {
   it('edits a page at a phone width', async (context) => {
     if (skip || !browser) return context.skip(skip || 'the browser did not start');
     await checkDashboard(browser, { width: 390, height: 844 });
+  }, 120_000);
+
+  it('customizes the theme, creates a new page, and previews proposed changes', async (context) => {
+    if (skip || !browser) return context.skip(skip || 'the browser did not start');
+    await checkStage3Flows(browser, { width: 1440, height: 900 });
   }, 120_000);
 });
