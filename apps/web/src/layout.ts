@@ -20,8 +20,18 @@ export interface PageMeta {
   llmsSummary?: string;
 }
 
+/**
+ * The absolute address stamped into canonical links, Open Graph tags, `sitemap.xml`
+ * and `llms.txt`. A deploy sets `SITE_ORIGIN` to its own domain; the trailing slash is
+ * dropped so `${SITE_ORIGIN}${path}` never doubles it.
+ */
 export const SITE_ORIGIN = process.env.SITE_ORIGIN?.replace(/\/$/, '') || 'https://mdx.new';
 
+/**
+ * Escapes text for HTML. Every value that is not a fixed string (titles, descriptions,
+ * commands, addresses) goes through it before it is put in a page, so a quote or a
+ * `<` in content can never break the markup or start a tag.
+ */
 export function esc(value: string): string {
   return value
     .replace(/&/g, '&amp;')
@@ -31,16 +41,34 @@ export function esc(value: string): string {
     .replace(/'/g, '&#39;');
 }
 
+/**
+ * The broken-ring logo, inline so it costs no request and inherits `currentColor`.
+ * `aria-hidden` and `focusable="false"` keep it out of the accessibility tree: the
+ * "MDX.new" text beside it is the name a reader (or screen reader) needs.
+ */
 export const BRAND_MARK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-420 -420 840 840" aria-hidden="true" focusable="false"><path d="M7.3 -419.9A420 420 0 0 1 374.2 -190.7L267.3 -136.2A300 300 0 0 0 5.2 -300.0ZM419.9 7.3A420 420 0 0 1 190.7 374.2L136.2 267.3A300 300 0 0 0 300.0 5.2ZM-7.3 419.9A420 420 0 0 1 -374.2 190.7L-267.3 136.2A300 300 0 0 0 -5.2 300.0ZM-419.9 -7.3A420 420 0 0 1 -190.7 -374.2L-136.2 -267.3A300 300 0 0 0 -300.0 -5.2ZM-173.2 -100.0A200 200 0 0 1 58.5 -191.3L26.3 -86.1A90 90 0 0 0 -77.9 -45.0ZM173.2 -100.0A200 200 0 0 1 136.4 146.3L61.4 65.8A90 90 0 0 0 77.9 -45.0ZM0.0 200.0A200 200 0 0 1 -194.9 45.0L-87.7 20.2A90 90 0 0 0 0.0 90.0Z"/></svg>`;
 
+/**
+ * Sets the colour mode before the page paints, from the reader's saved choice or
+ * their system preference. It runs inline in <head> (not deferred) because the
+ * point is to avoid a flash of the wrong theme; a failure (storage disabled) just
+ * leaves the default.
+ */
 const THEME_INIT_SCRIPT = `(function(){try{var s=localStorage.getItem('mdxnew-web-theme');var m=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=m;}catch(e){}})();`;
 
+/**
+ * Wraps one page's body in the shared document: metadata, canonical address,
+ * social tags, the font preloads, the navigation and the footer. Every route goes
+ * through it, so the site stays consistent and each page file only writes content.
+ */
 export function renderPage(meta: PageMeta, bodyHtml: string): string {
   const fullTitle = meta.path === '/' ? meta.title : `${meta.title} — MDX.new`;
   const canonical = `${SITE_ORIGIN}${meta.path === '/' ? '/' : meta.path}`;
   const navLink = (href: string, label: string, key: PageMeta['section']) =>
     `<a href="${href}"${meta.section === key ? ' aria-current="page"' : ''}>${label}</a>`;
 
+  // "<" is escaped as < inside the JSON so a title containing "</script>"
+  // cannot end the script element early.
   const ldScripts = (Array.isArray(meta.jsonLd) ? meta.jsonLd : meta.jsonLd ? [meta.jsonLd] : [])
     .map(
       (obj) => `<script type="application/ld+json">${JSON.stringify(obj).replace(/</g, '\\u003c')}</script>`,
@@ -168,6 +196,10 @@ export function renderPage(meta: PageMeta, bodyHtml: string): string {
 `;
 }
 
+/**
+ * A copyable one-line command. The command is repeated in `data-copy` so the
+ * script copies the exact text even when the visible span is styled or wrapped.
+ */
 export function cliPill(command: string): string {
   return `<div class="cli-pill"><span class="prompt">$</span><span>${esc(command)}</span><button class="cli-copy" type="button" data-copy="${esc(command)}">Copy</button></div>`;
 }
