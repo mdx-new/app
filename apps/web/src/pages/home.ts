@@ -65,9 +65,7 @@ export function buildHomePage(): { path: string; title: string; llmsSummary: str
     <div class="container">
       <div class="eyebrow">Open source, Apache-2.0</div>
       <h1 style="max-width:780px;">Ship docs like you ship code.</h1>
-      <p class="lead">
-        Markdown in your repository, one command to build it, and a pull request before anything goes live.
-      </p>
+      <p class="lead">Documentation, built like software.</p>
       <div class="hero-actions">
         ${cliPill('npx @mdxnew/cli init my-docs')}
         <a class="btn btn-primary" href="/playground">Try it in the playground</a>
