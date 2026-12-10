@@ -20,6 +20,17 @@ playwright-report/
 *.log
 .DS_Store
 .claude/
+.claude-subq/
 .verify/
 /launch/
 design/screenshots/_wip/
+# Agent and editor tool settings, kept locally and never published.
+.agents/
+.amp/
+.codex/
+.copilot/
+.gemini/
+.opencode/
+.mcp.json
+opencode.jsonc
+HANDOFF.md
