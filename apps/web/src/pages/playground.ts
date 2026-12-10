@@ -1,3 +1,8 @@
+/**
+ * `/playground`: the editor and theme customizer anyone can try without an
+ * account. The page is static HTML; all of the behaviour is in
+ * `assets/playground.js`, which only this page loads.
+ */
 import { cliPill, renderPage } from '../layout.ts';
 
 export function buildPlaygroundPage(): { path: string; title: string; llmsSummary: string; html: string } {
