@@ -1,6 +1,6 @@
 # Project status
 
-**Last updated:** 2026-12-08. This file is the record of what is built, what was checked and what is not done.
+**Last updated:** 2026-12-09. This file is the record of what is built, what was checked and what is not done.
 The project became a Git repository on 2026-12-06; work before that day is recorded only here.
 
 ## Milestones
@@ -354,7 +354,7 @@ Found by a read-only audit of the server modules and fixed the same day:
   MRR 0.933 over 15 questions. It measures where the assistant looks, not the answer it
   writes, so it needs no model key.
 
-## Stage 3 of PLAN.md: anyone can write (started)
+## Stage 3 of PLAN.md: anyone can write (in progress)
 
 * **Editor toolbar (2026-12-07).** The dashboard's page editor now has a formatting toolbar
   (bold, italic, inline code, link, heading, lists, quote, code block, table, callout, side
@@ -366,13 +366,32 @@ Found by a read-only audit of the server modules and fixed the same day:
 * **Comments on a change (2026-12-08).** A change's card has a comment thread (any member
   who can read it may comment; the author or a reviewer may delete), and the guide says
   so.
-* **Visual mode (2026-12-08).** Beside Write and Preview, the editor shows each block of the
-  page as a unit to edit (headings, paragraphs, lists, quotes, tables), with metadata fields
-  for the front matter and move/insert/delete actions; code, components and HTML stay as
-  source one click away. Every edit goes through the block model, so a block nobody touched
-  is byte-identical. Checked in a headless browser: editing a block changed exactly that
-  line of the source, and moving one left the rest intact. Undo and caret placement were
-  not checked, and need a person in a real browser.
+* **Visual mode and round-trip proof (2026-12-08, 09).** Beside Write and Preview, the editor
+  shows each block of the page as a unit to edit (headings, paragraphs, lists, quotes,
+  tables), with metadata fields for the front matter, inline formatting shortcuts, and
+  move/insert/delete actions (including inserting a first block on an empty page); code,
+  components and HTML stay as source one click away. Every edit goes through the block
+  model, so a block nobody touched is byte-identical. `apps/studio/test/ui/roundtrip.test.ts`
+  checks byte-for-byte coverage, surgical block edits, reversible moves and schema-valid
+  front matter edits (fixing YAML list serialization for `tags` and no-trailing-newline
+  block swaps) across every Markdown/MDX file in the repository plus 1,000 generated pages.
+  Undo and caret placement still need a person in a real browser.
+* **Visual theme editor (2026-12-09).** A **Theme** screen in the dashboard edits
+  `theme.json` visually (preset, brand palette, temperature, surface, light/dark accent
+  overrides with live WCAG contrast warnings, font voice, body size, heading weight, reading
+  width, corners, callout style, density, appearance, numbering, sidebar and contents) next
+  to a live light/dark preview of a real project page, and proposes the updated `theme.json`
+  as a normal change for review (never writing straight to the published branch).
+* **Create new pages in Studio (2026-12-09).** **New page** on the Pages screen picks a
+  title, auto-slugified address and Diátaxis template (Blank, How-to, Tutorial, Reference,
+  Explanation), opens the page in the editor, and proposes creating the file via
+  `POST /projects/:id/changes` with `operation: "create"`.
+* **Rendered preview on proposed changes (2026-12-09).** Each proposed `.md`, `.mdx` or
+  `theme.json` file on the Changes screen has a **Diff | Preview** toggle so reviewers can
+  inspect the rendered page (in light or dark mode, with diagnostics) before accepting.
+  Checked end to end in headless Chromium (`tooling/dashboard.test.ts`).
+* **Still waiting for people:** an outside non-coder changing a page and getting it
+  published without help.
 
 ## Differences from the architecture
 
