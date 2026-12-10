@@ -9,15 +9,15 @@ export function buildPricingPage(): { path: string; title: string; llmsSummary: 
   const path = '/pricing';
   const title = 'Pricing';
   const description =
-    'Radical pricing clarity: every MDX.new feature is free forever under Apache-2.0 self-hosted. Optional Managed Cloud charges only for hosting and enterprise assurances—never per seat or per AI credit.';
+    'Every feature is free to run yourself under Apache-2.0. Paid hosting, when it opens, will charge for hosting and assurances only, never per seat or per AI credit.';
 
   const body = `
   <section class="hero" style="padding:56px 0 40px;">
     <div class="container">
-      <div class="eyebrow">Apache-2.0 &middot; Zero feature walls</div>
-      <h1>Free to self-host everything. Flat pricing if we host it for you.</h1>
+      <div class="eyebrow">Apache-2.0 &middot; No feature walls</div>
+      <h1>Free to run yourself. You would only pay for hosting.</h1>
       <p class="lead">
-        We never lock SSO, visual editing, custom themes, OpenAPI Try-it, private docs, or AI features behind an enterprise paywall. Self-hosted and Managed Cloud run the exact same codebase.
+        Sign-in, visual editing, themes, OpenAPI Try-it, private docs and the AI features are not kept for a paid plan. Hosting it for you is the only thing we would charge for, and that service is planned, not open yet.
       </p>
     </div>
   </section>
@@ -26,16 +26,16 @@ export function buildPricingPage(): { path: string; title: string; llmsSummary: 
     <div class="container">
       <div class="grid-2">
         <div class="card">
-          <span class="pill-badge pill-good">Apache-2.0 Open Source</span>
-          <h2 style="margin-top:6px;">Self-Hosted — $0 forever</h2>
-          <p>Run static HTML anywhere, or deploy the Node Server + SQLite/Postgres on your own cloud or VPS.</p>
+          <span class="pill-badge pill-good">Apache-2.0 open source</span>
+          <h2 style="margin-top:6px;">Run it yourself: free</h2>
+          <p>Serve the static site from any host, or run the Node server with SQLite or Postgres on your own machine or VPS.</p>
           <ul class="check-list" style="margin:14px 0;">
-            <li>Unlimited editors, readers, sites, versions, and languages</li>
-            <li>Visual Editor, Navigation Editor &amp; WCAG Theme Editor</li>
-            <li>Private docs with OIDC SSO &amp; per-folder access labels</li>
-            <li>OpenAPI 3.x generator + interactive Try-it playground</li>
-            <li>BYOM Reader AI, self-hosted MCP server &amp; ⌘J Docs Agent</li>
-            <li>All 6 importers (MkDocs, Mintlify, GitBook, Docusaurus, Nextra, ReadMe)</li>
+            <li>As many editors, readers, sites, versions and languages as you like</li>
+            <li>Visual editor, navigation editor and the checked theme editor</li>
+            <li>Private docs with OIDC sign-in and per-folder access rules</li>
+            <li>OpenAPI generator and the interactive Try-it panel</li>
+            <li>Reader answers with your own model, an MCP server and the ⌘J agent</li>
+            <li>Six importers: MkDocs, Mintlify, GitBook, Docusaurus, Nextra and ReadMe</li>
           </ul>
           <div style="margin-top:auto;padding-top:10px;">
             ${cliPill('npx @mdxnew/cli init my-docs')}
@@ -43,28 +43,28 @@ export function buildPricingPage(): { path: string; title: string; llmsSummary: 
         </div>
 
         <div class="card">
-          <span class="pill-badge">Optional managed operations</span>
-          <h2 style="margin-top:6px;">Managed Cloud — Flat per project</h2>
-          <p>For teams who want zero DevOps overhead while keeping full Apache-2.0 exit rights at any time.</p>
+          <span class="pill-badge">Planned</span>
+          <h2 style="margin-top:6px;">Hosted for you: not open yet</h2>
+          <p>For teams who would rather not run a server, while keeping the right to leave at any time. This service does not exist yet.</p>
           <ul class="check-list" style="margin:14px 0;">
-            <li>Zero seat meters and zero AI message/credit markups</li>
-            <li>Global edge CDN, custom domains, and automatic TLS</li>
-            <li>Managed PostgreSQL backups &amp; preview deployments per PR</li>
-            <li>Optional enterprise SLA, data residency, and dedicated support</li>
-            <li>Leave any day: your repo already holds every file and config</li>
+            <li>No per-seat charge and no markup on AI messages</li>
+            <li>A global CDN, custom domains and automatic certificates</li>
+            <li>Managed database backups and a preview of every pull request</li>
+            <li>Support, an SLA and data residency as options</li>
+            <li>Leaving is one clone: your repository already holds every file</li>
           </ul>
           <div style="margin-top:auto;padding-top:10px;">
-            <a class="btn btn-primary" href="/playground">Try live playground</a>
-            <a class="btn" href="/security" style="margin-left:8px;">Read security model</a>
+            <a class="btn btn-primary" href="/playground">Try the playground</a>
+            <a class="btn" href="/security" style="margin-left:8px;">Read the security page</a>
           </div>
         </div>
       </div>
 
       <div style="margin-top:36px;">
-        <h2>Why no seat or AI credit meters?</h2>
+        <h2>Why no per-seat or AI-credit charges?</h2>
         <div class="prose">
-          <p>Per-seat pricing punishes teams for inviting engineers, support staff, and product managers to fix typos. Per-message AI pricing adds unpredictable bills on top of foundation models you already pay for.</p>
-          <p>With MDX.new, everyone on your team can propose documentation edits through Git pull requests, and you connect your own LLM provider key directly with per-project rate limits and monthly budget caps.</p>
+          <p>A per-seat price punishes a team for letting support staff or product managers fix a typo. Charging per AI message adds an unpredictable bill on top of the model you already pay for.</p>
+          <p>Here, anyone on the team can propose a documentation edit through a Git pull request, and you connect your own model key directly, with rate limits and a monthly cap per project.</p>
         </div>
       </div>
     </div>
@@ -88,17 +88,17 @@ export function buildPricingPage(): { path: string; title: string; llmsSummary: 
  */
 export function buildSecurityPage(): { path: string; title: string; llmsSummary: string; html: string } {
   const path = '/security';
-  const title = 'Security Architecture';
+  const title = 'Security';
   const description =
-    'How MDX.new keeps documentation builds, visual editing, SVG uploads, custom CSS, and AI agents safe by default.';
+    'How MDX.new keeps builds, editing, uploads, custom CSS and AI agents safe: no code execution, proposal-only agents, checked outbound addresses, sanitizers and secret scanning.';
 
   const body = `
   <section class="hero" style="padding:56px 0 40px;">
     <div class="container">
-      <div class="eyebrow">Security by architecture</div>
-      <h1>Defense in depth for docs, themes, and AI agents.</h1>
+      <div class="eyebrow">Security</div>
+      <h1>How MDX.new keeps your docs and agents safe.</h1>
       <p class="lead">
-        Documentation platforms sit on your company's domain and connect to your Git repositories. MDX.new treats security as a tested invariant, not an afterthought.
+        Documentation sits on your domain and connects to your Git repository, so the safeguards are covered by tests rather than promised here.
       </p>
     </div>
   </section>
@@ -107,16 +107,16 @@ export function buildSecurityPage(): { path: string; title: string; llmsSummary:
     <div class="container">
       <div class="grid-2">
         <div class="card">
-          <h3>Data-mode compiler (zero repo code execution)</h3>
-          <p>By default, building a repository never evaluates arbitrary JavaScript inside MDX files and never installs untrusted packages. Published output is static HTML with strict HTML escaping.</p>
+          <h3>Your repository's code is never run</h3>
+          <p>Building reads MDX as data: the JavaScript inside it is never evaluated, and nothing from the repository is installed. What comes out is static HTML, escaped.</p>
         </div>
         <div class="card">
-          <h3>Proposal-only AI agent boundary</h3>
-          <p>Automated monorepo boundary tests guarantee that agent and assistant modules have zero import path to the publishing module. Agents can only open reviewable proposals—never push live—and <code>docs.config.json</code> remains read-only to agents.</p>
+          <h3>Agents can only propose</h3>
+          <p>A test in the repository fails if agent or assistant code gains any import path to the publishing module. Agents open proposals for review, never push to the live branch, and <code>docs.config.json</code> stays read-only to them.</p>
         </div>
         <div class="card">
-          <h3>SSRF, CSRF &amp; strict HTTP headers</h3>
-          <p>Server-side outbound URLs pass an SSRF guard blocking private/loopback/metadata IP ranges and DNS rebinding. State-changing routes enforce Origin/Referer CSRF checks and strict CSP, X-Frame-Options, and Referrer-Policy headers.</p>
+          <h3>Checked addresses, cross-site writes refused</h3>
+          <p>An outbound address you configure must be http(s), with no embedded password, and is refused if it names a cloud metadata service or a link-local, loopback or private address (unless the operator allows a local model). The check reads the address as written; a name that resolves to a private address is a known limit. A change sent with your cookie must come from the dashboard's own origin, and every response carries a strict Content-Security-Policy, frame and referrer rules.</p>
         </div>
         <div class="card">
           <h3>Safe SVG &amp; Custom CSS sanitization</h3>
@@ -133,8 +133,9 @@ export function buildSecurityPage(): { path: string; title: string; llmsSummary:
       </div>
 
       <div class="prose" style="margin-top:36px;">
-        <h2>Verified continuously</h2>
-        <p>Every pull request runs automated security tests covering SSRF blocking, CSRF rejection, SVG XSS stripping, CSS sanitization, secret detection, staff-only leak prevention, agent token scoping, and module dependency boundaries.</p>
+        <h2>Checked by tests</h2>
+        <p>Every pull request runs tests for blocked outbound addresses, refused cross-site writes, stripped SVG scripts, sanitized CSS, detected secrets, staff-only text kept out of public pages, token scopes, and module boundaries.</p>
+        <p>It has not had an outside security audit yet. If you find a problem, the disclosure policy is in <code>SECURITY.md</code>.</p>
         <p><a href="/compare">Compare MDX.new with other platforms &rarr;</a></p>
       </div>
     </div>
