@@ -1,0 +1,100 @@
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { afterAll, describe, expect, it } from 'vitest';
+import { buildMarketingSite } from '../src/build.ts';
+import { esc } from '../src/layout.ts';
+
+const tempDir = mkdtempSync(path.join(tmpdir(), 'mdxnew-web-test-'));
+
+afterAll(() => {
+  rmSync(tempDir, { recursive: true, force: true });
+});
+
+describe('MDX.new marketing site (apps/web)', () => {
+  const { pages } = buildMarketingSite(tempDir);
+
+  it('builds all expected routes including playground, 6 comparisons, 6 migrations, templates, 7 features, pricing, and security', () => {
+    const routes = new Set(pages.map((p) => p.path));
+    const expected = [
+      '/',
+      '/playground',
+      '/templates',
+      '/pricing',
+      '/security',
+      '/compare',
+      '/compare/mintlify',
+      '/compare/gitbook',
+      '/compare/mkdocs',
+      '/compare/readme',
+      '/compare/docusaurus',
+      '/compare/fumadocs',
+      '/migrate',
+      '/migrate/mkdocs',
+      '/migrate/mintlify',
+      '/migrate/gitbook',
+      '/migrate/docusaurus',
+      '/migrate/nextra',
+      '/migrate/readme',
+      '/features',
+      '/features/visual-editor',
+      '/features/theme-customization',
+      '/features/reader-ai-mcp',
+      '/features/documentation-agent',
+      '/features/private-docs',
+      '/features/api-reference',
+      '/features/feedback-changelog',
+    ];
+    for (const route of expected) {
+      expect(routes.has(route)).toBe(true);
+      const file =
+        route === '/' ? path.join(tempDir, 'index.html') : path.join(tempDir, route.slice(1), 'index.html');
+      expect(existsSync(file)).toBe(true);
+    }
+  });
+
+  it('has zero broken internal links across all generated HTML pages', () => {
+    const validTargets = new Set([...pages.map((p) => p.path), '/llms.txt', '/sitemap.xml', '/robots.txt']);
+    const broken: string[] = [];
+    for (const page of pages) {
+      for (const match of page.html.matchAll(/href="(\/[^"#?]*)"/g)) {
+        const href = match[1]!;
+        if (href.startsWith('/assets/')) {
+          if (!existsSync(path.join(tempDir, href.slice(1)))) broken.push(`${page.path} -> ${href}`);
+        } else if (!validTargets.has(href)) {
+          broken.push(`${page.path} -> ${href}`);
+        }
+      }
+    }
+    expect(broken).toEqual([]);
+  });
+
+  it('generates llms.txt, sitemap.xml, robots.txt, and home JSON-LD', () => {
+    const llms = readFileSync(path.join(tempDir, 'llms.txt'), 'utf8');
+    const sitemap = readFileSync(path.join(tempDir, 'sitemap.xml'), 'utf8');
+    const robots = readFileSync(path.join(tempDir, 'robots.txt'), 'utf8');
+    const home = readFileSync(path.join(tempDir, 'index.html'), 'utf8');
+
+    expect(llms).toContain('# MDX.new');
+    expect(llms).toContain('/compare/mkdocs');
+    expect(llms).toContain('/playground');
+    expect(sitemap).toContain('<urlset');
+    expect(sitemap).toContain('/security');
+    expect(robots).toContain('Sitemap:');
+    expect(home).toContain('application/ld+json');
+    expect(home).toContain('SoftwareApplication');
+  });
+
+  it('stays well under strict zero-bloat asset budgets', () => {
+    const cssBytes = statSync(path.join(tempDir, 'assets/styles.css')).size;
+    const webJsBytes = statSync(path.join(tempDir, 'assets/web.js')).size;
+    const pgJsBytes = statSync(path.join(tempDir, 'assets/playground.js')).size;
+    expect(cssBytes).toBeLessThan(20_000);
+    expect(webJsBytes).toBeLessThan(10_000);
+    expect(pgJsBytes).toBeLessThan(20_000);
+  });
+
+  it('escapes HTML safely in esc()', () => {
+    expect(esc(`<script>alert("x")</script>`)).toBe('&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;');
+  });
+});
