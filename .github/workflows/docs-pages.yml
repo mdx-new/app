@@ -1,5 +1,9 @@
 # Publishes this documentation with MDX.new itself, on GitHub Pages.
-# Needs: Settings -> Pages -> Source: GitHub Actions, once the repository exists.
+#
+# GitHub Pages has to be switched on first, and only the repository owner can do that:
+# Settings -> Pages -> Source: GitHub Actions, then a repository variable named
+# DOCS_PAGES_ENABLED with the value true. Until that variable exists the job is skipped
+# rather than failing, so the default branch stays green without a setting nobody made.
 name: docs-pages
 on:
   push:
@@ -14,6 +18,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   deploy:
+    if: vars.DOCS_PAGES_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:

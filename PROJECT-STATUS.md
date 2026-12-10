@@ -21,7 +21,7 @@ The project became a Git repository on 2026-12-06; work before that day is recor
 | 12 | Community feedback, roadmap and changelog | **Done** |
 | 13 | Open-source readiness | **Done**, apart from three things only the owner can supply (below) |
 | 14 | Marginalia design, dashboard editor and change review | **Done** (checked in Chrome only; look replaced in 16) |
-| 15 | Ready for GitHub | **Done** locally; the workflows have not yet run on GitHub |
+| 15 | Ready for GitHub | **Done**, and the checks now run on GitHub: every job passes on Ubuntu and macOS with Node 24 and 26, the container builds and answers `/readyz`, and publishing this documentation waits for Pages to be switched on |
 | 16 | The new brand | **Done** (checked in Chrome only) |
 
 ## How to run the checks
@@ -215,7 +215,8 @@ Built from the owner's research in `research/design/`.
 * **Added:** a release workflow (a version tag publishes a container image and a release page), weekly dependency updates, brand files in `brand/`, `.gitattributes`, `.editorconfig`, `.nvmrc`.
 * **Fixed:** the ignore rules would have left out `product/data/` and `research/data/`; the notice file did not credit three of the fonts, and two font licence files lacked their copyright line; CI used old versions of its actions.
 * **Checked:** type check, lint, 517 tests (1 skipped), dashboard build and documentation check pass; both workflow files pass `actionlint`; the container image builds, starts and serves the dashboard (built locally from a copy of the Dockerfile without `--chmod`, which this computer's Docker cannot run).
-* **Not checked:** neither workflow has run on GitHub. The release image is for Intel/AMD machines only.
+* **Not checked:** the release workflow has not been run since; the release image is for Intel/AMD machines only.
+* **On GitHub (2026-12-10):** `ci` passes on the four-way matrix — `ubuntu-latest` and `macos-latest`, Node 24 and 26 — and its `docker` job builds the container from `compose.yaml`, waits for it and gets a 200 from `/readyz`. The sign-off job is skipped outside pull requests, as intended. `docs-pages` failed on every push with "Get Pages site failed … Not Found", because GitHub Pages was never switched on for the repository. Only the owner can do that, so the job now runs only when the repository variable `DOCS_PAGES_ENABLED` is `true`, and is skipped rather than red until then.
 
 ### Milestone 16: the new brand (2026-12-06)
 
