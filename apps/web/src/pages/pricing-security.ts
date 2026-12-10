@@ -1,3 +1,8 @@
+/**
+ * `/pricing` and `/security`: what it costs and what is promised about safety.
+ * Both pages state the project's standing decisions (no feature walls, no
+ * seat or AI meters) rather than a price list that does not exist yet.
+ */
 import { cliPill, renderPage } from '../layout.ts';
 
 export function buildPricingPage(): { path: string; title: string; llmsSummary: string; html: string } {
@@ -75,6 +80,12 @@ export function buildPricingPage(): { path: string; title: string; llmsSummary: 
   };
 }
 
+/**
+ * `/security`: the safety claims, each one matching a real mechanism in the
+ * code (data-mode compiler, agent boundary, SSRF/CSRF guards, sanitizers,
+ * scanners, access-scoped retrieval). Keep the wording tied to what the tests
+ * actually check rather than what sounds reassuring.
+ */
 export function buildSecurityPage(): { path: string; title: string; llmsSummary: string; html: string } {
   const path = '/security';
   const title = 'Security Architecture';
