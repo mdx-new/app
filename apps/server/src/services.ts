@@ -59,7 +59,9 @@ export async function createServices(platform: Platform): Promise<Services> {
   const tokens = createTokens(db);
   const publishing = createPublishing(platform);
   const view = createReading(platform, publishing);
-  const assistantSettings = createAssistantSettings(db, platform.secrets);
+  const assistantSettings = createAssistantSettings(db, platform.secrets, {
+    allowLocal: platform.config.allowLocalRepos,
+  });
   const assistant = createAssistant({
     platform,
     view,
