@@ -32,6 +32,18 @@ describe('moveBlock', () => {
     expect(edit.focus).toBe('## A\n\n## B\n\n'.length);
   });
 
+  it('keeps blocks separated when the last block has no trailing newline', () => {
+    const source = 'First\n\nSecond';
+    const moved = applyEdit(source, moveBlock(source, 2, -1)!);
+    expect(moved).toBe('Second\n\nFirst');
+    expect(applyEdit(moved, moveBlock(moved, 0, 1)!)).toBe(source);
+
+    const crlf = 'First\r\n\r\nSecond';
+    const movedCrlf = applyEdit(crlf, moveBlock(crlf, 2, -1)!);
+    expect(movedCrlf).toBe('Second\r\n\r\nFirst');
+    expect(applyEdit(movedCrlf, moveBlock(movedCrlf, 0, 1)!)).toBe(crlf);
+  });
+
   it('keeps the gap between the two blocks exactly as it was', () => {
     const source = 'First\n\n\n\nSecond\n';
     const edit = moveBlock(source, 2, -1)!;
@@ -180,9 +192,15 @@ describe('readFrontMatter', () => {
 
   it('writes over a block list without leaving its items behind', () => {
     const source = '---\ntitle: T\ntags:\n  - one\n  - two\n---\nBody\n';
-    const next = setFrontMatter(source, { tags: 'one, three' });
-    expect(next).toBe('---\ntitle: T\ntags: "one, three"\n---\nBody\n');
+    const next = setFrontMatter(source, { tags: ['one', 'three'] });
+    expect(next).toBe('---\ntitle: T\ntags: [one, three]\n---\nBody\n');
     expect(readFrontMatter(next).tags).toBe('one, three');
+  });
+
+  it('removes a key when cleared to empty string or empty list', () => {
+    const source = '---\ntitle: T\ndescription: Old\ntags:\n  - one\n---\nBody\n';
+    const next = setFrontMatter(source, { description: '', tags: [] });
+    expect(next).toBe('---\ntitle: T\n---\nBody\n');
   });
 
   it('writes over folded text as one value', () => {

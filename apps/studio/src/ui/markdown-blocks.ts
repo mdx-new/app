@@ -499,18 +499,32 @@ function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+export type FrontMatterValue = string | string[] | undefined;
+
+/** Formats a front matter value as YAML, or returns null when the key should be removed. */
+function formatYamlValue(value: FrontMatterValue): string | null {
+  if (value === undefined) return null;
+  if (Array.isArray(value)) {
+    const items = value.map((item) => item.trim()).filter(Boolean);
+    if (items.length === 0) return null;
+    return `[${items.map(yamlScalar).join(', ')}]`;
+  }
+  if (value === '') return null;
+  return yamlScalar(value);
+}
+
 /** Updates keys in place and appends the rest, keeping every other front matter line as it was. */
-function mergeFields(inner: Line[], fields: [string, string][], eol: string): string[] {
+function mergeFields(inner: Line[], fields: [string, FrontMatterValue][], eol: string): string[] {
   const out = inner.map((line) => ({ body: line.body, text: line.text }));
   for (const [key, value] of fields) {
     const pattern = new RegExp(`^${escapeRegExp(key)}[ \\t]*:`);
     const at = out.findIndex((line) => pattern.test(line.body));
-    const body = `${key}: ${yamlScalar(value)}`;
+    const formatted = formatYamlValue(value);
     if (at === -1) {
+      if (formatted === null) continue;
+      const body = `${key}: ${formatted}`;
       out.push({ body, text: body + eol });
     } else {
-      const old = stripEol(out[at]!.text).eol;
-      out[at] = { body, text: body + (old || eol) };
       // A block list or folded value continues on the lines below, and those
       // belong to the key: they go with it rather than being left orphaned.
       let end = at + 1;
@@ -520,7 +534,14 @@ function mergeFields(inner: Line[], fields: [string, string][], eol: string): st
       ) {
         end += 1;
       }
-      out.splice(at + 1, end - at - 1);
+      if (formatted === null) {
+        out.splice(at, end - at);
+      } else {
+        const old = stripEol(out[at]!.text).eol;
+        const body = `${key}: ${formatted}`;
+        out[at] = { body, text: body + (old || eol) };
+        out.splice(at + 1, end - at - 1);
+      }
     }
   }
   return out.map((line) => line.text);
@@ -528,10 +549,11 @@ function mergeFields(inner: Line[], fields: [string, string][], eol: string): st
 
 /**
  * Sets keys in the front matter, adding a front matter block at the top when
- * there is none. Only the front matter block is touched; the rest of the page
- * is returned byte for byte.
+ * there is none. Arrays are written as YAML lists so schema-checked fields like
+ * `tags` stay valid, and empty or undefined values remove the key. Only the
+ * front matter block is touched; the rest of the page is returned byte for byte.
  */
-export function setFrontMatter(markdown: string, fields: Record<string, string>): string {
+export function setFrontMatter(markdown: string, fields: Record<string, FrontMatterValue>): string {
   const entries = Object.entries(fields);
   if (entries.length === 0) return markdown;
 
@@ -551,7 +573,15 @@ export function setFrontMatter(markdown: string, fields: Record<string, string>)
     );
   }
 
+  const lines = entries
+    .map(([key, value]) => {
+      const formatted = formatYamlValue(value);
+      return formatted === null ? null : `${key}: ${formatted}`;
+    })
+    .filter((line): line is string => line !== null);
+  if (lines.length === 0) return markdown;
+
   const eol = markdown.includes('\r\n') ? '\r\n' : '\n';
-  const body = entries.map(([key, value]) => `${key}: ${yamlScalar(value)}${eol}`).join('');
+  const body = lines.map((line) => `${line}${eol}`).join('');
   return `---${eol}${body}---${eol}${markdown}`;
 }

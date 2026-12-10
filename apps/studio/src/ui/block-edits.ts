@@ -43,10 +43,19 @@ export function moveBlock(markdown: string, index: number, step: -1 | 1): Edit |
 
   const [first, second] = step < 0 ? [other, block] : [block, other];
   const middle = markdown.slice(first.end, second.start);
-  const text = second.text + middle + first.text;
+  // If the last block of the file had no trailing newline, keep the line ending
+  // between the swapped blocks so they never fuse onto one line.
+  let top = second.text;
+  let bottom = first.text;
+  if (!top.endsWith('\n') && bottom.endsWith('\n')) {
+    const eol = bottom.endsWith('\r\n') ? '\r\n' : '\n';
+    top += eol;
+    bottom = bottom.slice(0, -eol.length);
+  }
+  const text = top + middle + bottom;
   // Where the moved block now begins: at the top of the region going up, after
   // the neighbour (and the gap) going down.
-  const focus = step < 0 ? first.start : first.start + second.text.length + middle.length;
+  const focus = step < 0 ? first.start : first.start + top.length + middle.length;
   return { from: first.start, to: second.end, text, focus };
 }
 
@@ -115,6 +124,46 @@ export function insertBlockAfter(
     text,
     focus: start + from,
     select: [start + from, start + to],
+  };
+}
+
+/**
+ * Adds a first block to a page that has none yet (empty, or only front matter
+ * and blank lines). Keeps front matter untouched and separates the new block
+ * cleanly with a blank line when front matter precedes it.
+ */
+export function insertFirstBlock(
+  markdown: string,
+  content: { text: string; select?: [number, number] },
+): Edit {
+  const blocks = splitBlocks(markdown);
+  const first = blocks[0];
+  const eol = markdown.includes('\r\n') ? '\r\n' : '\n';
+  const body = content.text.endsWith('\n') ? content.text : `${content.text}${eol}`;
+  const [from, to] = content.select ?? [0, 0];
+
+  if (first?.kind === 'frontmatter') {
+    const next = blocks[1];
+    const at = next?.kind === 'blank' ? next.end : first.end;
+    const before = next?.kind === 'blank' ? '' : first.text.endsWith('\n') ? eol : `${eol}${eol}`;
+    const after = markdown.slice(at).trim() === '' ? '' : eol;
+    const start = at + before.length;
+    return {
+      from: at,
+      to: at,
+      text: `${before}${body}${after}`,
+      focus: start + from,
+      select: [start + from, start + to],
+    };
+  }
+
+  const after = markdown.trim() === '' ? '' : eol;
+  return {
+    from: 0,
+    to: 0,
+    text: `${body}${after}`,
+    focus: from,
+    select: [from, to],
   };
 }
 

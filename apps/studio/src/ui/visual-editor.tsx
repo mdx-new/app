@@ -26,6 +26,7 @@ import {
   deleteBlock,
   type Edit,
   insertBlockAfter,
+  insertFirstBlock,
   moveBlock,
   readFrontMatter,
 } from './block-edits.ts';
@@ -117,8 +118,16 @@ export function VisualEditor({
   const caret = useRef<Caret | null>(null);
   const blocks = splitBlocks(text);
   const meta = readFrontMatter(text);
-  /** Offset of the block whose Insert menu is open, if any. */
+  const hasVisibleBlocks = blocks.some((block) => block.kind !== 'frontmatter' && block.kind !== 'blank');
+  /** Offset of the block whose Insert menu is open, or -1 for the empty-page button. */
   const [insertAt, setInsertAt] = useState<number | null>(null);
+  // Keep raw comma typing smooth while writing a valid YAML list to the file.
+  const [tagsDraft, setTagsDraft] = useState(meta.tags);
+  const lastTags = useRef(meta.tags);
+  if (meta.tags !== lastTags.current) {
+    lastTags.current = meta.tags;
+    setTagsDraft(meta.tags);
+  }
 
   const register = useCallback((start: number, node: HTMLTextAreaElement | null) => {
     if (node) areas.current.set(start, node);
@@ -169,6 +178,16 @@ export function VisualEditor({
   };
 
   const setMeta = (key: 'title' | 'description' | 'tags', value: string) => {
+    if (key === 'tags') {
+      setTagsDraft(value);
+      const list = value
+        .split(',')
+        .map((item) => item.trim())
+        .filter(Boolean);
+      lastTags.current = list.join(', ');
+      onChange(setFrontMatter(text, { tags: list }));
+      return;
+    }
     onChange(setFrontMatter(text, { [key]: value }));
   };
 
@@ -190,10 +209,27 @@ export function VisualEditor({
           <TextField
             label="Tags"
             hint="Separated by commas."
-            value={meta.tags}
+            value={tagsDraft}
             onChange={(event) => setMeta('tags', event.target.value)}
+            onBlur={() => setTagsDraft(meta.tags)}
           />
         </section>
+
+        {!hasVisibleBlocks && (
+          <div className="st-visual-empty">
+            <p className="ds-muted t-small">This page has no content yet.</p>
+            <InsertControl
+              label="first"
+              open={insertAt === -1}
+              onOpen={() => setInsertAt(-1)}
+              onClose={() => setInsertAt(null)}
+              onInsert={(id) => {
+                const item = findInsertItem(id);
+                if (item) apply(insertFirstBlock(text, item));
+              }}
+            />
+          </div>
+        )}
 
         {blocks.map((block, index) => {
           if (block.kind === 'frontmatter' || block.kind === 'blank') return null;
