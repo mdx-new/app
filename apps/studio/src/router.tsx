@@ -30,6 +30,7 @@ import { ReleasesScreen } from './screens/releases.tsx';
 import { RepositoryScreen } from './screens/repository.tsx';
 import { RoadmapScreen } from './screens/roadmap.tsx';
 import { SettingsScreen } from './screens/settings.tsx';
+import { ThemeScreen } from './screens/theme.tsx';
 import { TokensScreen } from './screens/tokens.tsx';
 import { Shell } from './shell.tsx';
 import { Button } from './ui/button.tsx';
@@ -178,6 +179,7 @@ const tree = root.addChildren([
       screen('pages', PagesScreen),
       screen('navigation', NavigationScreen),
       screen('changes', ChangesScreen),
+      screen('theme', ThemeScreen),
       edit,
       screen('releases', ReleasesScreen),
       screen('feedback', FeedbackScreen),
