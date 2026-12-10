@@ -258,27 +258,27 @@ describe('who checked a page', () => {
   });
 });
 
+/** Every file of the build, by path inside dist. */
+const snapshot = (root: string) => {
+  const dist = path.join(root, 'dist');
+  const files = new Map<string, Buffer>();
+  const walk = (folder: string) => {
+    for (const entry of readdirSync(folder, { withFileTypes: true })) {
+      const full = path.join(folder, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else files.set(path.relative(dist, full), readFileSync(full));
+    }
+  };
+  walk(dist);
+  return files;
+};
+
 describe('an incremental build', () => {
   const pages = {
     'docs/index.md': '# Home\n\nStart here.\n',
     'docs/guide/one.md': '# One\n\nFirst page.\n',
     'docs/guide/two.md': '# Two\n\nSecond page.\n',
     'docs/guide/three.md': '# Three\n\nThird page.\n',
-  };
-
-  /** Every file of the build, by path inside dist. */
-  const snapshot = (root: string) => {
-    const dist = path.join(root, 'dist');
-    const files = new Map<string, Buffer>();
-    const walk = (folder: string) => {
-      for (const entry of readdirSync(folder, { withFileTypes: true })) {
-        const full = path.join(folder, entry.name);
-        if (entry.isDirectory()) walk(full);
-        else files.set(path.relative(dist, full), readFileSync(full));
-      }
-    };
-    walk(dist);
-    return files;
   };
 
   /** The manifest without the time of the build, which must differ between runs. */
@@ -432,6 +432,93 @@ describe('brand files', () => {
       expect(result.diagnostics).toEqual([]);
     } finally {
       themed.dispose();
+    }
+  });
+});
+
+describe('a reproducible build', () => {
+  const files = {
+    'docs.config.json': {
+      name: 'Kestrel',
+      url: 'https://docs.kestrel.example',
+      security: { contact: 'security@kestrel.example' },
+    },
+    'docs/index.md': '# Home\n\nStart here.\n',
+    'docs/guide/one.md': '# One\n\nFirst page.\n',
+  };
+
+  /** Runs with SOURCE_DATE_EPOCH set (or unset), then puts the environment back. */
+  const withEpoch = async (epoch: string | undefined, run: () => Promise<void>) => {
+    const before = process.env.SOURCE_DATE_EPOCH;
+    if (epoch === undefined) delete process.env.SOURCE_DATE_EPOCH;
+    else process.env.SOURCE_DATE_EPOCH = epoch;
+    try {
+      await run();
+    } finally {
+      if (before === undefined) delete process.env.SOURCE_DATE_EPOCH;
+      else process.env.SOURCE_DATE_EPOCH = before;
+    }
+  };
+
+  it('writes the same files twice when the time is pinned', async () => {
+    const first = fixture(files);
+    const second = fixture(files);
+    try {
+      // 2026-01-01T00:00:00Z, so the safety contact's expiry is a year later.
+      await withEpoch('1767225600', async () => {
+        await build({ root: first.root });
+        await build({ root: second.root });
+      });
+
+      const one = snapshot(first.root);
+      const two = snapshot(second.root);
+      expect([...one.keys()].sort()).toEqual([...two.keys()].sort());
+      // Every file, the manifest and the record of written files included: no clock in them.
+      for (const [file, content] of one) expect(content.equals(two.get(file)!), file).toBe(true);
+
+      const manifest = JSON.parse(one.get('bundle/manifest.json')!.toString('utf8')) as {
+        builtAt: number;
+      };
+      expect(manifest.builtAt).toBe(1_767_225_600_000);
+
+      const security = [...one.keys()].find((file) => file.endsWith('.well-known/security.txt'));
+      expect(security).toBeDefined();
+      expect(one.get(security!)!.toString('utf8')).toContain('Expires: 2027-01-01T00:00:00Z');
+    } finally {
+      first.dispose();
+      second.dispose();
+    }
+  });
+
+  it('refuses a time it cannot read, rather than quietly writing an unrepeatable build', async () => {
+    const site = fixture(files);
+    try {
+      for (const bad of ['yesterday', '-1', '17.5', ' ']) {
+        await withEpoch(bad, async () => {
+          await expect(build({ root: site.root })).rejects.toThrow(/SOURCE_DATE_EPOCH/);
+        });
+      }
+      // Nothing was written, so the failed builds left no half-finished site behind.
+      expect(existsSync(path.join(site.root, 'dist'))).toBe(false);
+    } finally {
+      site.dispose();
+    }
+  });
+
+  it('still uses the clock when no time is pinned', async () => {
+    const site = fixture(files);
+    try {
+      await withEpoch(undefined, async () => {
+        const before = Date.now();
+        await build({ root: site.root });
+        const manifest = JSON.parse(
+          readFileSync(path.join(site.root, 'dist/bundle/manifest.json'), 'utf8'),
+        ) as { builtAt: number };
+        expect(manifest.builtAt).toBeGreaterThanOrEqual(before);
+        expect(manifest.builtAt).toBeLessThanOrEqual(Date.now());
+      });
+    } finally {
+      site.dispose();
     }
   });
 });

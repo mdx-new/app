@@ -44,6 +44,24 @@ docs preview
 Three things are worth opening by hand: the home page, a page deep in the sidebar, and an
 address that does not exist (you should get your 404 page).
 
+## The same files from the same source
+
+Two builds of the same pages write the same bytes, so you can check a published site by
+rebuilding it. The one thing a build normally takes from the clock is the time in
+`dist/bundle/manifest.json` (the server reads it) and the expiry date in
+`/.well-known/security.txt`. Set `SOURCE_DATE_EPOCH` — whole seconds since 1970, the
+convention reproducible builds use — to fix both:
+
+```bash
+SOURCE_DATE_EPOCH=1767225600 docs build
+shasum dist/bundle/manifest.json   # the same on every machine, every run
+```
+
+A value that is not a whole number of seconds stops the build with an error, rather than
+quietly writing a site that cannot be compared with the next one. No other part of the
+output depends on the clock: pages, styles, the search index and the Markdown copies all
+follow the content, so an unchanged page keeps its fingerprint.
+
 ## The same site under a path
 
 If the site lives at `example.com/docs` rather than `example.com`, set the path in

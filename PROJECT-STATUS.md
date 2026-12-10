@@ -1,6 +1,6 @@
 # Project status
 
-**Last updated:** 2026-12-09. This file is the record of what is built, what was checked and what is not done.
+**Last updated:** 2026-12-10. This file is the record of what is built, what was checked and what is not done.
 The project became a Git repository on 2026-12-06; work before that day is recorded only here.
 
 ## Milestones
@@ -505,7 +505,7 @@ Status values: **Done** (works and is tested), **Partial** (works with the gaps 
 | OPS-10 | Server-mode runtime foundation | Done | S3 storage not tried against a real bucket |
 | OPS-03 | CI templates | Partial | Files are generated; never run on a CI service |
 | OPS-04 | Documented semver, LTS releases and a stable plugin API | Partial | `apps/docs/docs/versions.md` says what 0.x means today and what is not promised; no LTS window or formal plugin API stability policy has been decided |
-| OPS-07 | Minimal dependency surface; SBOM; reproducible builds | Partial | Outside packages are checked by a test; `pnpm run sbom` writes a deterministic CycloneDX SBOM (474 components when it was added); reproducible builds are not done |
+| OPS-07 | Minimal dependency surface; SBOM; reproducible builds | Done | Outside packages are checked by a test; `pnpm run sbom` writes a deterministic CycloneDX SBOM (474 components when it was added); a build pinned with `SOURCE_DATE_EPOCH` writes byte-identical files, manifest and open-file record included (2026-12-10) |
 | OPS-09 | Opt-in, transparent telemetry only | Done | There is no telemetry at all, and the docs say so |
 | SEC-01 | Never evaluate untrusted MDX on a server; component allowlist for web-authore... | Done | Content is never executed and server builds never run repository code |
 | SEC-02 | Strict CSP, sanitized SVG/HTML, no inline scripts by default | Done | |

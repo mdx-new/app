@@ -80,8 +80,29 @@ export interface BuildResult {
   stats: { pages: number; rendered: number; reused: number; assembled: number; milliseconds: number };
 }
 
+/**
+ * The moment this build counts as taking place.
+ *
+ * Normally that is the clock, and the manifest records when the build ran. Set
+ * `SOURCE_DATE_EPOCH` (whole seconds since 1970, the reproducible-builds convention) to
+ * pin it instead: the same source tree then writes byte-identical files, so a release
+ * archive can be checked by rebuilding it and a build can be compared across machines.
+ * Only the manifest's time, the `security.txt` expiry and the record of written files
+ * depend on the clock; everything else follows the content.
+ */
+function buildTime(): number {
+  const pinned = process.env.SOURCE_DATE_EPOCH;
+  if (pinned === undefined) return Date.now();
+  // Digits only: a stray space, a minus sign or a decimal would otherwise read as a number.
+  if (!/^\d+$/.test(pinned)) {
+    throw new Error(`SOURCE_DATE_EPOCH must be whole seconds since 1970, as in 1700000000, not "${pinned}".`);
+  }
+  return Number(pinned) * 1000;
+}
+
 export async function build(options: BuildOptions): Promise<BuildResult> {
   const started = Date.now();
+  const builtAt = buildTime();
   const project = loadProject(options.root, { basePath: options.basePath });
   const { config } = project;
   const cacheDir = options.cacheDir ?? path.join(project.root, '.docs-cache');
@@ -382,7 +403,7 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
   });
   const rootFiles = [
     ...agentFiles(project, content, publicNav, publicPages),
-    ...discoveryFiles(project, content, publicPages),
+    ...discoveryFiles(project, content, publicPages, builtAt),
     ...(config.print
       ? [
           file(
@@ -438,7 +459,7 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
     url: config.url ?? null,
     commit: content.git.commit,
     branch: content.git.branch,
-    builtAt: Date.now(),
+    builtAt,
     audiences: config.audiences,
     restricted,
     defaultVersion: content.defaultVersion,
@@ -900,7 +921,12 @@ function agentSkillFiles(
 }
 
 /** Files for search engines and security researchers. */
-function discoveryFiles(project: Project, content: Content, pages: { page: PageEntry }[]): OutputFile[] {
+function discoveryFiles(
+  project: Project,
+  content: Content,
+  pages: { page: PageEntry }[],
+  builtAt: number,
+): OutputFile[] {
   const { config } = project;
   const base = config.url?.replace(/\/$/, '');
   const files: OutputFile[] = [];
@@ -921,7 +947,8 @@ function discoveryFiles(project: Project, content: Content, pages: { page: PageE
     const contact = /^(https?|mailto):/.test(config.security.contact)
       ? config.security.contact
       : `mailto:${config.security.contact}`;
-    const expires = new Date(Date.now() + 365 * 86_400_000).toISOString().slice(0, 10);
+    // Measured from the build's own time, so a pinned build writes the same expiry date.
+    const expires = new Date(builtAt + 365 * 86_400_000).toISOString().slice(0, 10);
     files.push(
       file(
         '/.well-known/security.txt',
