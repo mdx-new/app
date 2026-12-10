@@ -1198,13 +1198,23 @@ function brandFiles(project: Project, content: Content, diagnostics: Diagnostic[
 
   const { config } = project;
   const light = image(config.logo?.light);
+  // The picture a link to a page shows when it is shared. Scrapers want an absolute
+  // address, so a site without `url` gets none, and is told why rather than left wondering.
+  const social = image(config.socialImage);
+  if (social && !/^https?:\/\//.test(social) && !config.url) {
+    diagnostics.push({
+      severity: 'warning',
+      code: 'missing-url',
+      file: 'docs.config.json',
+      message: 'The share picture is left out because the site has no "url".',
+      hint: 'A scraper only accepts an absolute address, as in "url": "https://docs.example.com".',
+    });
+  }
   return {
     fonts,
     logo: light ? { light, dark: image(config.logo?.dark) } : undefined,
     favicon: image(config.favicon),
-    // The picture a link to a page shows when it is shared. Scrapers want an absolute
-    // address, so a site without `url` gets none: a relative one would be ignored.
-    social: socialUrl(config.url, image(config.socialImage)),
+    social: socialUrl(config.url, social),
     css: code(config.css, 'css', 'text/css; charset=utf-8'),
     js: code(config.js, 'js', 'text/javascript; charset=utf-8'),
   };

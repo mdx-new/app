@@ -560,11 +560,15 @@ describe('a share picture', () => {
       'docs/index.md': '# Home\n',
     });
     try {
-      await build({ root: site.root });
+      const result = await build({ root: site.root });
       const html = readFileSync(path.join(site.root, 'dist/site/index.html'), 'utf8');
       // A relative address would be ignored, and a wrong one would be worse than none.
       expect(shareImage(html)).toBeUndefined();
       expect(html).toContain('<meta name="twitter:card" content="summary">');
+      // Silently dropping it would leave someone wondering why the picture never appears.
+      expect(result.diagnostics).toContainEqual(
+        expect.objectContaining({ code: 'missing-url', file: 'docs.config.json', severity: 'warning' }),
+      );
     } finally {
       site.dispose();
     }
