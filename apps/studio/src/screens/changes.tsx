@@ -20,6 +20,11 @@ import { Callout, Empty, Loaded } from '../ui/states.tsx';
 import { useToast } from '../ui/toast.tsx';
 import { useProject } from './project.tsx';
 
+/**
+ * Everything waiting for review: the agent panel (for a reviewer), what
+ * agents read recently, and each proposed change with its diff, preview,
+ * comments and accept/decline actions.
+ */
 export function ChangesScreen() {
   const { project, can } = useProject();
   const changes = useChanges(project.id);
@@ -87,6 +92,11 @@ const short = (text: string, max = 120) => {
 /**
  * The built-in documentation agent, asked from here. Its words appear as they are
  * written and its tool calls as they happen; what it proposes lands in the list below.
+ */
+/**
+ * Starts an agent run from this screen and streams it: the task box, the
+ * recipes, each tool call, and the outcome. It is the same run the ⌘J bar
+ * starts, kept here so a reviewer can act without leaving the list.
  */
 function AgentPanel() {
   const { project } = useProject();
@@ -268,6 +278,11 @@ const CALLER = { anonymous: 'A reader', member: 'A member', agent: 'An agent' } 
  * they looked at most, and the recent calls that failed or asked something. Only the
  * project's members see this, and nothing in it identifies a reader.
  */
+/**
+ * The agent report: which pages agents read, what they asked and where they
+ * failed. It answers "is the agent working from the right pages?" without
+ * needing the server log, and it is read-only.
+ */
 function AgentReads() {
   const { project } = useProject();
   const report = useAgentReport(project.id);
@@ -390,6 +405,12 @@ const STATUS = {
  */
 const LEAK_NOTE_START = 'This change copies text from ';
 
+/**
+ * One change: who made it, its files, the discussion, and the decision. The
+ * actions shown depend on what the reader may do (accept needs the apply
+ * scope of a token, or a reviewer), and a declined or accepted change is
+ * shown with its outcome rather than the buttons.
+ */
 function Change({ change, open }: { change: AgentChange; open: boolean }) {
   const { project, can } = useProject();
   const author = useAuthor(change.actor);
@@ -505,12 +526,18 @@ function Change({ change, open }: { change: AgentChange; open: boolean }) {
 }
 
 /** True when a changed file can be rendered visually for review. */
+/** Only rendered content (Markdown and the theme) gets a preview; the rest is diff-only. */
 function canPreviewFile(file: ChangeFile): boolean {
   if (file.operation !== 'create' && file.operation !== 'update') return false;
   return /\.(md|mdx)$/i.test(file.path) || file.path === 'theme.json';
 }
 
 /** One file in a proposed change: unified diff by default, or a live rendered preview on demand. */
+/**
+ * One file of a change, as a diff or as the page it would produce. The
+ * preview is fetched from the server only when asked for, so opening a
+ * change stays cheap.
+ */
 function ChangeFileView({ changeId, file }: { changeId: string; file: ChangeFile }) {
   const { project } = useProject();
   const previewable = canPreviewFile(file);
