@@ -1,3 +1,9 @@
+/**
+ * The landing page: the pitch, a live mock of the product, the reasons to
+ * switch, the one-command migrations, the pricing stance, the limits, and the
+ * FAQ. It is the only page with structured data, because it is the one a search
+ * engine treats as the product's front door.
+ */
 import { cliPill, renderPage, SITE_ORIGIN } from '../layout.ts';
 
 export function buildHomePage(): { path: string; title: string; llmsSummary: string; html: string } {
@@ -6,6 +12,10 @@ export function buildHomePage(): { path: string; title: string; llmsSummary: str
   const description =
     'Fast, customizable, open-source documentation platform built on plain Markdown files in Git. Visual Studio, WCAG-checked theming, OpenAPI Try-it, BYOM AI & MCP, Apache-2.0.';
 
+  // Two schemas: SoftwareApplication tells a crawler what the product is (and
+  // that it is free), FAQPage mirrors the questions further down the page. Each
+  // answer must say the same thing as the visible FAQ, or a search engine may
+  // ignore the markup - so edit them together.
   const jsonLd = [
     {
       '@context': 'https://schema.org',
