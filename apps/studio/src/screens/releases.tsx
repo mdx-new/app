@@ -15,6 +15,7 @@ import { useProject } from './project.tsx';
 
 type Release = ReleaseList['releases'][number];
 
+/** The kept releases, newest first, each restorable after a confirmation. */
 export function ReleasesScreen() {
   const { project } = useProject();
   const releases = useReleases(project.id);
