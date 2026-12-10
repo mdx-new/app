@@ -21,6 +21,7 @@ import { ChangesScreen } from './screens/changes.tsx';
 import { EditorScreen } from './screens/editor.tsx';
 import { FeedbackScreen } from './screens/feedback.tsx';
 import { MembersScreen } from './screens/members.tsx';
+import { NavigationScreen } from './screens/navigation.tsx';
 import { OverviewScreen } from './screens/overview.tsx';
 import { PagesScreen } from './screens/pages.tsx';
 import { ProjectLayout } from './screens/project.tsx';
@@ -175,6 +176,7 @@ const tree = root.addChildren([
     project.addChildren([
       screen('/', OverviewScreen),
       screen('pages', PagesScreen),
+      screen('navigation', NavigationScreen),
       screen('changes', ChangesScreen),
       edit,
       screen('releases', ReleasesScreen),
