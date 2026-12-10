@@ -24,6 +24,7 @@ import { Page, Panel } from '../ui/page.tsx';
 import { Callout, Empty, Loaded } from '../ui/states.tsx';
 import { NeedsRole, useProject } from './project.tsx';
 
+/** The two API-token kinds, in the words the screen uses for them. */
 const KINDS: Record<TokenKind, string> = { deploy: 'Publish', read: 'Read' };
 
 /** Each scope implies the ones before it: a token that can write can also read. */
@@ -36,6 +37,10 @@ const SCOPES: { value: AgentTokenScope; label: string; hint: string }[] = [
 const scopeLabel = (scope: AgentTokenScope): string =>
   SCOPES.find((one) => one.value === scope)?.label ?? scope;
 
+/**
+ * Audit actions in plain words. A code with no entry falls back to itself,
+ * so a new action is readable (if terse) before this map catches up.
+ */
 const ACTION_LABELS: Record<string, string> = {
   'agent.run': 'Ran documentation agent',
   'agent.finished': 'Finished agent run',
@@ -48,6 +53,11 @@ const ACTION_LABELS: Record<string, string> = {
   'token.revoked': 'Revoked agent token',
 };
 
+/**
+ * Token management (admin only): API tokens for publishing and reading, agent
+ * tokens with their scopes, and recent agent activity from the audit log and
+ * proposed changes.
+ */
 export function TokensScreen() {
   const { project, can } = useProject();
   const tokens = useTokens(project.id, can('admin'));
