@@ -57,6 +57,9 @@ export function safePath(workspace: Pick<Workspace, 'root' | 'contentDir'>, file
   if (!isInside(workspace.root, absolute)) {
     throw new WorkspaceError(`"${file}" leads outside the project.`);
   }
+  // theme.json and redirects.txt live at the project root so the visual theme editor
+  // and documentation agent can propose changes through the same review flow.
+  if (normal === 'theme.json' || normal === 'redirects.txt') return normal;
   const content = path.resolve(workspace.root, workspace.contentDir);
   if (!isInside(content, absolute)) {
     throw new WorkspaceError(`"${file}" is outside the documentation folder (${workspace.contentDir}/).`);
