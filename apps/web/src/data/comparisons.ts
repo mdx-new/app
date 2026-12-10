@@ -2,18 +2,28 @@
  * Honest, factual 1-on-1 comparisons with major documentation platforms.
  */
 
+/** One competitor's comparison page. */
 export interface ComparisonItem {
+  /** Address segment: `/compare/<slug>`. */
   slug: string;
   competitor: string;
   headline: string;
   summary: string;
+  /** A short label for the matrix ("Open-source alternative"). */
   badge: string;
+  /** The migration guide for this tool, when there is an importer. */
   migrateSlug?: string;
+  /** Honest cases where the other tool is the better pick. */
   whenChooseThem: string[];
   whenChooseUs: string[];
   rows: Array<{ area: string; mdxnew: string; competitor: string }>;
 }
 
+/**
+ * Every comparison page. Claims here are public and factual, so each row
+ * should be checkable against the competitor's own documentation, and the
+ * "choose them when" list is kept generous on purpose.
+ */
 export const COMPARISONS: ComparisonItem[] = [
   {
     slug: 'mintlify',
