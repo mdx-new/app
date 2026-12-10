@@ -19,6 +19,7 @@ const KINDS: Record<GrantKind, string> = {
   password: 'Anyone who knows the site password',
 };
 
+/** Audiences, who belongs to each, and the sign-in providers readers may use. */
 export function AccessScreen() {
   const { project, can } = useProject();
   const access = useAccess(project.id, can('admin'));
