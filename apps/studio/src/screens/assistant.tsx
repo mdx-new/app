@@ -40,6 +40,7 @@ const fromMicros = (value: number | null): string =>
 
 const money = (micros: number): string => (micros / 1_000_000).toFixed(2);
 
+/** The settings form, this month's usage, and the cost panel of the reader assistant. */
 export function AssistantScreen() {
   const { project, can } = useProject();
   const query = useQuery({
