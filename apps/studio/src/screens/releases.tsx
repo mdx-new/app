@@ -22,7 +22,7 @@ export function ReleasesScreen() {
   return (
     <Page
       title="Releases"
-      description="Each publish is kept as a release, so you can go back without rebuilding. The newest 20 are kept."
+      description="Every publish is saved for instant rollbacks. The latest 20 releases are kept."
     >
       <Loaded query={releases}>{(data) => <ReleaseTable data={data} />}</Loaded>
     </Page>

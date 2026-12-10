@@ -34,7 +34,7 @@ export function RepositoryScreen() {
   return (
     <Page
       title="Repository"
-      description="The server can build this site from a Git repository. If you publish from your own CI with “docs deploy”, you do not need to connect anything here."
+      description="Connect a Git repository to build on every push, or deploy from CI with docs deploy."
       narrow
     >
       <Loaded query={settings}>

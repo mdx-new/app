@@ -25,7 +25,7 @@ export function ChangelogScreen() {
   return (
     <Page
       title="Changelog"
-      description="What changed, in the words the people who asked for it will read. Publishing an entry marks the requests it names as shipped."
+      description="Release notes for your readers. Publishing an entry marks linked requests as shipped."
     >
       <div className="ds-stack st-column">
         {can('reviewer') && <NewEntry />}

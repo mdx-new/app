@@ -29,7 +29,7 @@ export function ProjectsScreen() {
   return (
     <Page
       title="Projects"
-      description={`Each project is one documentation site of ${org.name}.`}
+      description={`Documentation sites in ${org.name}.`}
       actions={canCreate && projects.data?.length ? create : undefined}
       narrow
     >

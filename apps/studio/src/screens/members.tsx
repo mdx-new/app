@@ -27,7 +27,7 @@ export function MembersScreen() {
   const members = useMembers(org.id);
 
   return (
-    <Page title="Members" description={`People who work on the documentation of ${org.name}.`} narrow>
+    <Page title="Members" description={`Roles and invitations for ${org.name}.`} narrow>
       <Loaded query={members}>{(data) => <Lists data={data} />}</Loaded>
     </Page>
   );

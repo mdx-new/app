@@ -27,7 +27,7 @@ export function AccessScreen() {
   return (
     <Page
       title="Reader access"
-      description="A page is public unless it names an audience, for example “audience: customer” at the top of the file. Here you say who belongs to each audience. Members of your organization can always read everything."
+      description="Control who can view pages tagged with an audience. Organization members always have access."
       narrow
     >
       <Loaded query={access}>{(data) => <Settings access={data} />}</Loaded>

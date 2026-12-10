@@ -50,7 +50,7 @@ export function AssistantScreen() {
   return (
     <Page
       title="Assistant"
-      description="Readers can ask a question and get an answer built only from pages they are allowed to read, with links to those pages. It refuses when the documentation does not cover the question."
+      description="Answer reader questions from the pages they can access, with citations. Abstains when the docs do not cover a topic."
       narrow
     >
       <Loaded query={query}>

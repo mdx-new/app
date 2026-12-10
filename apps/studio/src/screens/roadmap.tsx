@@ -23,10 +23,7 @@ export function RoadmapScreen() {
   const roadmap = useRoadmap(project.id);
 
   return (
-    <Page
-      title="Roadmap"
-      description="What is planned and what is next. Every item came from a request, and moving one asks for the reason the community will read."
-    >
+    <Page title="Roadmap" description="Planned work from reader feedback, grouped by timeline.">
       <Loaded query={roadmap}>
         {(data) =>
           data.columns.every((column) => column.posts.length === 0) && data.shipped.length === 0 ? (

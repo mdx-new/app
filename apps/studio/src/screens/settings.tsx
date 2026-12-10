@@ -16,7 +16,7 @@ export function SettingsScreen() {
   return (
     <Page
       title="Settings"
-      description="Navigation, theme and page options live in your repository, in docs.config.json and theme.json."
+      description="Project name, custom domain, and deletion. Site configuration lives in docs.config.json and theme.json."
       narrow
     >
       <NameSetting />
