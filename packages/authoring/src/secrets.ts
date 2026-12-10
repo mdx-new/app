@@ -69,10 +69,14 @@ const RULES: Rule[] = [
     pattern: /-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----/,
   },
   { kind: 'aws access key', pattern: /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/ },
-  { kind: 'github token', pattern: /\bghp_[A-Za-z0-9]{36}\b/ },
+  { kind: 'github token', pattern: /\bgh[pousr]_[A-Za-z0-9]{36}\b/ },
   { kind: 'github token', pattern: /\bgithub_pat_[A-Za-z0-9_]{22,}\b/ },
+  { kind: 'anthropic key', pattern: /\bsk-ant-[A-Za-z0-9_-]{20,}\b/ },
   { kind: 'openai key', pattern: /\bsk-[A-Za-z0-9_-]{20,}\b/ },
+  { kind: 'google api key', pattern: /\bAIza[0-9A-Za-z_-]{35}\b/ },
+  { kind: 'stripe key', pattern: /\b(?:sk|rk)_live_[0-9A-Za-z]{20,}\b/ },
   { kind: 'slack token', pattern: /\bxox[baprs]-[A-Za-z0-9-]{10,}/ },
+  { kind: 'jwt token', pattern: /\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/ },
   {
     // NAME=value, where NAME is upper case and names a credential, as in a .env file.
     kind: 'env assignment',
