@@ -377,6 +377,108 @@ export interface PagePreview {
   diagnostics: { severity: 'error' | 'warning'; message: string; line?: number; hint?: string }[];
 }
 
+export type PageTemplateKind =
+  | 'quickstart'
+  | 'api-endpoint'
+  | 'how-to'
+  | 'tutorial'
+  | 'reference'
+  | 'explanation'
+  | 'migration'
+  | 'troubleshooting'
+  | 'changelog'
+  | 'blank';
+
+/** Granular light or dark colour overrides for a site theme. */
+export interface ThemePaletteOverrides {
+  bg?: string;
+  bgInset?: string;
+  surface?: string;
+  text?: string;
+  textMuted?: string;
+  border?: string;
+  ink?: string;
+  accent?: string;
+  codeBg?: string;
+}
+
+/** The visual theme settings stored in theme.json. */
+export interface ThemeSettings {
+  preset: 'proof' | 'minimal' | 'graphite' | 'meadow' | 'editorial';
+  brand?: string;
+  temperature?: 'warm' | 'neutral' | 'cool';
+  surface?: 'paper' | 'flat' | 'tinted';
+  colors?: {
+    light?: ThemePaletteOverrides;
+    dark?: ThemePaletteOverrides;
+  };
+  accent?: { light: string; dark?: string };
+  font?: 'clear' | 'editorial' | 'geist' | 'system' | 'serif' | 'mono';
+  fontFamily?: { body?: string; heading?: string; mono?: string };
+  fonts?: { body?: string; heading?: string; mono?: string };
+  fontSize?: number;
+  lineHeight?: number;
+  codeFontSize?: number;
+  headingWeight?: number;
+  radius?: 'square' | 'soft' | 'round';
+  radiusPx?: number;
+  readingWidth?: number;
+  fullWidth?: boolean;
+  sidebarWidth?: number;
+  callouts?: 'tinted' | 'bar' | 'outline';
+  sidebar?: boolean;
+  toc?: boolean;
+  density?: 'compact' | 'comfortable' | 'airy';
+  numbering?: boolean;
+  appearance?: 'system' | 'light' | 'dark';
+  customCss?: string;
+}
+
+/** A project's theme settings and sample pages, read for the visual theme editor. */
+export interface ThemeSource {
+  theme: ThemeSettings;
+  exists: boolean;
+  branch: string;
+  commit: string;
+  warnings: string[];
+  sampleRoute: string | null;
+  routes: string[];
+}
+
+/** A live preview of unsaved theme settings, plus contrast warnings and an optional auto-fix. */
+export interface ThemePreview {
+  document: string;
+  warnings: string[];
+  fixedTheme?: ThemeSettings;
+}
+
+/** One entry (page or subfolder) inside a folder's sidebar navigation. */
+export interface NavigationEntry {
+  slug: string;
+  label: string;
+  kind: 'page' | 'folder';
+  route?: string;
+}
+
+/** One folder's _meta.json configuration and discovered items for the visual Navigation editor. */
+export interface NavigationFolder {
+  /** Folder path relative to contentDir ("" for top level). */
+  folder: string;
+  /** File path relative to repo root, e.g. "docs/_meta.json". */
+  metaPath: string;
+  title: string;
+  collapsed: boolean;
+  order: string[];
+  entries: NavigationEntry[];
+}
+
+/** The project's full sidebar structure for the visual Navigation editor. */
+export interface NavigationSource {
+  branch: string;
+  commit: string;
+  folders: NavigationFolder[];
+}
+
 /** One thing an agent did, kept so a person can see what happened and when. */
 export interface AuditEntry {
   id: string;
