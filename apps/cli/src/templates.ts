@@ -46,48 +46,96 @@ pageType: tutorial
 export const PAGE_TYPES = ['tutorial', 'how-to', 'reference', 'explanation'] as const;
 export type PageType = (typeof PAGE_TYPES)[number];
 
-/** Outlines for the four kinds of documentation page (the "Diátaxis" method). */
+/** Rich outlines for the four Diátaxis page types. */
 const OUTLINES: Record<PageType, string> = {
-  tutorial: `By the end of this tutorial you will have … .
+  tutorial: `By the end of this tutorial, you will build and test a working integration.
 
 ## Before you start
 
-- What the reader needs
-
-## Step 1
-
-## Step 2
-
-## What you built
-`,
-  'how-to': `Use this guide when you need to … .
-
-## Before you start
-
-## Steps
+- A local checkout of your project
+- Node.js 20+ installed
 
 <Steps>
-  <Step title="First step">
+  <Step title="Create the files">
+    <FileTree>
+
+    - src/
+      - handler.ts
+    - test/
+      - handler.test.ts
+
+    </FileTree>
+  </Step>
+  <Step title="Implement the handler">
+    \`\`\`ts
+    export function handle(input: string): string {
+      return input.trim();
+    }
+    \`\`\`
+  </Step>
+  <Step title="Run the checks">
+    \`\`\`bash
+    pnpm test
+    \`\`\`
   </Step>
 </Steps>
 
-## Check that it worked
+## What you built
+
+Summarize the working result and link the next guide.
 `,
-  reference: `One or two sentences saying what this covers.
+  'how-to': `Use this guide to complete a specific task and verify the outcome.
+
+## Before you start
+
+- Required permissions or environment variables
+
+<Steps>
+  <Step title="Update configuration">
+    \`\`\`json
+    {
+      "enabled": true
+    }
+    \`\`\`
+  </Step>
+  <Step title="Apply and verify">
+    Run your check command and confirm the expected output.
+  </Step>
+</Steps>
+
+<Callout type="tip" title="Troubleshooting">
+  If the check fails, confirm your environment variables are loaded and try again.
+</Callout>
+`,
+  reference: `Summary of what this module or configuration file controls.
 
 ## Options
 
-| Name | Type | Default | Description |
+| Option | Type | Default | Description |
 | --- | --- | --- | --- |
-|  |  |  |  |
+| \`timeout\` | \`number\` | \`30000\` | Maximum request duration in milliseconds |
+| \`strict\` | \`boolean\` | \`true\` | Fail on unknown or deprecated keys |
+
+## Behaviour notes
+
+- Environment variables override file defaults.
 `,
-  explanation: `The question this page answers, and why it matters.
+  explanation: `Why this design exists, what problem it solves, and the trade-offs we chose.
 
 ## Background
 
+Describe the constraints that shaped this architecture.
+
 ## How it works
 
+Walk through the lifecycle from input to output.
+
 ## Trade-offs
+
+| Approach | Strength | Trade-off |
+| --- | --- | --- |
+| Current design | Predictable and auditable | Requires explicit configuration |
+| Alternative | Less initial setup | Harder to debug under load |
 `,
 };
 

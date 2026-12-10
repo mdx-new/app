@@ -1,8 +1,9 @@
 /**
- * Edits one page: the file on the left, the page as readers would see it on the right.
- * Saving does not publish. It proposes a change, which is reviewed under Changes.
+ * Edits one page: the file on the left, the visual blocks in the middle, the page as
+ * readers would see it on the right. Saving does not publish. It proposes a change, which
+ * is reviewed under Changes.
  */
-import type { PagePreview, PageSource } from '@mdxnew/api-contract';
+import type { PagePreview, PageSource, PageTemplateKind } from '@mdxnew/api-contract';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { type RefObject, useEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -21,13 +22,36 @@ import { NeedsRole, useProject } from './project.tsx';
 
 export function EditorScreen() {
   const { project, can } = useProject();
-  const { route, version } = useSearch({ strict: false }) as { route?: string; version?: string };
+  const { route, version, create, title, template } = useSearch({ strict: false }) as {
+    route?: string;
+    version?: string;
+    create?: boolean;
+    title?: string;
+    template?: PageTemplateKind;
+  };
+  const creating = Boolean(create);
   const source = useQuery({
-    queryKey: [...keys.project(project.id), 'source', route, version],
+    queryKey: [
+      ...keys.project(project.id),
+      creating ? 'new-source' : 'source',
+      route,
+      version,
+      title,
+      template,
+    ],
     queryFn: () =>
-      api.get<PageSource>(
-        `/projects/${project.id}/source?${new URLSearchParams({ route: route!, ...(version && { version }) })}`,
-      ),
+      creating
+        ? api.get<PageSource>(
+            `/projects/${project.id}/source/new?${new URLSearchParams({
+              route: route!,
+              title: title || 'New page',
+              template: template || 'blank',
+              ...(version && { version }),
+            })}`,
+          )
+        : api.get<PageSource>(
+            `/projects/${project.id}/source?${new URLSearchParams({ route: route!, ...(version && { version }) })}`,
+          ),
     enabled: Boolean(route) && can('reviewer'),
     // The text being edited must not change underneath the writer; reopening fetches afresh.
     staleTime: Number.POSITIVE_INFINITY,
@@ -38,9 +62,15 @@ export function EditorScreen() {
   if (!can('reviewer')) return <NeedsRole needed="reviewer" />;
   if (!route || source.error) {
     return (
-      <Page title="Edit page" narrow>
+      <Page title={creating ? 'New page' : 'Edit page'} narrow>
         <Empty
-          title={route ? 'This page cannot be edited here' : 'Choose a page first'}
+          title={
+            route
+              ? creating
+                ? 'This page cannot be created here'
+                : 'This page cannot be edited here'
+              : 'Choose a page first'
+          }
           actions={
             <>
               <Link
@@ -66,7 +96,15 @@ export function EditorScreen() {
     );
   }
   return (
-    <Loaded query={source}>{(data) => <Editor key={`${data.path}@${data.commit}`} source={data} />}</Loaded>
+    <Loaded query={source}>
+      {(data) => (
+        <Editor
+          key={`${creating ? 'new:' : ''}${data.path}@${data.commit}`}
+          source={data}
+          creating={creating}
+        />
+      )}
+    </Loaded>
   );
 }
 
@@ -122,12 +160,14 @@ function goToLine(area: HTMLTextAreaElement, line: number): void {
 const draftKey = (projectId: string, source: PageSource) =>
   `studio.draft:${projectId}:${source.version}:${source.path}`;
 
-function Editor({ source }: { source: PageSource }) {
+function Editor({ source, creating }: { source: PageSource; creating: boolean }) {
   const { project } = useProject();
   const draft = useDraft(draftKey(project.id, source), source.content);
-  const dirty = draft.text !== source.content;
-  const [pane, setPane] = useState<'write' | 'visual' | 'preview'>('write');
+  const modified = draft.text !== source.content;
+  const canPropose = creating || modified;
+  const [pane, setPane] = useState<'write' | 'visual' | 'preview'>(creating ? 'visual' : 'write');
   const [proposing, setProposing] = useState(false);
+  const [uploadingSvg, setUploadingSvg] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
   /** The block the Write pane should select, once it has been shown. */
   const [jumpTo, setJumpTo] = useState<[number, number] | null>(null);
@@ -167,15 +207,15 @@ function Editor({ source }: { source: PageSource }) {
     // While the propose dialog is open the key belongs to it, not to a second dialog.
     if (proposing) return;
     event.preventDefault();
-    if (dirty) setProposing(true);
+    if (canPropose) setProposing(true);
   };
 
   useEffect(() => {
-    document.title = `${source.route} · Edit · Dashboard`;
+    document.title = `${source.route} · ${creating ? 'New page' : 'Edit'} · Dashboard`;
     const onKey = (event: KeyboardEvent) => saveKey.current(event);
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [source.route]);
+  }, [source.route, creating]);
 
   const problems = preview.data?.diagnostics ?? [];
 
@@ -183,11 +223,15 @@ function Editor({ source }: { source: PageSource }) {
     <div className="st-editor" data-pane={pane}>
       <div className="st-editor-bar">
         <h1 className="st-editor-path">
-          <span className="ds-sr-only">Editing </span>
+          <span className="ds-sr-only">{creating ? 'Creating ' : 'Editing '}</span>
           {source.path}
         </h1>
         <span className="ds-muted t-small" role="status">
-          {dirty ? 'Draft kept on this device' : `Same as ${source.branch || 'the repository'}`}
+          {creating
+            ? 'New page · draft kept on this device'
+            : modified
+              ? 'Draft kept on this device'
+              : `Same as ${source.branch || 'the repository'}`}
         </span>
         <span className="ds-spacer" />
         <fieldset className="ds-segmented st-editor-switch">
@@ -199,17 +243,20 @@ function Editor({ source }: { source: PageSource }) {
             </label>
           ))}
         </fieldset>
-        {dirty && (
+        <Button variant="ghost" small onClick={() => setUploadingSvg(true)}>
+          Upload SVG
+        </Button>
+        {modified && (
           <Button variant="ghost" small onClick={() => draft.setText(source.content)}>
             Discard
           </Button>
         )}
-        <Button variant="primary" small disabled={!dirty} onClick={() => setProposing(true)}>
-          Propose change
+        <Button variant="primary" small disabled={!canPropose} onClick={() => setProposing(true)}>
+          {creating ? 'Propose page' : 'Propose change'}
         </Button>
       </div>
 
-      {draft.restored && dirty && (
+      {draft.restored && modified && (
         <div className="st-editor-notice">
           <Callout tone={draft.outdated ? 'warning' : 'info'}>
             {draft.outdated
@@ -244,7 +291,15 @@ function Editor({ source }: { source: PageSource }) {
         </section>
       </div>
 
-      {proposing && <Propose source={source} text={draft.text} onClose={() => setProposing(false)} />}
+      {proposing && (
+        <Propose source={source} text={draft.text} creating={creating} onClose={() => setProposing(false)} />
+      )}
+      {uploadingSvg && (
+        <UploadSvgDialog
+          onInserted={(markdown) => draft.setText(`${draft.text.trimEnd()}\n\n${markdown}\n`)}
+          onClose={() => setUploadingSvg(false)}
+        />
+      )}
     </div>
   );
 }
@@ -324,16 +379,33 @@ function PreviewFrame({ html, onKey }: { html?: string; onKey(event: KeyboardEve
   );
 }
 
-function Propose({ source, text, onClose }: { source: PageSource; text: string; onClose(): void }) {
+function Propose({
+  source,
+  text,
+  creating,
+  onClose,
+}: {
+  source: PageSource;
+  text: string;
+  creating: boolean;
+  onClose(): void;
+}) {
   const { project } = useProject();
   const navigate = useNavigate();
-  const [title, setTitle] = useState(`Update ${source.route}`);
+  const [title, setTitle] = useState(`${creating ? 'Add' : 'Update'} ${source.route}`);
   const [summary, setSummary] = useState('');
   const save = useAction(
-    () => api.post(`/projects/${project.id}/changes`, { path: source.path, content: text, title, summary }),
+    () =>
+      api.post(`/projects/${project.id}/changes`, {
+        path: source.path,
+        content: text,
+        title,
+        summary,
+        operation: creating ? 'create' : 'update',
+      }),
     {
       refresh: [[...keys.project(project.id), 'changes']],
-      done: 'Change proposed',
+      done: creating ? 'New page proposed' : 'Change proposed',
       inline: true,
       onDone: () => {
         try {
@@ -348,8 +420,8 @@ function Propose({ source, text, onClose }: { source: PageSource; text: string; 
 
   return (
     <Dialog
-      title="Propose this change"
-      action="Propose change"
+      title={creating ? 'Propose this page' : 'Propose this change'}
+      action={creating ? 'Propose page' : 'Propose change'}
       busy={save.busy}
       onClose={onClose}
       onAction={() => save.run()}
@@ -374,6 +446,88 @@ function Propose({ source, text, onClose }: { source: PageSource; text: string; 
           onChange={(e) => setSummary(e.target.value)}
         />
       </div>
+    </Dialog>
+  );
+}
+
+function UploadSvgDialog({ onInserted, onClose }: { onInserted(markdown: string): void; onClose(): void }) {
+  const { project } = useProject();
+  const [name, setName] = useState('');
+  const [svg, setSvg] = useState('');
+  const [error, setError] = useState<string | undefined>();
+
+  const upload = useAction(
+    () =>
+      api.post<{ markdown: string }>(`/projects/${project.id}/media/svg`, {
+        name: name.trim(),
+        svg,
+      }),
+    {
+      refresh: [[...keys.project(project.id), 'changes']],
+      done: 'SVG proposed and inserted into draft',
+      inline: true,
+      onDone: (res) => {
+        onInserted(res.markdown);
+        onClose();
+      },
+    },
+  );
+
+  const onFile = async (file: File | undefined) => {
+    if (!file) return;
+    if (!file.name.toLowerCase().endsWith('.svg')) {
+      setError('Choose a .svg file.');
+      return;
+    }
+    if (file.size > 500_000) {
+      setError('SVG files must be under 500 KB.');
+      return;
+    }
+    setError(undefined);
+    if (!name.trim()) setName(file.name.replace(/\.svg$/i, ''));
+    setSvg(await file.text());
+  };
+
+  return (
+    <Dialog
+      title="Upload sanitized SVG"
+      action="Upload & insert"
+      busy={upload.busy}
+      onClose={onClose}
+      onAction={() => {
+        if (!name.trim() || !svg.trim()) {
+          setError('Choose an SVG file and give it a name.');
+          return;
+        }
+        upload.run();
+      }}
+    >
+      <div className="ds-field">
+        <label htmlFor="svg-file">SVG file</label>
+        <input
+          id="svg-file"
+          type="file"
+          accept=".svg,image/svg+xml"
+          className="ds-input"
+          onChange={(e) => void onFile(e.target.files?.[0])}
+        />
+        <p className="ds-hint">
+          Scripts, event handlers, and external references are stripped automatically. Saved as a proposal
+          under <code>docs/_assets/</code>.
+        </p>
+      </div>
+      <TextField
+        label="Asset name"
+        placeholder="architecture-flow"
+        value={name}
+        error={error ?? upload.errorFor('name') ?? upload.errorFor('svg') ?? upload.errorFor()}
+        onChange={(e) => {
+          setName(e.target.value);
+          setError(undefined);
+        }}
+        required
+        maxLength={120}
+      />
     </Dialog>
   );
 }

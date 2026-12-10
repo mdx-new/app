@@ -1,4 +1,6 @@
 /** The addresses of the dashboard. All of them start with /_studio. */
+
+import type { PageTemplateKind } from '@mdxnew/api-contract';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   createRootRoute,
@@ -125,14 +127,41 @@ const project = createRoute({
 const screen = <P extends string>(path: P, component: () => React.JSX.Element) =>
   createRoute({ getParentRoute: () => project, path, component });
 
+const TEMPLATES = new Set<PageTemplateKind>([
+  'quickstart',
+  'api-endpoint',
+  'how-to',
+  'tutorial',
+  'reference',
+  'explanation',
+  'migration',
+  'troubleshooting',
+  'changelog',
+  'blank',
+]);
+
 // The page to edit is part of the address, so it can be bookmarked and reloaded.
 const edit = createRoute({
   getParentRoute: () => project,
   path: 'edit',
   component: EditorScreen,
-  validateSearch: (search: Record<string, unknown>): { route?: string; version?: string } => ({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): {
+    route?: string;
+    version?: string;
+    create?: boolean;
+    title?: string;
+    template?: PageTemplateKind;
+  } => ({
     route: typeof search.route === 'string' ? search.route : undefined,
     version: typeof search.version === 'string' ? search.version : undefined,
+    create: search.create === true || search.create === 'true' || search.create === '1' ? true : undefined,
+    title: typeof search.title === 'string' ? search.title : undefined,
+    template:
+      typeof search.template === 'string' && TEMPLATES.has(search.template as PageTemplateKind)
+        ? (search.template as PageTemplateKind)
+        : undefined,
   }),
 });
 
