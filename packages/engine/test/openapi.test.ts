@@ -109,6 +109,8 @@ describe('API reference from OpenAPI', () => {
     expect(html.indexOf('/deliveries/{id}')).toBeLessThan(html.indexOf('data-example="request"'));
     expect(html.indexOf('data-example="request"')).toBeLessThan(html.indexOf('dx-api-main'));
     expect(html).toContain('data-example="response"');
+    expect(html).toContain('data-api-try=');
+    expect(html).toContain('Try it');
     const sidebar = renderSidebar({ nav: content.nav.latest!, route: page.route, basePath: '/' });
     expect(sidebar).toContain('<span class="dx-method" data-method="get">get</span>');
   });

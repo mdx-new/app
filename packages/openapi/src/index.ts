@@ -245,7 +245,12 @@ function operationTree(spec: Spec, { server, route, method, operation, shared }:
   children.push(
     component(
       'RequestExample',
-      {},
+      {
+        method: call.method,
+        url: call.url,
+        ...(call.signedIn ? { auth: true } : {}),
+        ...(call.body !== undefined ? { body: JSON.stringify(call.body, null, 2) } : {}),
+      },
       SNIPPETS.map(({ label, lang, write }) => codeBlock(lang, write(call), `title="${label}"`)),
     ),
   );
