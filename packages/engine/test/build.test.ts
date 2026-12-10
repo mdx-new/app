@@ -522,3 +522,90 @@ describe('a reproducible build', () => {
     }
   });
 });
+
+describe('a share picture', () => {
+  /** The picture a scraper is told about, if there is one. */
+  const shareImage = (html: string) => /<meta property="og:image" content="([^"]+)"/.exec(html)?.[1];
+
+  it('is published and named by its absolute address', async () => {
+    const site = fixture({
+      'docs.config.json': {
+        name: 'Kestrel',
+        url: 'https://docs.kestrel.example',
+        socialImage: 'brand/share.png',
+      },
+      'brand/share.png': 'pretend picture bytes',
+      'docs/index.md': '# Home\n',
+    });
+    try {
+      await build({ root: site.root });
+      const html = readFileSync(path.join(site.root, 'dist/site/index.html'), 'utf8');
+      const image = shareImage(html);
+      expect(image).toMatch(/^https:\/\/docs\.kestrel\.example\/_assets\/[^/]+\/share\.png$/);
+      // The address has to lead somewhere, or every shared link shows a broken picture.
+      const published = path.join(site.root, 'dist/site', image!.replace('https://docs.kestrel.example', ''));
+      expect(existsSync(published)).toBe(true);
+      expect(html).toContain('<meta property="og:image:alt" content="Kestrel">');
+      expect(html).toContain('<meta name="twitter:card" content="summary_large_image">');
+      expect(html).toContain(`<meta name="twitter:image" content="${image}">`);
+    } finally {
+      site.dispose();
+    }
+  });
+
+  it('is left out when the site has no public address to point at', async () => {
+    const site = fixture({
+      'docs.config.json': { name: 'Kestrel', socialImage: 'brand/share.png' },
+      'brand/share.png': 'pretend picture bytes',
+      'docs/index.md': '# Home\n',
+    });
+    try {
+      await build({ root: site.root });
+      const html = readFileSync(path.join(site.root, 'dist/site/index.html'), 'utf8');
+      // A relative address would be ignored, and a wrong one would be worse than none.
+      expect(shareImage(html)).toBeUndefined();
+      expect(html).toContain('<meta name="twitter:card" content="summary">');
+    } finally {
+      site.dispose();
+    }
+  });
+
+  it('takes an address elsewhere as it is', async () => {
+    const site = fixture({
+      'docs.config.json': {
+        name: 'Kestrel',
+        socialImage: 'https://cdn.example.com/share.png',
+      },
+      'docs/index.md': '# Home\n',
+    });
+    try {
+      await build({ root: site.root });
+      expect(shareImage(readFileSync(path.join(site.root, 'dist/site/index.html'), 'utf8'))).toBe(
+        'https://cdn.example.com/share.png',
+      );
+    } finally {
+      site.dispose();
+    }
+  });
+
+  it('reports a picture that is not there, instead of sharing a broken link', async () => {
+    const site = fixture({
+      'docs.config.json': {
+        name: 'Kestrel',
+        url: 'https://docs.kestrel.example',
+        socialImage: 'brand/gone.png',
+      },
+      'docs/index.md': '# Home\n',
+    });
+    try {
+      const result = await build({ root: site.root });
+      expect(result.diagnostics).toContainEqual(
+        expect.objectContaining({ code: 'broken-file', file: 'docs.config.json', severity: 'error' }),
+      );
+      const html = readFileSync(path.join(site.root, 'dist/site/index.html'), 'utf8');
+      expect(shareImage(html)).toBeUndefined();
+    } finally {
+      site.dispose();
+    }
+  });
+});

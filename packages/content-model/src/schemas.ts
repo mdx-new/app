@@ -88,6 +88,7 @@ export const configSchema = z.strictObject({
     .default({ links: [] }),
   logo: z.strictObject({ light: z.string(), dark: z.string().optional() }).optional(),
   favicon: z.string().optional(),
+  socialImage: z.string().optional(),
   css: z.array(z.string()).default([]),
   js: z.array(z.string()).default([]),
   editUrl: z.string().optional(),

@@ -449,7 +449,7 @@ Status values: **Done** (works and is tested), **Partial** (works with the gaps 
 | NAV-03 | Sidebar scroll/expand memory, active-item highlight, full mobile menu parity | Done | |
 | NAV-05 | Mount under a subpath / beside an existing site, with recipes that keep docs ... | Done | `basePath` and `--base`; recipes for every host at the root or under a path in `apps/docs/docs/hosting.md` |
 | NAV-07 | Redirects as files, with moved-page detection and build-time validation | Done | |
-| NAV-08 | Correct sitemap, robots, canonical, hreflang, Open Graph by default | Partial | `hreflang` alternates and `x-default` are written for a multilingual site (2026-12-08); no share image |
+| NAV-08 | Correct sitemap, robots, canonical, hreflang, Open Graph by default | Partial | `hreflang` alternates and `x-default` are written for a multilingual site (2026-12-08); `socialImage` publishes a share picture with `og:image`, its alt text and `twitter:image` (2026-12-10). Nothing is drawn automatically |
 | THEME-01 | Design tokens (CSS variables) for color, type, radius, spacing, motion; light... | Done | |
 | THEME-02 | Tailwind-native | Done | |
 | THEME-03 | Beautiful default with 2-3 distinct presets that do not look 'generic' | Done | All three presets checked in Chrome; whether they look distinctive enough has not been tested with users |

@@ -218,6 +218,7 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
     url: config.url,
     logo: branding.logo,
     favicon: branding.favicon,
+    social: branding.social,
     navbar: config.navbar,
     footer: config.footer,
     appearance: project.theme.appearance,
@@ -1201,9 +1202,20 @@ function brandFiles(project: Project, content: Content, diagnostics: Diagnostic[
     fonts,
     logo: light ? { light, dark: image(config.logo?.dark) } : undefined,
     favicon: image(config.favicon),
+    // The picture a link to a page shows when it is shared. Scrapers want an absolute
+    // address, so a site without `url` gets none: a relative one would be ignored.
+    social: socialUrl(config.url, image(config.socialImage)),
     css: code(config.css, 'css', 'text/css; charset=utf-8'),
     js: code(config.js, 'js', 'text/javascript; charset=utf-8'),
   };
+}
+
+/** The share picture as an absolute address, which is what a scraper needs. */
+function socialUrl(siteUrl: string | undefined, image: string | undefined): string | undefined {
+  if (!image) return undefined;
+  if (/^https?:\/\//.test(image)) return image;
+  if (!siteUrl) return undefined;
+  return `${siteUrl.replace(/\/$/, '')}${image}`;
 }
 
 // ---- the record cache ------------------------------------------------------------------

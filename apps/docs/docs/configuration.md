@@ -111,6 +111,7 @@ silently change who may read a page.
 | `audiences`, `access.default` | Names of reader groups, and who may read a page that does not say |
 | `navbar`, `footer` | Links at the top and bottom of every page |
 | `logo`, `favicon` | `{ "light": "...", "dark": "..." }` and an icon file |
+| `socialImage` | The picture a shared link shows: a file in your project or an `https` address. Needs `url` for a local file, because scrapers only accept an absolute address |
 | `css`, `js` | Your own files, added to every page |
 | `editUrl` | "Edit this page" link; `{path}` becomes the file's path |
 | `openapi` | API reference pages: `[{ "spec": "openapi/api.yaml", "title": "API", "path": "api" }]` |

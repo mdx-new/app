@@ -14,6 +14,8 @@ export interface SiteModel {
   url?: string;
   logo?: { light: string; dark?: string };
   favicon?: string;
+  /** Absolute address of the picture a shared link shows. Set only when the site has one. */
+  social?: string;
   navbar: Config['navbar'];
   footer: Config['footer'];
   appearance: Theme['appearance'];
@@ -243,7 +245,12 @@ function head(site: SiteModel, page: PageModel): string {
     meta('og:description', description, 'property') +
     meta('og:site_name', site.name, 'property') +
     meta('og:url', page.canonical, 'property') +
-    meta('twitter:card', 'summary') +
+    (site.social
+      ? meta('og:image', site.social, 'property') +
+        meta('og:image:alt', site.name, 'property') +
+        meta('twitter:image', site.social) +
+        meta('twitter:card', 'summary_large_image')
+      : meta('twitter:card', 'summary')) +
     `<link rel="alternate" type="text/markdown" href="${escapeHtml(page.markdownUrl)}">\n` +
     (site.favicon
       ? `<link rel="icon" href="${escapeHtml(site.favicon)}">\n`
