@@ -18,6 +18,7 @@ import { useProject } from './project.tsx';
 
 const COLUMN_LABEL: Record<RoadmapColumn, string> = { now: 'Now', next: 'Next', later: 'Later' };
 
+/** The roadmap columns, and the dialog that moves an item with its reason. */
 export function RoadmapScreen() {
   const { project, can } = useProject();
   const roadmap = useRoadmap(project.id);
