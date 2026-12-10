@@ -1,5 +1,10 @@
+/**
+ * `/templates`: the five starter looks and the ten page templates, with a
+ * live light/dark preview of the chosen preset.
+ */
 import { cliPill, esc, renderPage } from '../layout.ts';
 
+/** The five presets, as the gallery describes them; `id` matches the theme's preset name. */
 const SITE_PRESETS = [
   {
     id: 'proof',
@@ -33,6 +38,7 @@ const SITE_PRESETS = [
   },
 ];
 
+/** The ten starter pages the editor offers; `type` is the front-matter page type. */
 const PAGE_TEMPLATES = [
   {
     name: 'Quickstart',
@@ -88,6 +94,8 @@ const PAGE_TEMPLATES = [
 ];
 
 export function buildTemplatesPage(): { path: string; title: string; llmsSummary: string; html: string } {
+  // The preview is one sample page whose colours are swapped by the script when
+  // a preset is picked, so every preset is shown on identical content.
   const path = '/templates';
   const title = 'Themes & Page Templates';
   const description =
