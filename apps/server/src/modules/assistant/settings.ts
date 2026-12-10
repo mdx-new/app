@@ -9,6 +9,7 @@ import type { AssistantSettings, AssistantUsage, ModelProviderKind } from '@mdxn
 import type { Db } from '../../platform/db/index.ts';
 import type { Database } from '../../platform/db/schema.ts';
 import { invalid } from '../../platform/http/errors.ts';
+import { validateOutboundUrl } from '../../platform/http/safe-url.ts';
 import { newId } from '../../platform/ids.ts';
 import type { createSecretBox } from '../../platform/secrets.ts';
 
@@ -46,7 +47,11 @@ export interface UsageEntry {
   outcome: 'answered' | 'abstained' | 'error';
 }
 
-export function createAssistantSettings(db: Db, secrets: ReturnType<typeof createSecretBox>) {
+export function createAssistantSettings(
+  db: Db,
+  secrets: ReturnType<typeof createSecretBox>,
+  options: { allowLocal?: boolean } = {},
+) {
   const select = () => db.selectFrom('model_provider').selectAll();
 
   async function storedKey(secretId: string | null): Promise<string | null> {
@@ -115,9 +120,17 @@ export function createAssistantSettings(db: Db, secrets: ReturnType<typeof creat
     const model = input.model?.trim() || previous?.model || '';
     if (!model) throw invalid('Enter the model name your provider gave you.', { field: 'model' });
 
+    const rawBaseUrl = input.baseUrl === undefined ? (previous?.base_url ?? null) : input.baseUrl || null;
+    const validatedBaseUrl = rawBaseUrl
+      ? validateOutboundUrl(rawBaseUrl, {
+          allowPrivate: provider === 'openai-compatible' && Boolean(options.allowLocal),
+          field: 'baseUrl',
+        })
+      : null;
+
     const values = {
       kind: toRow(provider),
-      base_url: input.baseUrl === undefined ? (previous?.base_url ?? null) : input.baseUrl || null,
+      base_url: validatedBaseUrl,
       model,
       secret_id: secretId,
       enabled: (input.enabled ?? previous?.enabled === 1) ? 1 : 0,
