@@ -53,10 +53,7 @@ export function FeedbackScreen() {
   const settings = useFeedbackSettings(project.id);
 
   return (
-    <Page
-      title="Feedback"
-      description="Requests and bug reports from the people who read your documentation. Votes decide the order; a decision always says why."
-    >
+    <Page title="Feedback" description="Feature requests and bug reports from your readers, ranked by votes.">
       <Loaded query={settings}>
         {(config) =>
           config.enabled ? (
@@ -87,20 +84,22 @@ function TurnOn({ settings }: { settings: FeedbackSettings }) {
 
   return (
     <div className="ds-stack st-column">
-      <Panel title="Turn on the feedback board">
-        <p>
-          Readers get a page at <code className="ds-mono">/_feedback</code> on your documentation site where
-          they can ask for features, report bugs and vote. The most voted requests rise to the top, and you
-          decide what happens to each one.
-        </p>
-        <p className="ds-muted">
-          Nothing is public until you turn this on. Requests can be moderated, and the board can be connected
-          to GitHub so a request becomes an issue.
-        </p>
-        <Button variant="primary" busy={turnOn.busy} onClick={() => turnOn.run()}>
-          Turn on the feedback board
-        </Button>
-        {turnOn.problem && <Callout tone="danger">{turnOn.problem.detail}</Callout>}
+      <Panel title="Enable feedback board">
+        <div className="ds-stack">
+          <p>
+            Adds a public board at <code className="ds-mono">/_feedback</code> where readers can submit
+            requests, report bugs, and vote.
+          </p>
+          <p className="ds-muted">
+            Supports moderation and optional GitHub issue sync. Nothing is public until you turn it on.
+          </p>
+          <div className="st-panel-actions">
+            <Button variant="primary" busy={turnOn.busy} onClick={() => turnOn.run()}>
+              Enable feedback board
+            </Button>
+          </div>
+          {turnOn.problem && <Callout tone="danger">{turnOn.problem.detail}</Callout>}
+        </div>
       </Panel>
     </div>
   );
