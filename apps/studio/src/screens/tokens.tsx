@@ -1,16 +1,20 @@
-/** Secrets for machines: publishing from CI, agents reading private pages, and agent tokens. */
+/** API tokens for CI deploys, private reads, and coding agents, plus agent activity. */
 import type {
+  AgentChange,
   AgentToken,
   AgentTokenScope,
   ApiToken,
   AuditEntry,
+  Member,
   NewToken,
   TokenKind,
 } from '@mdxnew/api-contract';
+import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { api } from '../api.ts';
-import { keys, useAgentTokens, useAuditLog, useTokens } from '../data.ts';
+import { keys, useAgentTokens, useAuditLog, useChanges, useMembers, useTokens } from '../data.ts';
 import { formatDate, timeAgo } from '../format.ts';
+import { useWorkspace } from '../shell.tsx';
 import { useAction } from '../ui/action.ts';
 import { Button } from '../ui/button.tsx';
 import { Copyable } from '../ui/code.tsx';
@@ -24,13 +28,25 @@ const KINDS: Record<TokenKind, string> = { deploy: 'Publish', read: 'Read' };
 
 /** Each scope implies the ones before it: a token that can write can also read. */
 const SCOPES: { value: AgentTokenScope; label: string; hint: string }[] = [
-  { value: 'read', label: 'Read', hint: 'pages, search, and the MCP tools' },
-  { value: 'write', label: 'Write', hint: 'also propose changes to the pages' },
-  { value: 'apply', label: 'Apply', hint: 'also accept a change without a person' },
-  { value: 'pull_request', label: 'Pull request', hint: 'also open pull requests for changes' },
+  { value: 'read', label: 'Read', hint: 'pages, search, and MCP tools' },
+  { value: 'write', label: 'Write', hint: 'propose changes to pages' },
+  { value: 'apply', label: 'Apply', hint: 'accept changes automatically' },
+  { value: 'pull_request', label: 'Pull request', hint: 'open pull requests for changes' },
 ];
 const scopeLabel = (scope: AgentTokenScope): string =>
   SCOPES.find((one) => one.value === scope)?.label ?? scope;
+
+const ACTION_LABELS: Record<string, string> = {
+  'agent.run': 'Ran documentation agent',
+  'agent.finished': 'Finished agent run',
+  'change.proposed': 'Proposed change',
+  'change.applied': 'Accepted change',
+  'change.rejected': 'Rejected change',
+  'change.pull_request': 'Opened pull request',
+  'change.leak_confirmed': 'Confirmed restricted text',
+  'token.created': 'Created agent token',
+  'token.revoked': 'Revoked agent token',
+};
 
 export function TokensScreen() {
   const { project, can } = useProject();
@@ -48,70 +64,72 @@ export function TokensScreen() {
   return (
     <Page
       title="Tokens"
-      description="A token lets a machine act on this project without signing in. Publish tokens upload your pages from CI. Read tokens let an agent read private pages."
+      description="API tokens for CI deploys, private reads, and coding agents."
       actions={tokens.data?.length ? create : undefined}
     >
-      <Loaded query={tokens}>
-        {(list) =>
-          list.length === 0 ? (
-            <div className="ds-panel">
-              <Empty title="No tokens yet" actions={create}>
-                Create a publish token to upload pages from your computer or CI.
-              </Empty>
-            </div>
-          ) : (
-            <div className="ds-table-wrap">
-              <table className="ds-table st-table">
-                <thead>
-                  <tr>
-                    <th scope="col">Name</th>
-                    <th scope="col">Can</th>
-                    <th scope="col">Starts with</th>
-                    <th scope="col">Last used</th>
-                    <th scope="col">Expires</th>
-                    <th scope="col">
-                      <span className="ds-sr-only">Actions</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {list.map((token) => (
-                    <tr key={token.id}>
-                      <td data-label="Name">{token.name}</td>
-                      <td className="st-nowrap" data-label="Can">
-                        {KINDS[token.kind]}
-                        {token.audiences.length > 0 && ` (${token.audiences.join(', ')})`}
-                      </td>
-                      <td className="ds-mono ds-muted" data-label="Starts with">
-                        {token.prefix}…
-                      </td>
-                      <td className="st-nowrap" data-label="Last used">
-                        {token.lastUsedAt ? timeAgo(token.lastUsedAt) : 'Never'}
-                      </td>
-                      <td className="st-nowrap" data-label="Expires">
-                        {!token.expiresAt ? (
-                          'Never'
-                        ) : token.expiresAt < Date.now() ? (
-                          <span className="ds-badge ds-badge--warning">Expired</span>
-                        ) : (
-                          formatDate(token.expiresAt)
-                        )}
-                      </td>
-                      <td className="st-end">
-                        <Button small variant="danger" onClick={() => setRevoking(token)}>
-                          Revoke
-                        </Button>
-                      </td>
+      <div className="ds-stack st-column">
+        <Loaded query={tokens}>
+          {(list) =>
+            list.length === 0 ? (
+              <div className="ds-panel">
+                <Empty title="No tokens yet" actions={create}>
+                  Create a token to deploy from CI or read private docs from a script.
+                </Empty>
+              </div>
+            ) : (
+              <div className="ds-table-wrap">
+                <table className="ds-table st-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Name</th>
+                      <th scope="col">Access</th>
+                      <th scope="col">Prefix</th>
+                      <th scope="col">Last used</th>
+                      <th scope="col">Expires</th>
+                      <th scope="col">
+                        <span className="ds-sr-only">Actions</span>
+                      </th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )
-        }
-      </Loaded>
-      <AgentTokens />
-      <Audit />
+                  </thead>
+                  <tbody>
+                    {list.map((token) => (
+                      <tr key={token.id}>
+                        <td data-label="Name">{token.name}</td>
+                        <td className="st-nowrap" data-label="Access">
+                          {KINDS[token.kind]}
+                          {token.audiences.length > 0 && ` (${token.audiences.join(', ')})`}
+                        </td>
+                        <td className="ds-mono ds-muted" data-label="Prefix">
+                          {token.prefix}…
+                        </td>
+                        <td className="st-nowrap" data-label="Last used">
+                          {token.lastUsedAt ? timeAgo(token.lastUsedAt) : 'Never'}
+                        </td>
+                        <td className="st-nowrap" data-label="Expires">
+                          {!token.expiresAt ? (
+                            'Never'
+                          ) : token.expiresAt < Date.now() ? (
+                            <span className="ds-badge ds-badge--warning">Expired</span>
+                          ) : (
+                            formatDate(token.expiresAt)
+                          )}
+                        </td>
+                        <td className="st-end">
+                          <Button small variant="danger" onClick={() => setRevoking(token)}>
+                            Revoke
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )
+          }
+        </Loaded>
+        <AgentTokens />
+        <Audit />
+      </div>
       {creating && <CreateToken onClose={() => setCreating(false)} />}
       {revoking && <RevokeToken token={revoking} onClose={() => setRevoking(null)} />}
     </Page>
@@ -138,16 +156,9 @@ function CreateToken({ onClose }: { onClose(): void }) {
 
   if (secret) {
     return (
-      <Dialog
-        title="Copy your token now"
-        action="I have copied it"
-        noCancel
-        onClose={onClose}
-        onAction={onClose}
-        wide
-      >
+      <Dialog title="Copy your token now" action="Done" noCancel onClose={onClose} onAction={onClose} wide>
         <Callout tone="warning">
-          This is the only time the token is shown. Store it somewhere safe, such as your CI secrets.
+          This token is shown once. Save it in your CI secrets or password manager.
         </Callout>
         <Copyable title={name} value={secret} />
       </Dialog>
@@ -166,26 +177,26 @@ function CreateToken({ onClose }: { onClose(): void }) {
         label="Name"
         value={name}
         onChange={(e) => setName(e.target.value)}
-        hint="Where it will be used, such as “GitHub Actions”."
+        hint="For example, GitHub Actions."
         error={create.errorFor('name')}
         autoFocus
         required
         maxLength={80}
       />
-      <SelectField label="Can" value={kind} onChange={(e) => setKind(e.target.value as TokenKind)}>
-        <option value="deploy">Publish pages to this project</option>
-        <option value="read">Read pages of this project</option>
+      <SelectField label="Access" value={kind} onChange={(e) => setKind(e.target.value as TokenKind)}>
+        <option value="deploy">Publish pages</option>
+        <option value="read">Read pages</option>
       </SelectField>
       {kind === 'read' && (
         <TextField
           label="Audiences"
           value={audiences}
           onChange={(e) => setAudiences(e.target.value)}
-          hint="Private audiences it may read, separated by commas. Leave empty for public pages only."
+          hint="Comma-separated private audiences. Leave blank for public pages only."
           error={create.errorFor('audiences') ?? create.errorFor('audiences.0')}
         />
       )}
-      <SelectField label="Expires after" value={days} onChange={(e) => setDays(e.target.value)}>
+      <SelectField label="Expiration" value={days} onChange={(e) => setDays(e.target.value)}>
         <option value="30">30 days</option>
         <option value="90">90 days</option>
         <option value="365">1 year</option>
@@ -205,26 +216,27 @@ function RevokeToken({ token, onClose }: { token: ApiToken; onClose(): void }) {
   });
   return (
     <Dialog
-      title={`Revoke “${token.name}”?`}
+      title={`Revoke "${token.name}"?`}
       action="Revoke token"
       danger
       busy={revoke.busy}
       onClose={onClose}
       onAction={revoke.run}
     >
-      <p>Anything that still uses it will be refused from now on. This cannot be undone.</p>
+      <p>Any integration using this token will lose access immediately. This cannot be undone.</p>
     </Dialog>
   );
 }
 
 // ---- agent tokens ------------------------------------------------------------------------
 
-/** The tokens MCP clients and coding agents use, with their scopes. */
+/** Tokens for MCP clients and coding agents, scoped by permission. */
 function AgentTokens() {
   const { project } = useProject();
   const tokens = useAgentTokens(project.id, true);
   const [creating, setCreating] = useState(false);
   const [revoking, setRevoking] = useState<AgentToken | null>(null);
+  const hasTokens = Boolean(tokens.data?.length);
   const create = (
     <Button variant="primary" icon="plus" onClick={() => setCreating(true)}>
       New agent token
@@ -232,12 +244,12 @@ function AgentTokens() {
   );
 
   return (
-    <Panel title="Agent tokens" extra={create}>
+    <Panel title="Agent tokens" extra={hasTokens ? create : undefined} flush={hasTokens}>
       <Loaded query={tokens}>
         {(list) =>
           list.length === 0 ? (
             <Empty title="No agent tokens yet" actions={create}>
-              An agent token lets a coding agent read this project, or propose changes, from its own tools.
+              Connect Claude Code, Cursor, or another MCP client to read docs and propose edits.
             </Empty>
           ) : (
             <div className="ds-table-wrap">
@@ -245,8 +257,8 @@ function AgentTokens() {
                 <thead>
                   <tr>
                     <th scope="col">Name</th>
-                    <th scope="col">Can</th>
-                    <th scope="col">Starts with</th>
+                    <th scope="col">Permissions</th>
+                    <th scope="col">Prefix</th>
                     <th scope="col">Last used</th>
                     <th scope="col">Expires</th>
                     <th scope="col">
@@ -258,8 +270,8 @@ function AgentTokens() {
                   {list.map((token) => (
                     <tr key={token.id}>
                       <td data-label="Name">{token.name}</td>
-                      <td data-label="Can">{token.scopes.map(scopeLabel).join(', ')}</td>
-                      <td className="ds-mono ds-muted" data-label="Starts with">
+                      <td data-label="Permissions">{token.scopes.map(scopeLabel).join(', ')}</td>
+                      <td className="ds-mono ds-muted" data-label="Prefix">
                         {token.prefix}…
                       </td>
                       <td className="st-nowrap" data-label="Last used">
@@ -317,15 +329,14 @@ function CreateAgentToken({ onClose }: { onClose(): void }) {
     return (
       <Dialog
         title="Copy your agent token now"
-        action="I have copied it"
+        action="Done"
         noCancel
         onClose={onClose}
         onAction={onClose}
         wide
       >
         <Callout tone="warning">
-          This is the only time the token is shown. Store it where your agent reads it, such as an MCP
-          client's settings.
+          This token is shown once. Paste it into your MCP client or agent configuration.
         </Callout>
         <Copyable title={name} value={secret} />
       </Dialog>
@@ -344,14 +355,14 @@ function CreateAgentToken({ onClose }: { onClose(): void }) {
         label="Name"
         value={name}
         onChange={(event) => setName(event.target.value)}
-        hint="What will use it, such as “Claude Code” or “Docs bot”."
+        hint="For example, Claude Code or Docs bot."
         error={create.errorFor('name')}
         autoFocus
         required
         maxLength={80}
       />
       <fieldset className="ds-field st-fieldset">
-        <legend>Can</legend>
+        <legend>Permissions</legend>
         <div className="st-checks">
           {SCOPES.map((one) => (
             <label className="ds-check" key={one.value}>
@@ -366,13 +377,13 @@ function CreateAgentToken({ onClose }: { onClose(): void }) {
                   )
                 }
               />
-              {one.label} <span className="ds-muted">- {one.hint}</span>
+              {one.label} <span className="ds-muted">({one.hint})</span>
             </label>
           ))}
         </div>
       </fieldset>
-      {scopes.length === 0 && <Callout tone="warning">Choose at least one thing it can do.</Callout>}
-      <SelectField label="Expires after" value={days} onChange={(event) => setDays(event.target.value)}>
+      {scopes.length === 0 && <Callout tone="warning">Select at least one permission.</Callout>}
+      <SelectField label="Expiration" value={days} onChange={(event) => setDays(event.target.value)}>
         <option value="30">30 days</option>
         <option value="90">90 days</option>
         <option value="365">1 year</option>
@@ -392,24 +403,79 @@ function RevokeAgentToken({ token, onClose }: { token: AgentToken; onClose(): vo
   });
   return (
     <Dialog
-      title={`Revoke “${token.name}”?`}
+      title={`Revoke "${token.name}"?`}
       action="Revoke token"
       danger
       busy={revoke.busy}
       onClose={onClose}
       onAction={revoke.run}
     >
-      <p>Any agent that still uses it will be refused from now on. This cannot be undone.</p>
+      <p>Any agent using this token will lose access immediately. This cannot be undone.</p>
     </Dialog>
   );
 }
 
 // ---- the audit log -----------------------------------------------------------------------
 
-/** What agents and people did with this project's tokens, newest first. */
+function renderActor(actor: string, members: Member[], tokens: AgentToken[], currentUserId: string) {
+  if (actor.startsWith('user:')) {
+    const id = actor.slice(5);
+    if (id === currentUserId) return <span>You</span>;
+    const member = members.find((m) => m.userId === id);
+    return <span>{member?.name || member?.email || 'Team member'}</span>;
+  }
+  if (actor.startsWith('agent:')) {
+    const id = actor.slice(6);
+    const token = tokens.find((t) => t.id === id);
+    return (
+      <span className="st-actor">
+        <span>{token?.name || 'Agent token'}</span>
+        <span className="ds-badge ds-badge--outline">Agent</span>
+      </span>
+    );
+  }
+  if (actor === 'reader' || actor.startsWith('reader:')) return <span>Reader</span>;
+  return <span>{actor}</span>;
+}
+
+function renderAction(entry: AuditEntry, projectId: string, changes: AgentChange[]) {
+  const label = ACTION_LABELS[entry.action] ?? entry.action.replace(/[._]/g, ' ');
+  if (!entry.subject) return label;
+  if (entry.action.startsWith('change.')) {
+    const matched = changes.find((c) => c.id === entry.subject);
+    return (
+      <>
+        <span>{label}</span>
+        <span className="ds-muted"> · </span>
+        <Link
+          className="ds-link"
+          to="/projects/$projectId/changes"
+          params={{ projectId }}
+          hash={`change-${entry.subject}`}
+        >
+          {matched?.title ?? `#${entry.subject.slice(0, 8)}`}
+        </Link>
+      </>
+    );
+  }
+  return (
+    <>
+      <span>{label}</span>
+      <span className="ds-muted ds-mono"> · {entry.subject.slice(0, 8)}</span>
+    </>
+  );
+}
+
+/** Recent activity for tokens, changes, and agent runs, newest first. */
 function Audit() {
   const { project } = useProject();
+  const { org, session } = useWorkspace();
   const entries = useAuditLog(project.id, true);
+  const members = useMembers(org.id).data?.members ?? [];
+  const tokens = useAgentTokens(project.id, true).data ?? [];
+  const changes = useChanges(project.id).data ?? [];
+  const hasEntries = Boolean(entries.data?.length);
+
   const outcome = (entry: AuditEntry) =>
     entry.outcome === 'ok' ? (
       <span className="ds-badge ds-badge--success">Done</span>
@@ -420,36 +486,39 @@ function Audit() {
     );
 
   return (
-    <Panel title="Agent activity">
+    <Panel title="Activity" flush={hasEntries}>
       <Loaded query={entries}>
         {(list) =>
           list.length === 0 ? (
-            <p className="ds-muted">Nothing recorded yet.</p>
+            <p className="ds-muted">No activity recorded yet.</p>
           ) : (
             <div className="ds-table-wrap">
-              <table className="ds-table st-table">
+              <table className="ds-table st-table st-audit-table">
                 <thead>
                   <tr>
-                    <th scope="col">When</th>
-                    <th scope="col">Who</th>
-                    <th scope="col">What</th>
-                    <th scope="col">Outcome</th>
+                    <th scope="col" className="st-col-when">
+                      When
+                    </th>
+                    <th scope="col" className="st-col-who">
+                      Who
+                    </th>
+                    <th scope="col">Action</th>
+                    <th scope="col" className="st-col-outcome">
+                      Status
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   {list.map((entry) => (
                     <tr key={entry.id}>
-                      <td className="st-nowrap" data-label="When">
+                      <td className="st-nowrap ds-muted" data-label="When">
                         {timeAgo(entry.createdAt)}
                       </td>
-                      <td className="ds-mono" data-label="Who">
-                        {entry.actor}
+                      <td data-label="Who">{renderActor(entry.actor, members, tokens, session.user.id)}</td>
+                      <td data-label="Action">{renderAction(entry, project.id, changes)}</td>
+                      <td className="st-end" data-label="Status">
+                        {outcome(entry)}
                       </td>
-                      <td data-label="What">
-                        {entry.action}
-                        {entry.subject && <span className="ds-muted"> · {entry.subject}</span>}
-                      </td>
-                      <td data-label="Outcome">{outcome(entry)}</td>
                     </tr>
                   ))}
                 </tbody>
