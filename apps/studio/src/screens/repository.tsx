@@ -23,6 +23,7 @@ const STATUS: Record<Build['status'], { label: string; tone: string }> = {
 };
 const working = (build: Build) => build.status === 'queued' || build.status === 'running';
 
+/** Connecting a repository (or deploying from CI) and reading its build history. */
 export function RepositoryScreen() {
   const { project, can } = useProject();
   const settings = useQuery({
