@@ -24,9 +24,10 @@ mark { background: var(--mark-soft); color: inherit; border-radius: 2px; }
 :focus { outline: none; }
 :focus-visible { outline: 2px solid var(--highlight); outline-offset: 2px; border-radius: var(--r-xs); }
 * { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
-::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: var(--r-full); border: 3px solid transparent; background-clip: content-box; }
-::-webkit-scrollbar-thumb:hover { background: var(--text-3); background-clip: content-box; border: 3px solid transparent; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: var(--r-full); border: 2px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-3); background-clip: content-box; border: 2px solid transparent; }
 input, textarea { caret-color: var(--highlight); }
 ::placeholder { color: var(--text-3); opacity: 1; }
 :root { accent-color: var(--ink); }

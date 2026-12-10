@@ -44,7 +44,8 @@
 }
 .ds-input:hover, .ds-textarea:hover, .ds-select:hover { border-color: var(--text-2); }
 .ds-input:focus-visible, .ds-textarea:focus-visible, .ds-select:focus-visible { outline: none; border-color: var(--highlight); box-shadow: 0 0 0 3px var(--accent-subtle); border-radius: var(--r-md); }
-.ds-textarea { height: auto; min-height: 84px; padding: var(--sp-2) var(--sp-3); line-height: 1.5; resize: vertical; }
+.ds-textarea { height: auto; min-height: 88px; max-height: 280px; padding: var(--sp-3) var(--sp-3); line-height: 1.55; resize: none; overflow-x: hidden; overflow-y: auto; field-sizing: content; }
+.ds-textarea::-webkit-scrollbar { width: 6px; height: 0; }
 .ds-select { appearance: none; padding-right: 30px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%238A877D' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 8px center; }
 .ds-input[aria-invalid="true"] { border-color: var(--danger); }
 .ds-input[aria-invalid="true"]:focus-visible { box-shadow: 0 0 0 3px var(--danger-subtle); }
@@ -212,6 +213,11 @@ input[type="range"].ds-range { appearance: none; width: 100%; height: 24px; back
 .ds-panel-body > p + p { margin-top: var(--sp-2); }
 .ds-panel-body > p + .ds-btn { margin-top: var(--sp-4); }
 .ds-panel--flush > .ds-panel-body { padding: 0; }
+.ds-panel--flush .ds-table-wrap { border: 0; border-radius: 0; background: transparent; }
+.page > .ds-panel + .ds-panel,
+.page > .ds-table-wrap + .ds-panel,
+.page > .ds-panel + .ds-table-wrap,
+.page > .ds-table-wrap + .ds-table-wrap { margin-top: var(--sp-5); }
 .ds-divide > * + * { border-top: 1px solid var(--border-subtle); }
 
 /* ---------- List rows ---------- */
@@ -230,7 +236,7 @@ a.ds-item:hover, button.ds-item:hover, .ds-item[data-interactive]:hover { backgr
 .ds-prose .ds-table th, .ds-prose .ds-table td { padding-inline: var(--sp-3); }
 .ds-prose .ds-table td { border-bottom-color: var(--border); }
 .ds-table th { text-align: left; font-weight: var(--fw-medium); font-size: var(--fs-xs); color: var(--text-3); padding: var(--sp-2) var(--sp-4); border-bottom: 1px solid var(--border); background: var(--surface); white-space: nowrap; }
-.ds-table td { padding: var(--sp-2) var(--sp-4); border-bottom: 1px solid var(--border-subtle); vertical-align: middle; height: 40px; }
+.ds-table td { padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--border-subtle); vertical-align: middle; height: 44px; }
 .ds-table tr:last-child td { border-bottom: 0; }
 .ds-table tbody tr:hover { background: var(--surface-hover); }
 .ds-table .num { text-align: right; font-variant-numeric: tabular-nums; }
