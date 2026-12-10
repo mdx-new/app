@@ -18,10 +18,20 @@ import { Page, Panel } from '../ui/page.tsx';
 import { Empty, Loaded } from '../ui/states.tsx';
 import { NeedsRole, useProject } from './project.tsx';
 
+/**
+ * Whether the sidebar is unchanged. The folders are plain JSON data, so a
+ * serialized comparison is exact, and it decides whether Reset and Propose
+ * are offered at all.
+ */
 function sameFolders(a: NavigationFolder[], b: NavigationFolder[]): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
+/**
+ * The Navigation screen: reads the sidebar tree as the repository has it, or
+ * says why it cannot (with a way back to the repository settings). A reviewer
+ * is needed because it reads the repository and queues a change.
+ */
 export function NavigationScreen() {
   const { project, can } = useProject();
   const source = useQuery({
@@ -58,6 +68,11 @@ export function NavigationScreen() {
   return <Loaded query={source}>{(data) => <NavigationWorkspace key={data.commit} source={data} />}</Loaded>;
 }
 
+/**
+ * One folder's section, edited as a local copy until it is proposed. The
+ * screen is remounted on a new commit (its key), so an edit made against an
+ * old commit can never be proposed on top of a newer tree.
+ */
 function NavigationWorkspace({ source }: { source: NavigationSource }) {
   const [folders, setFolders] = useState<NavigationFolder[]>(() => source.folders);
   const [proposing, setProposing] = useState(false);
@@ -71,6 +86,11 @@ function NavigationWorkspace({ source }: { source: NavigationSource }) {
     setFolders((current) => current.map((item, i) => (i === index ? fn(item) : item)));
   };
 
+  /**
+   * Swaps an entry with its neighbour. `order` is rewritten from the entries
+   * every time, so the saved `_meta.json` order can never disagree with what
+   * the editor shows.
+   */
   const moveEntry = (folderIndex: number, fromIndex: number, delta: -1 | 1) => {
     updateFolder(folderIndex, (folder) => {
       const target = fromIndex + delta;
@@ -193,6 +213,12 @@ function NavigationWorkspace({ source }: { source: NavigationSource }) {
   );
 }
 
+/**
+ * The dialog that turns the edited tree into one proposed change. It posts only
+ * what changed per folder (title, collapsed, order), then refreshes the changes
+ * list and this screen and goes to Changes, so the proposal is reviewed like
+ * any other edit.
+ */
 function ProposeNavigation({ folders, onClose }: { folders: NavigationFolder[]; onClose(): void }) {
   const { project } = useProject();
   const navigate = useNavigate();
