@@ -2,8 +2,8 @@
  * Changes waiting for a person: edits made here and drafts proposed by agents. The mark
  * beside each one says where it came from, as it does everywhere in the product.
  */
-import type { AgentChange, AgentRunEvent, Member } from '@mdxnew/api-contract';
-import { useQueryClient } from '@tanstack/react-query';
+import type { AgentChange, AgentRunEvent, ChangeFile, Member, PagePreview } from '@mdxnew/api-contract';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { type FormEvent, Fragment, useId, useRef, useState } from 'react';
 import { ApiError, api } from '../api.ts';
@@ -11,6 +11,7 @@ import { keys, useAgentReport, useChangeComments, useChanges, useMembers } from 
 import { plural, timeAgo } from '../format.ts';
 import { useWorkspace } from '../shell.tsx';
 import { useAction } from '../ui/action.ts';
+import { AGENT_RECIPES } from '../ui/agent-bar.tsx';
 import { Button } from '../ui/button.tsx';
 import { Dialog } from '../ui/dialog.tsx';
 import { Diff } from '../ui/diff.tsx';
@@ -24,10 +25,7 @@ export function ChangesScreen() {
   const changes = useChanges(project.id);
 
   return (
-    <Page
-      title="Changes"
-      description="Edits waiting for review. Nothing reaches your published branch until its pull request is merged."
-    >
+    <Page title="Changes" description="Review edits from writers and agents before opening a pull request.">
       <div className="ds-stack st-column">
         {can('reviewer') && <AgentPanel />}
         <AgentReads />
@@ -47,7 +45,7 @@ export function ChangesScreen() {
                     </Link>
                   }
                 >
-                  Edits made in the dashboard and drafts from your agents are listed here.
+                  Edits from the visual editor, theme editor, and agents appear here for review.
                 </Empty>
               </div>
             ) : (
@@ -162,6 +160,19 @@ function AgentPanel() {
         <h2>Ask the agent</h2>
       </div>
       <div className="ds-panel-body ds-stack">
+        <div className="st-agent-recipes">
+          {AGENT_RECIPES.map((recipe) => (
+            <button
+              key={recipe.label}
+              type="button"
+              className="st-recipe-chip"
+              disabled={running}
+              onClick={() => setTask(recipe.prompt)}
+            >
+              {recipe.label}
+            </button>
+          ))}
+        </div>
         <form className="ds-stack" onSubmit={(event) => void run(event)}>
           <div className="ds-field">
             <label htmlFor={taskId}>What should the agent do?</label>
@@ -176,8 +187,7 @@ function AgentPanel() {
               onChange={(event) => setTask(event.target.value)}
             />
             <p className="ds-hint">
-              It reads your pages and proposes changes. Nothing is published: each change waits below for your
-              review.
+              Reads your docs and proposes changes below. Nothing publishes automatically.
             </p>
           </div>
           <div className="ds-row">
@@ -425,7 +435,7 @@ function Change({ change, open }: { change: AgentChange; open: boolean }) {
         <div className="ds-stack st-column">
           {change.summary && <p>{change.summary}</p>}
           {change.files.map((file) => (
-            <Diff key={file.path} file={file.path} diff={file.diff} />
+            <ChangeFileView key={file.path} changeId={change.id} file={file} />
           ))}
           {accept.problem && <Callout tone="warning">{accept.problem.detail}</Callout>}
           <div className="st-actions">
@@ -491,6 +501,98 @@ function Change({ change, open }: { change: AgentChange; open: boolean }) {
         </Dialog>
       )}
     </details>
+  );
+}
+
+/** True when a changed file can be rendered visually for review. */
+function canPreviewFile(file: ChangeFile): boolean {
+  if (file.operation !== 'create' && file.operation !== 'update') return false;
+  return /\.(md|mdx)$/i.test(file.path) || file.path === 'theme.json';
+}
+
+/** One file in a proposed change: unified diff by default, or a live rendered preview on demand. */
+function ChangeFileView({ changeId, file }: { changeId: string; file: ChangeFile }) {
+  const { project } = useProject();
+  const previewable = canPreviewFile(file);
+  const [view, setView] = useState<'diff' | 'preview'>('diff');
+  const [mode, setMode] = useState<'light' | 'dark'>('light');
+
+  const preview = useQuery({
+    queryKey: [...keys.project(project.id), 'changes', changeId, 'preview', file.path],
+    queryFn: () =>
+      api.get<PagePreview>(
+        `/projects/${project.id}/changes/${changeId}/preview?${new URLSearchParams({ path: file.path })}`,
+      ),
+    enabled: previewable && view === 'preview',
+    gcTime: 0,
+  });
+
+  if (!previewable) return <Diff file={file.path} diff={file.diff} />;
+
+  return (
+    <div className="st-file-view">
+      <div className="st-file-bar">
+        <span className="ds-mono t-small">{file.path}</span>
+        <span className="ds-spacer" />
+        {view === 'preview' && (
+          <fieldset className="ds-segmented">
+            <legend className="ds-sr-only">Preview mode</legend>
+            {(['light', 'dark'] as const).map((choice) => (
+              <label key={choice}>
+                <input
+                  type="radio"
+                  name={`mode-${changeId}-${file.path}`}
+                  checked={mode === choice}
+                  onChange={() => setMode(choice)}
+                />
+                <span>{choice === 'light' ? 'Light' : 'Dark'}</span>
+              </label>
+            ))}
+          </fieldset>
+        )}
+        <fieldset className="ds-segmented">
+          <legend className="ds-sr-only">View {file.path}</legend>
+          {(['diff', 'preview'] as const).map((choice) => (
+            <label key={choice}>
+              <input
+                type="radio"
+                name={`view-${changeId}-${file.path}`}
+                checked={view === choice}
+                onChange={() => setView(choice)}
+              />
+              <span>{choice === 'diff' ? 'Diff' : 'Preview'}</span>
+            </label>
+          ))}
+        </fieldset>
+      </div>
+
+      {view === 'diff' ? (
+        <Diff file={file.path} diff={file.diff} />
+      ) : preview.isPending ? (
+        <p className="ds-muted t-small st-editor-drawing">Loading preview…</p>
+      ) : preview.error ? (
+        <Callout tone="warning">{preview.error.message}</Callout>
+      ) : (
+        <div className="st-change-preview">
+          {preview.data.diagnostics.length > 0 && (
+            <Callout tone="warning">
+              {preview.data.diagnostics.map((d) => (
+                <p key={`${d.line ?? ''}-${d.message}`}>
+                  {d.line ? `Line ${d.line}: ` : ''}
+                  {d.message}
+                </p>
+              ))}
+            </Callout>
+          )}
+          <iframe
+            className="st-change-preview-frame"
+            title={`Preview of ${file.path}`}
+            sandbox="allow-same-origin"
+            srcDoc={preview.data.document.replace('<html ', `<html data-theme="${mode}" `)}
+          />
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -561,7 +663,7 @@ function ChangeThread({
       {enabled && comments.isPending ? (
         <p className="ds-muted">Loading comments…</p>
       ) : list.length === 0 ? (
-        <p className="ds-muted">Nothing said yet.</p>
+        <p className="ds-muted">No comments yet.</p>
       ) : list.length > 3 ? (
         <details className="st-thread-more">
           <summary>Show all {list.length} comments</summary>
