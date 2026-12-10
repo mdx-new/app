@@ -10,31 +10,31 @@ const SITE_PRESETS = [
     id: 'proof',
     name: 'Proof',
     swatch: '#06688F',
-    tagline: 'Signature Geist Serif headings & crisp blue accent — balanced for technical docs.',
+    tagline: 'Geist Serif headings with a blue accent. The project’s own look.',
   },
   {
     id: 'minimal',
     name: 'Minimal',
     swatch: '#047857',
-    tagline: 'Sharp monochrome surfaces with emerald focus — ideal for developer SDKs and CLIs.',
+    tagline: 'Monochrome surfaces with a green accent. Good for SDKs and command-line tools.',
   },
   {
     id: 'editorial',
     name: 'Editorial',
     swatch: '#9A3412',
-    tagline: 'Warm paper canvas and serif display type — built for handbooks and long-form guides.',
+    tagline: 'Warm paper and serif type. Made for handbooks and long reading.',
   },
   {
     id: 'graphite',
     name: 'Graphite',
     swatch: '#4338CA',
-    tagline: 'Neutral architectural slate with indigo accents and crisp corners.',
+    tagline: 'Neutral slate with indigo accents and crisp corners.',
   },
   {
     id: 'meadow',
     name: 'Meadow',
     swatch: '#15803D',
-    tagline: 'Calm organic greens with soft rounded cards for approachable help centers.',
+    tagline: 'Soft greens and rounded cards. Approachable for help centres.',
   },
 ];
 
@@ -97,9 +97,9 @@ export function buildTemplatesPage(): { path: string; title: string; llmsSummary
   // The preview is one sample page whose colours are swapped by the script when
   // a preset is picked, so every preset is shown on identical content.
   const path = '/templates';
-  const title = 'Themes & Page Templates';
+  const title = 'Themes and page templates';
   const description =
-    'Explore all 5 WCAG-verified MDX.new starter themes with live Light/Dark previews plus all 10 built-in Diátaxis and developer page templates.';
+    'Five starter themes with light and dark previews, each checked for WCAG 2.2 AA contrast, and the ten page templates built into the editor.';
 
   const presetButtons = SITE_PRESETS.map(
     (p, idx) =>
@@ -117,9 +117,9 @@ export function buildTemplatesPage(): { path: string; title: string; llmsSummary
   const body = `
   <section class="hero" style="padding:56px 0 40px;">
     <div class="container">
-      <div class="eyebrow">5 WCAG Presets &middot; 10 Page Templates</div>
-      <h1>Start clean, then customize every detail.</h1>
-      <p class="lead">Every theme preset is verified against WCAG 2.2 AA contrast in both Light and Dark modes. Switch presets below to preview live.</p>
+      <div class="eyebrow">Five themes &middot; Ten templates</div>
+      <h1>Start from a good default, then change everything.</h1>
+      <p class="lead">Every preset is checked for WCAG 2.2 AA contrast in light and dark. Switch between them below to see for yourself.</p>
       <div class="hero-actions">
         ${cliPill('npx @mdxnew/cli init my-docs')}
         <a class="btn btn-primary" href="/playground">Customize in Playground</a>
@@ -171,9 +171,9 @@ export function buildTemplatesPage(): { path: string; title: string; llmsSummary
 
   <section class="section">
     <div class="container">
-      <div class="eyebrow">Built into Studio &amp; CLI</div>
-      <h2>10 rich page templates</h2>
-      <p class="lead">Skip blank-page friction. Every template drops structured frontmatter, headings, callouts, and components straight into a new Markdown file.</p>
+      <div class="eyebrow">Built into the editor and the CLI</div>
+      <h2>Ten page templates</h2>
+      <p class="lead">No blank page to stare at. Each template writes front matter, headings, callouts and components into a new Markdown file.</p>
       <div class="grid-3" style="margin-top:20px;">${pageCards}</div>
     </div>
   </section>
