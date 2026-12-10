@@ -7,17 +7,17 @@ import { cliPill, renderPage } from '../layout.ts';
 
 export function buildPlaygroundPage(): { path: string; title: string; llmsSummary: string; html: string } {
   const path = '/playground';
-  const title = 'Live Playground';
+  const title = 'Playground';
   const description =
-    'Try MDX.new directly in your browser with zero sign-up. Edit Markdown, test all 5 WCAG-verified themes, adjust colours and typography, and export theme.json.';
+    'Try MDX.new in your browser, no account needed: edit Markdown, try the five themes, change colours and type, and copy the theme.json you end up with.';
 
   const body = `
   <section class="hero" style="padding:44px 0 56px;">
     <div class="container">
-      <div class="eyebrow">Zero sign-up &middot; Runs in your browser</div>
-      <h1 style="font-size:clamp(30px,4vw,44px);">MDX.new Live Playground</h1>
+      <div class="eyebrow">No account &middot; Runs in your browser</div>
+      <h1 style="font-size:clamp(30px,4vw,44px);">Try MDX.new here.</h1>
       <p class="lead" style="margin-bottom:18px;">
-        Write Markdown on the left, switch to the <strong>Theme</strong> tab to test all 5 presets and live WCAG AA contrast repair, and see instant static-docs styling on the right.
+        Write Markdown on the left and see the page on the right. The <strong>Theme</strong> tab has all five presets, with contrast measured as you change a colour.
       </p>
       <div class="hero-actions" style="margin-bottom:8px;">
         ${cliPill('npx @mdxnew/cli init my-docs')}
@@ -44,7 +44,7 @@ export function buildPlaygroundPage(): { path: string; title: string; llmsSummar
             <label for="pg-editor" class="sr-only">Markdown source</label>
             <textarea id="pg-editor" class="pg-textarea" spellcheck="false"></textarea>
             <p class="subtle" style="margin:0;">
-              Supports headings, callouts (<code>&gt; [!TIP]</code>), fenced code, <code>&lt;Steps&gt;</code>, and <code>&lt;Cards&gt;</code>.
+              Supports headings, callouts (<code>&gt; [!TIP]</code>), code blocks, <code>&lt;Steps&gt;</code> and <code>&lt;Cards&gt;</code>.
             </p>
           </div>
 
@@ -109,7 +109,7 @@ export function buildPlaygroundPage(): { path: string; title: string; llmsSummar
     path,
     title,
     llmsSummary:
-      'Interactive zero-signup MDX.new playground: live Markdown/MDX editor, 5 WCAG presets, accent colour picker with live WCAG AA contrast meter and 1-click Auto-fix, layout sliders, and theme.json export.',
+      'A no-account MDX.new playground: a live Markdown editor, the five presets, an accent colour with a measured contrast ratio and one-click fix, layout sliders, and a copyable theme.json.',
     html: renderPage(
       {
         path,
