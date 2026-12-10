@@ -5,27 +5,32 @@ import {
   accentProblems,
   brandPalette,
   contrast,
+  fixThemeContrast,
   fontFiles,
   PRESETS,
   preloadFonts,
+  sanitizeCustomCss,
   siteCss,
 } from '../src/index.ts';
 
 describe('presets', () => {
-  it.each(['graphite', 'meadow'] as const)('%s keeps text readable in light and dark', (name) => {
-    for (const mode of ['light', 'dark'] as const) {
-      const palette = PRESETS[name][mode] as Record<string, string>;
-      for (const foreground of ['text', 'text-2', 'text-3', 'accent']) {
-        for (const background of ['bg', 'surface']) {
-          expect(
-            contrast(palette[foreground]!, palette[background]!),
-            `${name} ${mode}: ${foreground} on ${background}`,
-          ).toBeGreaterThanOrEqual(4.5);
+  it.each(['minimal', 'graphite', 'meadow', 'editorial'] as const)(
+    '%s keeps text readable in light and dark',
+    (name) => {
+      for (const mode of ['light', 'dark'] as const) {
+        const palette = PRESETS[name][mode] as Record<string, string>;
+        for (const foreground of ['text', 'text-2', 'text-3', 'accent']) {
+          for (const background of ['bg', 'surface']) {
+            expect(
+              contrast(palette[foreground]!, palette[background]!),
+              `${name} ${mode}: ${foreground} on ${background}`,
+            ).toBeGreaterThanOrEqual(4.5);
+          }
         }
+        expect(contrast(palette['on-accent']!, palette.accent!)).toBeGreaterThanOrEqual(4.5);
       }
-      expect(contrast(palette['on-accent']!, palette.accent!)).toBeGreaterThanOrEqual(4.5);
-    }
-  });
+    },
+  );
 });
 
 describe('theme.json', () => {
@@ -58,6 +63,71 @@ describe('custom settings', () => {
     const css = siteCss(themeSchema.parse({ sidebar: false }));
     expect(css).toContain('@media (min-width: 1024px) { .dx-side { display: none; }');
     expect(css).not.toMatch(/^\.dx-side \{ display: none/m);
+  });
+
+  it('supports unlimited typography, layout, granular light/dark colours, and sanitized custom CSS', () => {
+    const css = siteCss(
+      themeSchema.parse({
+        preset: 'minimal',
+        colors: {
+          light: { bg: '#FFFDF7', text: '#1A1815', accent: '#1D4ED8', codeBg: '#F3F1EA' },
+          dark: { bg: '#0B0C10', surface: '#14161D', accent: '#93C5FD' },
+        },
+        fontFamily: { body: 'Inter', heading: 'Instrument Serif, Georgia, serif', mono: 'JetBrains Mono' },
+        fontSize: 18,
+        lineHeight: 1.75,
+        codeFontSize: 15,
+        headingWeight: 700,
+        radiusPx: 14,
+        sidebarWidth: 280,
+        fullWidth: true,
+        callouts: 'outline',
+        density: 'airy',
+        customCss:
+          '.dx-article h1 { letter-spacing: -0.02em; } @import url("https://evil.example/x.css"); <script>alert(1)</script>',
+      }),
+    );
+    expect(css).toContain('--bg: #FFFDF7;');
+    expect(css).toContain('--code-bg: #F3F1EA;');
+    expect(css).toContain('--font-sans: "Inter"');
+    expect(css).toContain('--font-heading: Instrument Serif, Georgia, serif');
+    expect(css).toContain('--font-mono: "JetBrains Mono"');
+    expect(css).toContain('--lh-prose: 1.75;');
+    expect(css).toContain('--sidebar-w: 280px;');
+    expect(css).toContain('--reading-max: 100%;');
+    expect(css).toContain('--r-md: 14px;');
+    expect(css).toContain('.dx-article h1 { letter-spacing: -0.02em; }');
+    expect(css).not.toContain('@import');
+    expect(css).not.toContain('<script>');
+  });
+
+  it('detects low-contrast custom colours and auto-fixes them to WCAG AA', () => {
+    const broken = themeSchema.parse({
+      preset: 'minimal',
+      accent: { light: '#FFEE55' },
+      colors: {
+        light: { bg: '#FFFFFF', text: '#CCCCCC', textMuted: '#DDDDDD' },
+        dark: { bg: '#09090B', accent: '#1E293B' },
+      },
+    });
+    const problems = accentProblems(broken);
+    expect(problems.length).toBeGreaterThanOrEqual(4);
+
+    const fixed = fixThemeContrast(broken);
+    expect(accentProblems(fixed)).toEqual([]);
+    expect(fixed.accent?.light).not.toBe('#FFEE55');
+    expect(fixed.colors?.light?.text).not.toBe('#CCCCCC');
+    expect(fixed.colors?.dark?.accent).not.toBe('#1E293B');
+  });
+
+  it('sanitizes dangerous CSS constructs', () => {
+    const dirty =
+      '@import "x"; body { background: url(javascript:alert(1)); width: expression(1); } </style>';
+    const clean = sanitizeCustomCss(dirty);
+    expect(clean).not.toContain('@import');
+    expect(clean).not.toContain('javascript:');
+    expect(clean).not.toContain('expression(');
+    expect(clean).not.toContain('<');
   });
 });
 

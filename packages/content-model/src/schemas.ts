@@ -133,8 +133,8 @@ const accentSetting = z.strictObject({
 /** The few tokens a page may change in its front matter. */
 export const pageThemeSchema = z.strictObject({
   accent: accentSetting.optional(),
-  font: z.enum(['clear', 'editorial', 'geist', 'system', 'serif']).optional(),
-  density: z.enum(['comfortable', 'compact']).optional(),
+  font: z.enum(['clear', 'editorial', 'geist', 'system', 'serif', 'mono']).optional(),
+  density: z.enum(['compact', 'comfortable', 'airy']).optional(),
 });
 export type PageTheme = z.output<typeof pageThemeSchema>;
 
@@ -203,10 +203,29 @@ export const metaSchema = z.strictObject({
 export type Meta = z.output<typeof metaSchema>;
 
 const fontFile = z.string().regex(/\.(woff2|woff|ttf|otf)$/i, 'Use a .woff2, .woff, .ttf or .otf file.');
+const fontFamilyName = z
+  .string()
+  .trim()
+  .min(1)
+  .max(120)
+  .regex(/^[a-zA-Z0-9 ,"'_-]+$/, 'Use font names separated by commas.');
+
+export const themePaletteOverridesSchema = z.strictObject({
+  bg: hexColour.optional(),
+  bgInset: hexColour.optional(),
+  surface: hexColour.optional(),
+  text: hexColour.optional(),
+  textMuted: hexColour.optional(),
+  border: hexColour.optional(),
+  ink: hexColour.optional(),
+  accent: hexColour.optional(),
+  codeBg: hexColour.optional(),
+});
+export type ThemePaletteOverrides = z.output<typeof themePaletteOverridesSchema>;
 
 export const themeSchema = z.strictObject({
   $schema: z.string().optional(),
-  preset: z.enum(['proof', 'graphite', 'meadow']).default('proof'),
+  preset: z.enum(['proof', 'minimal', 'graphite', 'meadow', 'editorial']).default('proof'),
   accent: accentSetting.optional(),
   /** A brand colour to build the whole light and dark scheme from. */
   brand: z
@@ -216,24 +235,48 @@ export const themeSchema = z.strictObject({
   /** How warm the greys are, and how the page surface feels. */
   temperature: z.enum(['warm', 'neutral', 'cool']).optional(),
   surface: z.enum(['paper', 'flat', 'tinted']).optional(),
-  /** "clear" (the default) is a highly legible sans; "editorial" is a serif for reading. */
-  font: z.enum(['clear', 'editorial', 'geist', 'system', 'serif']).optional(),
+  /** Fine-grained light and dark palette overrides for every major surface and text role. */
+  colors: z
+    .strictObject({
+      light: themePaletteOverridesSchema.optional(),
+      dark: themePaletteOverridesSchema.optional(),
+    })
+    .optional(),
+  /** Built-in font voices. */
+  font: z.enum(['clear', 'editorial', 'geist', 'system', 'serif', 'mono']).optional(),
+  /** Any custom CSS font-family stack for body, headings, and code. */
+  fontFamily: z
+    .strictObject({
+      body: fontFamilyName.optional(),
+      heading: fontFamilyName.optional(),
+      mono: fontFamilyName.optional(),
+    })
+    .optional(),
   /** Your own font files, for body text, headings and code. */
   fonts: z
     .strictObject({ body: fontFile.optional(), heading: fontFile.optional(), mono: fontFile.optional() })
     .optional(),
-  fontSize: z.int().min(14).max(19).optional(),
-  headingWeight: z.int().min(400).max(700).optional(),
+  fontSize: z.int().min(12).max(24).optional(),
+  lineHeight: z.number().min(1.3).max(2.0).optional(),
+  codeFontSize: z.int().min(11).max(20).optional(),
+  headingWeight: z.int().min(300).max(900).optional(),
   radius: z.enum(['square', 'soft', 'round']).optional(),
-  readingWidth: z.int().min(560).max(960).optional(),
-  callouts: z.enum(['tinted', 'bar']).optional(),
+  /** Exact corner radius in pixels (0-24), overriding the preset shape. */
+  radiusPx: z.int().min(0).max(24).optional(),
+  readingWidth: z.int().min(480).max(1400).optional(),
+  /** Let page prose expand across the full available column width. */
+  fullWidth: z.boolean().optional(),
+  sidebarWidth: z.int().min(200).max(340).optional(),
+  callouts: z.enum(['tinted', 'bar', 'outline']).optional(),
   sidebar: z.boolean().optional(),
   toc: z.boolean().optional(),
-  /** Spacing only: type sizes stay the same. */
-  density: z.enum(['comfortable', 'compact']).optional(),
+  /** Vertical rhythm and spacing. */
+  density: z.enum(['compact', 'comfortable', 'airy']).optional(),
   /** Number the headings (1, 1.1) in the text and in "On this page". */
   numbering: z.boolean().optional(),
   appearance: z.enum(['system', 'light', 'dark']).optional(),
+  /** Optional sanitized CSS appended to the site stylesheet. */
+  customCss: z.string().max(8_000).optional(),
 });
 export type Theme = z.output<typeof themeSchema>;
 
