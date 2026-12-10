@@ -8,9 +8,9 @@ import { cliPill, renderPage, SITE_ORIGIN } from '../layout.ts';
 
 export function buildHomePage(): { path: string; title: string; llmsSummary: string; html: string } {
   const path = '/';
-  const title = 'MDX.new — Open-source documentation in plain Git files';
+  const title = 'MDX.new: open-source documentation from your own files';
   const description =
-    'Fast, customizable, open-source documentation platform built on plain Markdown files in Git. Visual Studio, WCAG-checked theming, OpenAPI Try-it, BYOM AI & MCP, Apache-2.0.';
+    'Write documentation as Markdown in your Git repository. MDX.new builds a fast static site from it, with a visual editor, themes, search, answers and agent tools you can run yourself. Apache-2.0.';
 
   // Two schemas: SoftwareApplication tells a crawler what the product is (and
   // that it is free), FAQPage mirrors the questions further down the page. Each
@@ -34,10 +34,10 @@ export function buildHomePage(): { path: string; title: string; llmsSummary: str
       mainEntity: [
         {
           '@type': 'Question',
-          name: 'Are any features locked behind a paid enterprise tier?',
+          name: 'Are any features kept for a paid tier?',
           acceptedAnswer: {
             '@type': 'Answer',
-            text: 'No. Every product feature—Visual Studio, Theme Editor, Private Docs with OIDC SSO, Reader AI, MCP server, OpenAPI Try-it, and the safe Cmd+J Agent—runs in the Apache-2.0 self-hosted build.',
+            text: 'No. Everything, from the Studio and theme editor to private docs with OIDC sign-in, reader answers, the MCP server, OpenAPI Try-it and the Cmd+J agent, is in the Apache-2.0 build you run yourself.',
           },
         },
         {
@@ -45,7 +45,7 @@ export function buildHomePage(): { path: string; title: string; llmsSummary: str
           name: 'Can the documentation agent edit my live site directly?',
           acceptedAnswer: {
             '@type': 'Answer',
-            text: 'No. Every agent edit becomes a reviewable diff proposal in Changes and opens a Git pull request only when a human approves it.',
+            text: 'No. Agent code has no path to the publishing pipeline, and a test enforces that. An edit becomes a proposal in Changes, and a pull request only when a person approves it.',
           },
         },
         {
@@ -53,7 +53,7 @@ export function buildHomePage(): { path: string; title: string; llmsSummary: str
           name: 'How fast are published MDX.new sites?',
           acceptedAnswer: {
             '@type': 'Answer',
-            text: 'Published pages are static HTML with no frontend framework runtime, tested in CI against budgets of under 50 KB JavaScript and 35 KB CSS.',
+            text: 'Published pages are static HTML with no frontend framework, held by automated tests to budgets of under 50 KB of JavaScript and 35 KB of CSS.',
           },
         },
       ],
@@ -63,21 +63,21 @@ export function buildHomePage(): { path: string; title: string; llmsSummary: str
   const body = `
   <section class="hero">
     <div class="container">
-      <div class="eyebrow">Apache-2.0 Open Source &middot; Plain files in Git</div>
-      <h1 style="max-width:780px;">Documentation that stays in your repo, loads in milliseconds, and bends to your brand.</h1>
+      <div class="eyebrow">Open source, Apache-2.0</div>
+      <h1 style="max-width:780px;">Documentation that lives in your repository.</h1>
       <p class="lead">
-        MDX.new compiles plain Markdown and OpenAPI specs into static HTML under 50 KB of JavaScript—paired with a visual Git editor, WCAG-checked theme engine, self-hosted MCP, and a safe proposal-only AI agent.
+        MDX.new reads the Markdown and OpenAPI files you already have and builds a fast static site from them. The visual editor, themes, search, answers and MCP tools are there when you want them, and you can run all of it on your own machine.
       </p>
       <div class="hero-actions">
         ${cliPill('npx @mdxnew/cli init my-docs')}
-        <a class="btn btn-primary" href="/playground">Try live playground</a>
-        <a class="btn" href="/compare">Compare platforms</a>
+        <a class="btn btn-primary" href="/playground">Try it in the playground</a>
+        <a class="btn" href="/compare">Compare with other tools</a>
       </div>
-      <div class="proof-strip" aria-label="Core guarantees">
-        <span><i class="proof-dot"></i> &lt; 50 KB JS &amp; &lt; 35 KB CSS budgets</span>
-        <span><i class="proof-dot"></i> Zero framework runtime on published pages</span>
-        <span><i class="proof-dot"></i> WCAG 2.2 AA checked themes</span>
-        <span><i class="proof-dot"></i> 0 seat or AI credit meters</span>
+      <div class="proof-strip" aria-label="What the build promises">
+        <span><i class="proof-dot"></i> Under 50 KB of JavaScript, 35 KB of CSS</span>
+        <span><i class="proof-dot"></i> No framework on the published page</span>
+        <span><i class="proof-dot"></i> Themes checked for WCAG 2.2 AA contrast</span>
+        <span><i class="proof-dot"></i> No per-seat or AI-credit meters</span>
       </div>
 
       <!-- Interactive 4-tab live demo switcher -->
@@ -89,7 +89,7 @@ export function buildHomePage(): { path: string; title: string; llmsSummary: str
             <button class="demo-tab" role="tab" aria-selected="false" aria-controls="demo-theme" id="tab-theme" type="button">Theme Editor</button>
             <button class="demo-tab" role="tab" aria-selected="false" aria-controls="demo-ai" id="tab-ai" type="button">Ask-AI &amp; MCP</button>
           </div>
-          <a class="subtle" href="/playground" style="font-weight:500;">Open full interactive playground &rarr;</a>
+          <a class="subtle" href="/playground" style="font-weight:500;">Open the full playground &rarr;</a>
         </div>
 
         <div class="demo-panel is-active" role="tabpanel" id="demo-docs" aria-labelledby="tab-docs">
@@ -105,9 +105,9 @@ export function buildHomePage(): { path: string; title: string; llmsSummary: str
             </div>
             <div class="mock-article">
               <h4>Send an event</h4>
-              <p>Queues an event for delivery to every subscribed endpoint. Generated automatically from your OpenAPI 3.x spec with zero build plugins.</p>
+              <p>Queues an event for delivery to every subscribed endpoint. This page is generated from your OpenAPI spec; there is nothing to install.</p>
               <div class="mock-callout">
-                <strong>TIP</strong> &middot; Every published page also ships a plain <code>.md</code> endpoint and appears in <code>/llms.txt</code> for coding agents.
+                <strong>Good to know</strong> &middot; Every published page is also served as plain Markdown and listed in <code>/llms.txt</code>, so coding agents can read it too.
               </div>
               <pre><code>curl -X POST https://api.kestrel.example/v3/events \\
   -H "Authorization: Bearer $API_KEY" \\
@@ -137,7 +137,7 @@ export function buildHomePage(): { path: string; title: string; llmsSummary: str
             </div>
             <div class="mock-article">
               <h4>Review proposal &middot; Diff | Live Preview</h4>
-              <p>Non-engineers edit blocks visually or reorder sidebar folders in Navigation. Every edit becomes a clean, source-preserving Git diff—never a mystery database overwrite.</p>
+              <p>Edit blocks visually, or reorder the sidebar in Navigation. Each edit becomes a small Git diff you can review, not a database overwrite.</p>
               <div style="display:grid;gap:6px;margin-bottom:12px;">
                 <span class="mock-diff-del">- title: Getting started</span>
                 <span class="mock-diff-add">+ title: Quickstart in 2 minutes</span>
@@ -150,8 +150,8 @@ export function buildHomePage(): { path: string; title: string; llmsSummary: str
               </div>
             </div>
             <div class="mock-rail">
-              <h5>Ask agent &middot; ⌘J</h5>
-              <p class="subtle" style="margin:0 0 10px;">"Audit SEO descriptions and add a redirect from /old-guide to /quickstart."</p>
+              <h5>Ask the agent &middot; ⌘J</h5>
+              <p class="subtle" style="margin:0 0 10px;">"Check the page descriptions and add a redirect from /old-guide to /quickstart."</p>
               <div style="display:grid;gap:6px;">
                 <span class="pill-badge">audit_seo &middot; ok</span>
                 <span class="pill-badge">add_redirect &middot; ok</span>
@@ -172,10 +172,10 @@ export function buildHomePage(): { path: string; title: string; llmsSummary: str
               <div class="mock-nav-item">Meadow (Organic)</div>
             </div>
             <div class="mock-article">
-              <h4>Quick or Full mode—always accessible</h4>
-              <p>Dial in 9 light/dark palette colours, body/heading/mono fonts, base font size, reading width, corner radius, density, and sanitized custom CSS.</p>
+              <h4>Change a little, or everything</h4>
+              <p>Nine colours per mode, fonts for text, headings and code, text size, reading width, corners, spacing, and your own CSS.</p>
               <div class="mock-callout">
-                <strong>WCAG AA auto-fix</strong> &middot; Pick a low-contrast colour like <code>#FFEE55</code> on white and click <strong>Fix contrast</strong> to shift lightness in OKLCH to <code>#7B7106</code> (4.8:1) automatically.
+                <strong>Contrast check</strong> &middot; A hard-to-read colour like <code>#FFEE55</code> on white is named with its measured ratio, and <strong>Fix contrast</strong> moves it in OKLCH until it passes.
               </div>
               <a class="btn btn-sm" href="/playground">Try the live Theme Editor &rarr;</a>
             </div>
@@ -201,8 +201,8 @@ export function buildHomePage(): { path: string; title: string; llmsSummary: str
               <div class="mock-nav-item">/*.md raw pages</div>
             </div>
             <div class="mock-article">
-              <h4>Grounded answers, zero AI tax</h4>
-              <p>Connect your own OpenAI, Anthropic, or local OpenAI-compatible model. Reader AI cites exact page sections, abstains when your docs do not cover a question, and respects private-folder permissions.</p>
+              <h4>Answers with your own model</h4>
+              <p>Connect OpenAI, Anthropic or any compatible model, including one running on your machine. Answers cite the page they came from, say so when the documentation does not cover a question, and never show a page the reader may not open.</p>
               <pre><code># Run a local MCP server for Claude Code or Cursor
 npx @mdxnew/cli mcp ./my-docs</code></pre>
             </div>
@@ -221,39 +221,39 @@ npx @mdxnew/cli mcp ./my-docs</code></pre>
   <!-- Core Pillars -->
   <section class="section">
     <div class="container">
-      <div class="eyebrow">Why teams switch</div>
-      <h2>Everything you expect from modern docs, without the lock-in.</h2>
-      <p class="lead">One TypeScript codebase gives you a static CLI, an optional self-hosted Server, and a visual Studio over your own Git repository.</p>
+      <div class="eyebrow">What you get</div>
+      <h2>A complete documentation platform you can own.</h2>
+      <p class="lead">One codebase: a static site builder, an optional server, and a visual editor, all working on your own Git repository.</p>
       <div class="grid-3">
         <a class="card card-link" href="/features/visual-editor">
-          <h3>Visual Editor &amp; Navigation</h3>
-          <p>Source-preserving visual block editor, visual sidebar ordering, safe SVG upload, and 10 rich starter page templates—every edit opens a clean Git PR.</p>
-          <span class="card-meta">Learn more &rarr;</span>
+          <h3>Visual editor and navigation</h3>
+          <p>Edit blocks of a page visually or reorder the sidebar, upload an SVG safely, and start from ten page templates. Every edit opens a Git pull request.</p>
+          <span class="card-meta">Read more &rarr;</span>
         </a>
         <a class="card card-link" href="/features/theme-customization">
-          <h3>Unlimited Safe Theming</h3>
-          <p>5 WCAG-verified presets plus granular Light/Dark palettes, custom fonts, reading width, corner radius, callout styles, and 1-click OKLCH contrast repair.</p>
-          <span class="card-meta">Learn more &rarr;</span>
+          <h3>Themes you can change completely</h3>
+          <p>Five presets that pass WCAG, plus every colour in light and dark, your own fonts, reading width, corners and callout styles, with one-click contrast repair.</p>
+          <span class="card-meta">Read more &rarr;</span>
         </a>
         <a class="card card-link" href="/features/api-reference">
-          <h3>OpenAPI &amp; Interactive Try-It</h3>
-          <p>Generate multi-language API docs straight from OpenAPI 3.x with a lightweight in-browser request playground and 1-click Copy cURL.</p>
-          <span class="card-meta">Learn more &rarr;</span>
+          <h3>API reference from OpenAPI</h3>
+          <p>Generate the API pages from your OpenAPI spec in several languages, with a Try-it panel that sends the request from the browser and copies a curl command.</p>
+          <span class="card-meta">Read more &rarr;</span>
         </a>
         <a class="card card-link" href="/features/documentation-agent">
-          <h3>Safe ⌘J Docs Agent</h3>
-          <p>Press ⌘J anywhere in Studio to write pages, restyle theme.json, organize nav, add redirects, or audit SEO—always as a reviewable proposal.</p>
-          <span class="card-meta">Learn more &rarr;</span>
+          <h3>A documentation agent</h3>
+          <p>Press ⌘J in Studio to write pages, restyle the theme, organize navigation, add redirects or check for stale pages. It can only propose; a person approves.</p>
+          <span class="card-meta">Read more &rarr;</span>
         </a>
         <a class="card card-link" href="/features/reader-ai-mcp">
-          <h3>BYOM Reader AI &amp; MCP</h3>
-          <p>Bring your own model with inline citations and honest abstention, plus a self-hostable versioned MCP server and automatic /llms.txt.</p>
-          <span class="card-meta">Learn more &rarr;</span>
+          <h3>Answers and agent tools</h3>
+          <p>Bring your own model for reader answers with citations and honest abstention, and give coding agents a versioned MCP server and an automatic /llms.txt.</p>
+          <span class="card-meta">Read more &rarr;</span>
         </a>
         <a class="card card-link" href="/features/private-docs">
-          <h3>Private Docs &amp; OIDC SSO</h3>
-          <p>Mix public guides and staff-only runbooks in one repo. Search shards, AI answers, and MCP respect per-folder access labels automatically.</p>
-          <span class="card-meta">Learn more &rarr;</span>
+          <h3>Private pages and single sign-on</h3>
+          <p>Keep public guides and staff-only runbooks in one repository. Search, answers and MCP tools all respect per-folder access rules.</p>
+          <span class="card-meta">Read more &rarr;</span>
         </a>
       </div>
     </div>
@@ -262,76 +262,76 @@ npx @mdxnew/cli mcp ./my-docs</code></pre>
   <!-- 1-Command Migrations -->
   <section class="section">
     <div class="container">
-      <div class="eyebrow">One-command migration</div>
-      <h2>Bring your existing docs in minutes.</h2>
-      <p class="lead">Clean-room importers convert your config, navigation, callouts, tabs, and redirects automatically—including a direct path off Material for MkDocs ahead of its May 2027 EOL.</p>
+      <div class="eyebrow">Moving over</div>
+      <h2>Bring your existing docs with you.</h2>
+      <p class="lead">Each importer reads a project pulled to disk and converts its configuration, navigation, callouts, tabs and redirects. Material for MkDocs reaches the end of its life in May 2027, so its users have a direct path off it.</p>
       <div class="grid-3">
         <a class="card card-link" href="/migrate/mkdocs">
           <span class="pill-badge pill-warn">May 2027 EOL path</span>
           <h3>From MkDocs</h3>
-          <p>Converts <code>mkdocs.yml</code>, admonitions, tabs, and nested nav into clean MDX.new files.</p>
+          <p>Converts <code>mkdocs.yml</code>, admonitions, tabs and nested navigation.</p>
           <span class="card-meta"><code>docs import mkdocs</code> &rarr;</span>
         </a>
         <a class="card card-link" href="/migrate/mintlify">
           <h3>From Mintlify</h3>
-          <p>Converts <code>docs.json</code> / <code>mint.json</code>, components, OpenAPI specs, and redirects.</p>
+          <p>Converts <code>docs.json</code> or <code>mint.json</code>, components, OpenAPI specs and redirects.</p>
           <span class="card-meta"><code>docs import mintlify</code> &rarr;</span>
         </a>
         <a class="card card-link" href="/migrate/gitbook">
           <h3>From GitBook</h3>
-          <p>Converts <code>SUMMARY.md</code>, hints, and tabs back into plain Git-owned Markdown.</p>
+          <p>Converts <code>SUMMARY.md</code>, hints and tabs back into plain Markdown in your repository.</p>
           <span class="card-meta"><code>docs import gitbook</code> &rarr;</span>
         </a>
         <a class="card card-link" href="/migrate/docusaurus">
           <h3>From Docusaurus</h3>
-          <p>Converts sidebars, category metadata, and admonitions—and drops the React runtime.</p>
+          <p>Converts sidebars, category metadata and admonitions, and leaves the React runtime behind.</p>
           <span class="card-meta"><code>docs import docusaurus</code> &rarr;</span>
         </a>
         <a class="card card-link" href="/migrate/nextra">
           <h3>From Nextra</h3>
-          <p>Maps <code>_meta.json</code> ordering and components cleanly without Next.js maintenance.</p>
+          <p>Keeps your <code>_meta.json</code> ordering and components, without Next.js to maintain.</p>
           <span class="card-meta"><code>docs import nextra</code> &rarr;</span>
         </a>
         <a class="card card-link" href="/migrate/readme">
           <h3>From ReadMe</h3>
-          <p>Imports ReadMe Markdown exports and OpenAPI specs into Git with interactive Try-it.</p>
+          <p>Imports ReadMe's Markdown and OpenAPI specs into Git, with the Try-it panel kept.</p>
           <span class="card-meta"><code>docs import readme</code> &rarr;</span>
         </a>
       </div>
     </div>
   </section>
 
-  <!-- Radical Pricing Clarity -->
+  <!-- What it costs -->
   <section class="section">
     <div class="container">
-      <div class="eyebrow">Pricing without surprises</div>
-      <h2>Self-host every feature for $0. Pay only if you want us to host it.</h2>
-      <p class="lead">No feature walls between open source and Cloud. No per-seat taxes, no per-site multipliers, and no AI message meters.</p>
+      <div class="eyebrow">What it costs</div>
+      <h2>Every feature is free to run yourself. Hosting is the only thing we would charge for.</h2>
+      <p class="lead">There is no feature wall between the open-source build and the hosted service, no per-seat charge, and no meter on AI messages. Managed hosting is planned, not open yet, so today you run it yourself.</p>
       <div class="grid-2">
         <div class="card">
-          <span class="pill-badge pill-good">Apache-2.0 &middot; Forever free</span>
-          <h3 style="font-size:22px;margin-top:4px;">Self-Hosted</h3>
-          <p>Run static HTML on any CDN, or deploy the single-container Node Server + SQLite/Postgres on your own infrastructure.</p>
+          <span class="pill-badge pill-good">Apache-2.0 &middot; Free</span>
+          <h3 style="font-size:22px;margin-top:4px;">Run it yourself</h3>
+          <p>Serve the static site from any host, or run the single Node server with SQLite or Postgres on your own machine.</p>
           <ul class="check-list" style="margin-top:8px;">
-            <li>All features unlocked: Studio, Theme Editor, OpenAPI Try-it, Private Docs, OIDC SSO, Reader AI, MCP, and ⌘J Agent</li>
-            <li>Unlimited editors, projects, versions, and languages</li>
-            <li>Bring your own LLM keys with zero markup</li>
+            <li>Everything included: Studio, theme editor, OpenAPI Try-it, private docs, OIDC sign-in, reader answers, MCP and the ⌘J agent</li>
+            <li>As many editors, projects, versions and languages as you like</li>
+            <li>Your own model keys, with no markup</li>
           </ul>
           <div style="margin-top:14px;">
-            <a class="btn btn-primary" href="/playground">Try playground now</a>
+            <a class="btn btn-primary" href="/playground">Try the playground</a>
           </div>
         </div>
         <div class="card">
-          <span class="pill-badge">Optional managed operations</span>
-          <h3 style="font-size:22px;margin-top:4px;">Managed Cloud</h3>
-          <p>Same Apache-2.0 codebase—operated for you with global CDN, automatic SSL, managed backups, and enterprise assurances.</p>
+          <span class="pill-badge">Planned</span>
+          <h3 style="font-size:22px;margin-top:4px;">Hosted for you</h3>
+          <p>The same code, operated by us: a global CDN, automatic certificates, backups and the assurances a company needs. Not open yet.</p>
           <ul class="check-list" style="margin-top:8px;">
-            <li>Flat per-project hosting—never charged per seat or per AI credit</li>
-            <li>Zero lock-in: eject to self-hosted any day with one git pull</li>
-            <li>Optional enterprise SLA, data residency, and dedicated support</li>
+            <li>A flat price per project, never per seat or per AI credit</li>
+            <li>No lock-in: your repository already holds every file, so leaving is one clone</li>
+            <li>Enterprise support, SLA and data residency as options</li>
           </ul>
           <div style="margin-top:14px;">
-            <a class="btn" href="/pricing">See full pricing philosophy &rarr;</a>
+            <a class="btn" href="/pricing">What we think about pricing &rarr;</a>
           </div>
         </div>
       </div>
@@ -342,15 +342,16 @@ npx @mdxnew/cli mcp ./my-docs</code></pre>
   <section class="section">
     <div class="container">
       <div class="reading">
-        <div class="eyebrow">Honest trade-offs</div>
-        <h2>What MDX.new deliberately does not do.</h2>
-        <p class="lead">Good engineering tools tell you where their boundaries are before you adopt them.</p>
+        <div class="eyebrow">What it does not do</div>
+        <h2>Where MDX.new stops.</h2>
+        <p class="lead">A tool should tell you its limits before you adopt it.</p>
         <div class="prose">
           <ul>
-            <li><strong>No arbitrary JavaScript execution in data mode:</strong> By default, MDX.new compiles Markdown/MDX safely without evaluating repo JavaScript. If your docs rely on full embedded React apps per page, Docusaurus or Fumadocs is a better fit.</li>
-            <li><strong>No real-time multiplayer cursors:</strong> Editing flows through Git branches and pull requests rather than a proprietary collaborative document database. That keeps your repo as the single source of truth.</li>
-            <li><strong>Bring your own AI model key:</strong> Reader AI and the ⌘J documentation agent call the provider you configure (OpenAI, Anthropic, or local OpenAI-compatible). We do not bundle hidden AI credits into a metered plan.</li>
-            <li><strong>No silent AI publishing:</strong> The built-in agent cannot push directly to your live site. Every change lands in <em>Changes</em> for human review first.</li>
+            <li><strong>It does not run the JavaScript in your pages.</strong> Content is built as data by default, never executed. If your docs need a full React app on every page, Docusaurus or Fumadocs fits that better.</li>
+            <li><strong>It does not have real-time collaborative cursors.</strong> Editing goes through Git branches and pull requests, not a shared document database. That is what keeps your repository the single source of truth.</li>
+            <li><strong>It does not include an AI model.</strong> Reader answers and the agent call the provider you configure, with your own key. Nothing is bundled into a metered plan.</li>
+            <li><strong>It does not let AI publish.</strong> The agent cannot reach your live site. Every change waits in <em>Changes</em> for a person to approve it.</li>
+            <li><strong>It is not finished.</strong> Nothing is published to a package registry or a container registry yet, and it has only been tested in Chrome, not with a screen reader or on real phones.</li>
           </ul>
         </div>
       </div>
@@ -364,20 +365,20 @@ npx @mdxnew/cli mcp ./my-docs</code></pre>
       <h2>Common questions</h2>
       <div class="faq-list" style="margin-top:20px;">
         <details class="faq-item" open>
-          <summary>Are any features locked behind a paid enterprise tier?</summary>
-          <p>No. Every product feature—Visual Studio, Theme Editor, Private Docs with OIDC SSO, Reader AI, MCP server, OpenAPI Try-it, and the safe ⌘J Agent—is Apache-2.0 and runs self-hosted.</p>
+          <summary>Are any features kept for a paid tier?</summary>
+          <p>No. Everything, from the Studio and theme editor to private docs with OIDC sign-in, reader answers, the MCP server, OpenAPI Try-it and the ⌘J agent, is in the Apache-2.0 build you run yourself.</p>
         </details>
         <details class="faq-item">
           <summary>Can the documentation agent edit my live site directly?</summary>
-          <p>No. Architectural boundary tests ensure agent code has zero path to the publishing pipeline. Every edit creates a reviewable diff proposal in Changes and opens a pull request only when approved.</p>
+          <p>No. Agent code has no path to the publishing pipeline, and a test enforces that. An edit becomes a proposal in Changes, and a pull request only when a person approves it.</p>
         </details>
         <details class="faq-item">
-          <summary>Do I need MDX.new Server just to host public docs?</summary>
-          <p>No. <code>npx @mdxnew/cli build</code> outputs plain static HTML, CSS, JS, and a sharded static BM25 search index that you can host on Cloudflare Pages, GitHub Pages, Netlify, Vercel, or S3. Add the Server only when you want Studio, private docs/SSO, Reader AI, feedback, or hosted MCP.</p>
+          <summary>Do I need the server just to host public docs?</summary>
+          <p>No. <code>npx @mdxnew/cli build</code> writes plain HTML, CSS, JavaScript and a search index you can put on Cloudflare Pages, GitHub Pages, Netlify, Vercel or S3. Add the server when you want Studio, private docs and sign-in, reader answers, feedback or hosted MCP.</p>
         </details>
         <details class="faq-item">
-          <summary>How does MDX.new enforce accessibility and speed?</summary>
-          <p>Every theme preset and custom palette is checked against WCAG 2.2 AA contrast (4.5:1) with 1-click OKLCH auto-fix, and automated CI tests enforce strict asset budgets (&lt; 50 KB JS, &lt; 35 KB CSS) across Chromium, Firefox, and WebKit.</p>
+          <summary>How are speed and accessibility kept?</summary>
+          <p>Every theme preset and custom palette is checked against WCAG 2.2 AA contrast, with one-click repair, and automated tests hold published pages to budgets of under 50 KB of JavaScript and 35 KB of CSS. The checks have run in Chromium, Firefox and WebKit; a screen reader has not yet tested the site.</p>
         </details>
       </div>
     </div>
