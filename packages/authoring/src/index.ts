@@ -101,6 +101,7 @@ export {
   fileChangeStore,
   type StoredChange,
 } from './store.ts';
+export { sanitizeSvg } from './svg.ts';
 export { type BrokenLink, type ValidationReport, validateWorkspace } from './validate.ts';
 export {
   fileWorkspace,
