@@ -22,9 +22,9 @@ export interface BuiltPage {
 /** `/compare`: the matrix of every competitor and links to each full comparison. */
 export function buildCompareIndexPage(): BuiltPage {
   const path = '/compare';
-  const title = 'Compare Documentation Platforms';
+  const title = 'Compare documentation platforms';
   const description =
-    'Honest, factual comparisons between MDX.new and Mintlify, GitBook, MkDocs, ReadMe, Docusaurus, and Fumadocs.';
+    'Straightforward comparisons between MDX.new and Mintlify, GitBook, MkDocs, ReadMe, Docusaurus and Fumadocs.';
 
   const matrixRows = COMPARISONS.map(
     (c) => `<tr>
@@ -47,9 +47,9 @@ export function buildCompareIndexPage(): BuiltPage {
   const body = `
   <section class="hero" style="padding:56px 0 40px;">
     <div class="container">
-      <div class="eyebrow">Honest comparisons</div>
-      <h1>How MDX.new compares to other docs platforms.</h1>
-      <p class="lead">Every tool makes real trade-offs. Here is where MDX.new fits best—and when another platform is the better call.</p>
+      <div class="eyebrow">Comparisons</div>
+      <h1>How MDX.new compares with other platforms.</h1>
+      <p class="lead">Every tool has trade-offs. This says where MDX.new fits, and when another one is the better choice.</p>
     </div>
   </section>
 
@@ -158,9 +158,9 @@ export function buildComparisonPage(c: ComparisonItem): BuiltPage {
 /** `/migrate`: one card per importer, with the command it runs. */
 export function buildMigrateIndexPage(): BuiltPage {
   const path = '/migrate';
-  const title = 'Migration Guides';
+  const title = 'Migration guides';
   const description =
-    'Move your existing docs from MkDocs, Mintlify, GitBook, Docusaurus, Nextra, or ReadMe into MDX.new with a single CLI command.';
+    'Move your docs from MkDocs, Mintlify, GitBook, Docusaurus, Nextra or ReadMe into MDX.new with one command.';
 
   const cards = MIGRATIONS.map(
     (m) => `<a class="card card-link" href="/migrate/${m.slug}">
@@ -174,9 +174,9 @@ export function buildMigrateIndexPage(): BuiltPage {
   const body = `
   <section class="hero" style="padding:56px 0 40px;">
     <div class="container">
-      <div class="eyebrow">Clean-room importers</div>
-      <h1>Migrate in one command.</h1>
-      <p class="lead">Keep your Markdown history, callouts, tabs, redirects, and navigation structure intact when moving to MDX.new.</p>
+      <div class="eyebrow">Importers</div>
+      <h1>Migrate with one command.</h1>
+      <p class="lead">Your Markdown, callouts, tabs, redirects and navigation come across, written in the open (a clean-room importer, not a copied one).</p>
     </div>
   </section>
 
@@ -252,7 +252,7 @@ export function buildFeaturesIndexPage(): BuiltPage {
   const path = '/features';
   const title = 'Features';
   const description =
-    'Explore every MDX.new capability: visual editing, unlimited WCAG theming, BYOM Reader AI & MCP, safe ⌘J Agent, private docs with OIDC SSO, OpenAPI Try-it, and feedback/changelog.';
+    'Everything MDX.new does: visual editing, full theming with contrast checks, reader answers and MCP with your own model, the ⌘J agent, private docs with OIDC sign-in, OpenAPI Try-it, feedback and changelog.';
 
   const cards = FEATURES.map(
     (f) => `<a class="card card-link" href="/features/${f.slug}">
@@ -265,9 +265,9 @@ export function buildFeaturesIndexPage(): BuiltPage {
   const body = `
   <section class="hero" style="padding:56px 0 40px;">
     <div class="container">
-      <div class="eyebrow">Every feature Apache-2.0</div>
-      <h1>Built for speed, clarity, and team ownership.</h1>
-      <p class="lead">Everything below ships in the open-source self-hosted build—zero feature gating.</p>
+      <div class="eyebrow">Every feature, Apache-2.0</div>
+      <h1>What MDX.new does.</h1>
+      <p class="lead">Everything below is in the open-source build, with nothing held back for a paid plan.</p>
     </div>
   </section>
 
