@@ -2,17 +2,24 @@
  * 1-command migration guides backed by packages/importers.
  */
 
+/** One importer's migration page. */
 export interface MigrationGuide {
+  /** The importer's name, as `docs import <slug>` takes it. */
   slug: string;
   source: string;
   headline: string;
   summary: string;
+  /** The exact command shown in the copyable pill. */
   command: string;
+  /** Something to know first (an end of life, a missing export). */
   note?: string;
+  /** What the importer converts on its own. */
   converted: string[];
+  /** What a person should check after importing. */
   verifySteps: string[];
 }
 
+/** Every migration guide, one per importer. */
 export const MIGRATIONS: MigrationGuide[] = [
   {
     slug: 'mkdocs',
