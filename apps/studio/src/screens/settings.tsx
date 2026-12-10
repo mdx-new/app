@@ -10,6 +10,7 @@ import { TextField } from '../ui/field.tsx';
 import { Page } from '../ui/page.tsx';
 import { NeedsRole, useProject } from './project.tsx';
 
+/** The project's name and custom address, and its deletion (with a confirmation). */
 export function SettingsScreen() {
   const { can } = useProject();
   if (!can('admin')) return <NeedsRole needed="admin" />;
