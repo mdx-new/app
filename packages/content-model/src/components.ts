@@ -115,10 +115,10 @@ export const BUILT_IN_COMPONENTS: Record<string, ComponentSpec> = {
   },
   RequestExample: {
     description:
-      'Example requests shown beside the page text on wide screens. Put one code block per language inside.',
+      'Example requests shown beside the page text on wide screens. Put one code block per language inside. Optional method and url enable an interactive "Try it" playground.',
     example:
-      '<RequestExample>\n\n```bash cURL\ncurl https://api.example.com/events\n```\n\n</RequestExample>',
-    props: {},
+      '<RequestExample method="POST" url="https://api.example.com/events">\n\n```bash cURL\ncurl https://api.example.com/events\n```\n\n</RequestExample>',
+    props: { method: 'string', url: 'string', auth: 'boolean', body: 'string' },
   },
   ResponseExample: {
     description: 'Example responses, one code block each, shown under the request examples.',

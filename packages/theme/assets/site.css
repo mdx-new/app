@@ -86,6 +86,19 @@ html:not(.no-js) { scroll-behavior: smooth; }
 .ds-prose .dx-example-title { font-family: var(--font-sans); font-size: 0.8125rem; font-weight: var(--fw-bold); color: var(--text); margin-bottom: var(--sp-2); }
 .ds-prose .dx-example .docs-tabs { margin-top: 0; }
 .dx-example pre { max-height: 20rem; }
+.dx-try { margin-top: var(--sp-3); border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); overflow: hidden; }
+.dx-try-toggle { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); cursor: pointer; font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--text); list-style: none; }
+.dx-try-toggle::-webkit-details-marker { display: none; }
+.dx-try-url { margin-left: auto; font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 14rem; }
+.dx-try-body { padding: var(--sp-3); border-top: 1px solid var(--border); display: grid; gap: var(--sp-3); }
+.dx-try-form { display: grid; gap: var(--sp-2); }
+.dx-try-field { display: grid; gap: 4px; font-size: var(--fs-xs); color: var(--text-2); }
+.dx-try-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-1); }
+.dx-try-output { display: grid; gap: var(--sp-1h); padding-top: var(--sp-2); border-top: 1px solid var(--border); }
+.dx-try-status { margin: 0; font-size: var(--fs-xs); font-weight: var(--fw-medium); color: var(--text-2); }
+.dx-try-status[data-tone="success"] { color: var(--ok, #16A34A); }
+.dx-try-status[data-tone="danger"] { color: var(--danger); }
+.dx-try-pre { margin: 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-sm); background: var(--code-bg); font-family: var(--font-mono); font-size: var(--fs-xs); overflow-x: auto; max-height: 16rem; white-space: pre-wrap; word-break: break-word; }
 @media (min-width: 1200px) {
   .dx-api { grid-template-columns: minmax(0, 1fr) minmax(0, 28rem); gap: var(--sp-10); align-items: start; }
   .dx-api { grid-template-rows: auto 1fr; row-gap: var(--sp-6); }

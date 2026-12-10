@@ -67,6 +67,22 @@ export function renderComponent(node: ComponentNode, context: Context): string {
       const request = name === 'RequestExample';
       const blocks = children.filter((c) => c.type === 'code');
       const rest = children.filter((c) => c.type !== 'code');
+      const tryMethod = request ? str('method') : '';
+      const tryUrl = request ? str('url') : '';
+      const trySpec =
+        tryMethod && tryUrl
+          ? JSON.stringify({
+              method: tryMethod.toUpperCase(),
+              url: tryUrl,
+              ...(props.auth ? { auth: true } : {}),
+              ...(str('body') ? { body: str('body') } : {}),
+            })
+          : '';
+      const playground = trySpec
+        ? `<details class="dx-try" data-api-try="${escapeHtml(trySpec)}">` +
+          `<summary class="dx-try-toggle">${iconSvg('terminal', { class: 'ds-icon--sm' })}<span>Try it</span><code class="dx-try-url">${escapeHtml(tryMethod.toUpperCase())} ${escapeHtml(tryUrl)}</code></summary>` +
+          `<div class="dx-try-body"><p class="ds-muted t-small">Enable JavaScript to send live requests from the browser.</p></div></details>`
+        : '';
       return (
         `<section class="dx-example" data-example="${request ? 'request' : 'response'}">` +
         `<p class="dx-example-title">${request ? 'Request' : 'Response'}</p>${inner(rest)}` +
@@ -81,6 +97,7 @@ export function renderComponent(node: ComponentNode, context: Context): string {
           'docs-tabs docs-codegroup',
           { remember: request },
         ) +
+        playground +
         '</section>'
       );
     }
