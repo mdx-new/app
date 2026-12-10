@@ -1,15 +1,25 @@
+/**
+ * The pages that come in families - comparisons, migration guides and features.
+ *
+ * Each family has one index page and one page per entry, all built from the
+ * plain data in `../data/`: adding a competitor, an importer or a feature is
+ * a data entry, never a new page file.
+ */
 import { COMPARISONS, type ComparisonItem } from '../data/comparisons.ts';
 import { FEATURES, type FeatureDetail } from '../data/features.ts';
 import { MIGRATIONS, type MigrationGuide } from '../data/migrations.ts';
 import { cliPill, esc, renderPage } from '../layout.ts';
 
+/** One finished page: where it lives, what it is called, and its HTML. */
 export interface BuiltPage {
   path: string;
   title: string;
+  /** One sentence for `llms.txt`, so an agent can choose a page without reading it. */
   llmsSummary: string;
   html: string;
 }
 
+/** `/compare`: the matrix of every competitor and links to each full comparison. */
 export function buildCompareIndexPage(): BuiltPage {
   const path = '/compare';
   const title = 'Compare Documentation Platforms';
@@ -72,6 +82,10 @@ export function buildCompareIndexPage(): BuiltPage {
   };
 }
 
+/**
+ * One competitor, `/compare/<slug>`: the area-by-area table plus an honest
+ * pair of lists - when MDX.new is the right choice and when it is not.
+ */
 export function buildComparisonPage(c: ComparisonItem): BuiltPage {
   const path = `/compare/${c.slug}`;
   const title = c.headline;
@@ -141,6 +155,7 @@ export function buildComparisonPage(c: ComparisonItem): BuiltPage {
   };
 }
 
+/** `/migrate`: one card per importer, with the command it runs. */
 export function buildMigrateIndexPage(): BuiltPage {
   const path = '/migrate';
   const title = 'Migration Guides';
@@ -181,6 +196,10 @@ export function buildMigrateIndexPage(): BuiltPage {
   };
 }
 
+/**
+ * One importer, `/migrate/<slug>`: the exact command, what converts on its
+ * own, and what a person should check after importing.
+ */
 export function buildMigrationPage(m: MigrationGuide): BuiltPage {
   const path = `/migrate/${m.slug}`;
   const title = m.headline;
@@ -228,6 +247,7 @@ export function buildMigrationPage(m: MigrationGuide): BuiltPage {
   };
 }
 
+/** `/features`: every capability, each linking to its own page. */
 export function buildFeaturesIndexPage(): BuiltPage {
   const path = '/features';
   const title = 'Features';
@@ -267,6 +287,7 @@ export function buildFeaturesIndexPage(): BuiltPage {
   };
 }
 
+/** One capability, `/features/<slug>`: a card per point, plus an example if it has one. */
 export function buildFeaturePage(f: FeatureDetail): BuiltPage {
   const path = `/features/${f.slug}`;
   const title = f.name;
