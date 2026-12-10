@@ -15,6 +15,7 @@ import { Icon } from '../ui/icon.tsx';
 import { Page } from '../ui/page.tsx';
 import { Empty, Loaded } from '../ui/states.tsx';
 
+/** Every project of the organization, with the role the reader has in each. */
 export function ProjectsScreen() {
   const { org } = useWorkspace();
   const projects = useProjects(org.id);
