@@ -9,6 +9,7 @@ import { Page, Panel } from '../ui/page.tsx';
 import { Empty, Loaded } from '../ui/states.tsx';
 import { useProject } from './project.tsx';
 
+/** The project's landing screen: what is live, a link to it, and recent history. */
 export function OverviewScreen() {
   const { project, environments, siteUrl, can } = useProject();
   const live = environments.find((e) => e.name === 'production');
