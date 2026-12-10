@@ -13,6 +13,11 @@ import { Button } from './button.tsx';
 import { Icon } from './icon.tsx';
 import { Callout } from './states.tsx';
 
+/**
+ * The one-click starting points. Each prompt is written to make the agent look
+ * first (read pages, theme, nav) and then propose, which matches the tools it
+ * has; keep them in step with what it can actually do.
+ */
 export const AGENT_RECIPES = [
   {
     label: 'Audit SEO & broken links',
@@ -35,7 +40,9 @@ export const AGENT_RECIPES = [
   },
 ] as const;
 
+/** One tool call as the bar shows it: the event carries a start and then an end. */
 type ToolCall = {
+  /** Our own counter: the stream's events are paired, not given stable ids. */
   id: number;
   name: string;
   status: 'start' | 'ok' | 'error' | 'refused';
@@ -45,11 +52,18 @@ type ToolCall = {
 const TOOL_STATUS = { start: 'running', ok: 'done', error: 'failed', refused: 'refused' } as const;
 const OUTCOME = { answered: 'Done', stopped: 'Stopped', failed: 'Could not finish' } as const;
 
+/** A tool's output on one line, short enough for the list. */
 const short = (text: string, max = 120) => {
   const flat = text.replace(/\s+/g, ' ').trim();
   return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat;
 };
 
+/**
+ * The agent bar: a modal task box with recipes, the streamed answer, each tool
+ * call as it happens, and links to whatever it proposed. Closing it while a
+ * run is in flight is refused; Stop is the way to end one, and it aborts the
+ * request rather than pretending the run finished.
+ */
 export function AgentBar({
   projectId,
   projectName,
@@ -74,6 +88,8 @@ export function AgentBar({
   const [stopped, setStopped] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
+  // Opens the native modal once, and on unmount aborts a run still in flight,
+  // so navigating away never leaves a request streaming in the background.
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
@@ -106,6 +122,8 @@ export function AgentBar({
         } else if (step.type === 'tool') {
           const id = nextToolId.current++;
           setTools((current) => {
+            // A tool arrives as "start" and later as its end. The end replaces
+            // the open row of the same name, so one call is one line, not two.
             const last = current[current.length - 1];
             if (step.status !== 'start' && last?.name === step.name && last.status === 'start') {
               return [...current.slice(0, -1), { ...step, id: last.id }];
@@ -125,6 +143,8 @@ export function AgentBar({
     } finally {
       setRunning(false);
       controller.current = null;
+      // Whatever happened (even a stop), the changes list may have gained a
+      // proposal, so it is refetched rather than assumed unchanged.
       await client.invalidateQueries({ queryKey: [...keys.project(projectId), 'changes'] });
     }
   };
