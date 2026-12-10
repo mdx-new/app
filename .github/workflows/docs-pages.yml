@@ -32,9 +32,9 @@ jobs:
       - run: pnpm cli build --root apps/docs ${DOCS_BASE_PATH:+--base "$DOCS_BASE_PATH"}
         env:
           DOCS_BASE_PATH: ${{ vars.DOCS_BASE_PATH }}
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
           path: apps/docs/dist/site
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
