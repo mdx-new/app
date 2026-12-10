@@ -1,3 +1,8 @@
+/**
+ * Checks the marketing site as output, not as source: it builds the site into a
+ * temporary folder and reads the files, so what is checked is what would be
+ * deployed.
+ */
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -5,6 +10,8 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { buildMarketingSite } from '../src/build.ts';
 import { esc } from '../src/layout.ts';
 
+// A fresh folder per run, so a stale page from an earlier build cannot make a
+// check pass; it is removed when the file finishes.
 const tempDir = mkdtempSync(path.join(tmpdir(), 'mdxnew-web-test-'));
 
 afterAll(() => {
@@ -15,6 +22,8 @@ describe('MDX.new marketing site (apps/web)', () => {
   const { pages } = buildMarketingSite(tempDir);
 
   it('builds all expected routes including playground, 6 comparisons, 6 migrations, templates, 7 features, pricing, and security', () => {
+    // Listed one by one on purpose: a data file that stops producing a page is
+    // a real loss, and a count alone would not say which page went missing.
     const routes = new Set(pages.map((p) => p.path));
     const expected = [
       '/',
@@ -54,6 +63,8 @@ describe('MDX.new marketing site (apps/web)', () => {
   });
 
   it('has zero broken internal links across all generated HTML pages', () => {
+    // A link is valid if it is a built page or one of the generated files;
+    // asset links are checked on disk because they point at real files.
     const validTargets = new Set([...pages.map((p) => p.path), '/llms.txt', '/sitemap.xml', '/robots.txt']);
     const broken: string[] = [];
     for (const page of pages) {
@@ -85,6 +96,8 @@ describe('MDX.new marketing site (apps/web)', () => {
     expect(home).toContain('SoftwareApplication');
   });
 
+  // The budgets are the project's own promise (PLAN.md §5): the marketing site
+  // should be lighter than the product, so these limits are stricter than its.
   it('stays well under strict zero-bloat asset budgets', () => {
     const cssBytes = statSync(path.join(tempDir, 'assets/styles.css')).size;
     const webJsBytes = statSync(path.join(tempDir, 'assets/web.js')).size;
