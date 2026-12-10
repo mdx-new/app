@@ -30,6 +30,7 @@ import type {
 import type { PullRequestFile, PullRequestPort } from '@mdxnew/authoring';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { allows, createAgents } from '../src/modules/agents/index.ts';
+import { runDocumentationAgent } from '../src/modules/agents/run.ts';
 import { ADMIN, createClient } from './helpers/client.ts';
 import { type Owner, setUpOwner, type TestServer, testServer } from './helpers/server.ts';
 
@@ -1054,6 +1055,69 @@ describe('comments on a change', () => {
       json: { body: 'Anyone there?' },
     });
     expect(write.status).toBe(404);
+  });
+});
+
+describe('full-control safe agent tools', () => {
+  it('supports theme updates with WCAG auto-fix, redirects, navigation, config read, and SEO audit', async () => {
+    const events = await Array.fromAsync(
+      runDocumentationAgent(
+        {
+          changes: server.services.agents.changes,
+          checkouts: server.services.agents.checkouts,
+          audit: server.services.agents.audit,
+          modelFor: async () =>
+            scriptedModel([
+              { calls: [{ name: 'get_site_config', arguments: {} }] },
+              { calls: [{ name: 'get_navigation', arguments: {} }] },
+              { calls: [{ name: 'audit_seo', arguments: {} }] },
+              {
+                calls: [
+                  {
+                    name: 'update_theme',
+                    arguments: {
+                      title: 'Switch to Minimal with auto-fixed accent',
+                      settings: { preset: 'minimal', accent: { light: '#FFEE55' } },
+                      autoFixContrast: true,
+                    },
+                  },
+                ],
+              },
+              {
+                calls: [
+                  {
+                    name: 'add_redirect',
+                    arguments: { from: '/old-install', to: '/guide/install' },
+                  },
+                ],
+              },
+              { text: 'Audited SEO, updated theme with WCAG auto-fix, and added redirect.' },
+            ]),
+        },
+        { projectId: project.id, task: 'Full control test', actor: 'user:maya', scopes: ['read', 'write'] },
+      ),
+    );
+
+    const toolEvents = events.filter((e) => e.type === 'tool');
+    expect(toolEvents.find((e) => e.name === 'get_site_config' && e.status === 'ok')?.result).toContain(
+      'Kestrel',
+    );
+    expect(toolEvents.find((e) => e.name === 'audit_seo' && e.status === 'ok')?.result).toContain('Audited');
+    expect(toolEvents.find((e) => e.name === 'update_theme' && e.status === 'ok')?.result).toContain(
+      'theme.json',
+    );
+    expect(toolEvents.find((e) => e.name === 'add_redirect' && e.status === 'ok')?.result).toContain(
+      'redirects.txt',
+    );
+
+    const done = events.find((e) => e.type === 'done');
+    expect(done?.type === 'done' && done.changes.length).toBe(2);
+
+    // Verify theme proposal had contrast auto-fixed (zero contrast warnings in notes)
+    const listed = await changes();
+    const themeProposal = listed.find((c) => c.title === 'Switch to Minimal with auto-fixed accent');
+    expect(themeProposal?.notes).toEqual([]);
+    expect(themeProposal?.files[0]?.diff).not.toContain('#FFEE55');
   });
 });
 
