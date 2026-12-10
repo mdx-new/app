@@ -2,15 +2,21 @@
  * Focused capability pages (/features/*).
  */
 
+/** One capability's page. */
 export interface FeatureDetail {
+  /** Address segment: `/features/<slug>`. */
   slug: string;
   name: string;
+  /** One line for the index card and `llms.txt`. */
   tagline: string;
   summary: string;
+  /** The page's cards: one point each, titled and explained. */
   bullets: Array<{ title: string; body: string }>;
+  /** An example command or config, shown as code when present. */
   cliOrCode?: string;
 }
 
+/** Every feature page; adding a capability is one entry here. */
 export const FEATURES: FeatureDetail[] = [
   {
     slug: 'visual-editor',
