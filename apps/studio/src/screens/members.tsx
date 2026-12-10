@@ -22,6 +22,7 @@ const ROLE_HELP: Record<Role, string> = {
 };
 const roleName = (role: Role) => role[0]!.toUpperCase() + role.slice(1);
 
+/** The member list with role controls, plus pending invitations. */
 export function MembersScreen() {
   const { org } = useWorkspace();
   const members = useMembers(org.id);
