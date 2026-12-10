@@ -20,6 +20,13 @@ import { Callout, Empty, Loaded } from '../ui/states.tsx';
 import { VisualEditor } from '../ui/visual-editor.tsx';
 import { NeedsRole, useProject } from './project.tsx';
 
+/**
+ * The page editor, reached from Pages or from a "New page" dialog. Everything
+ * it needs is in the address (`route`, `version`, and for a new page `create`,
+ * `title`, `template`), so a half-written page can be bookmarked and reloaded;
+ * it is remounted on a different file or commit so a draft never applies to
+ * the wrong one.
+ */
 export function EditorScreen() {
   const { project, can } = useProject();
   const { route, version, create, title, template } = useSearch({ strict: false }) as {
