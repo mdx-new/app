@@ -28,6 +28,7 @@ import { Page, Panel } from '../ui/page.tsx';
 import { Callout, Empty, Loaded } from '../ui/states.tsx';
 import { useProject } from './project.tsx';
 
+/** The words the community sees for each status ("duplicate" reads "Merged"). */
 const STATUS_LABEL: Record<FeedbackStatus, string> = {
   open: 'Open',
   planned: 'Planned',
@@ -48,6 +49,10 @@ const STATUS_TONE: Record<FeedbackStatus, string> = {
 
 const COLUMN_LABEL: Record<RoadmapColumn, string> = { now: 'Now', next: 'Next', later: 'Later' };
 
+/**
+ * The screen proper: the board is off -> how to turn it on; on -> the numbers,
+ * the sorted requests, and the detail of whichever one is open.
+ */
 export function FeedbackScreen() {
   const { project, can } = useProject();
   const settings = useFeedbackSettings(project.id);
@@ -105,6 +110,11 @@ function TurnOn({ settings }: { settings: FeedbackSettings }) {
   );
 }
 
+/**
+ * The board itself: requests by votes, each opening its detail, with the
+ * decision panel for the one that is open. Voting is the community's; the
+ * status is the team's.
+ */
 function Board({ settings }: { settings: FeedbackSettings }) {
   const { project, can } = useProject();
   const [kind, setKind] = useState<'all' | FeedbackKind>('all');
@@ -344,6 +354,11 @@ function Detail({
   );
 }
 
+/**
+ * The team's decision on one request. A reason is required (the community
+ * reads it), and a status that ships anything asks which release, so the
+ * changelog and the board cannot disagree.
+ */
 function Decision({ post, settings }: { post: FeedbackPost; settings: FeedbackSettings }) {
   const { project } = useProject();
   const [status, setStatus] = useState<FeedbackStatus>(post.status === 'duplicate' ? 'open' : post.status);
@@ -544,6 +559,7 @@ function History({ events }: { events: FeedbackEvent[] }) {
 }
 
 /** One line a person can read, from the stored detail. */
+/** One past event as a sentence, for the history list. */
 function describe(event: FeedbackEvent): string {
   const detail = event.detail as Record<string, unknown>;
   const from = typeof detail.from === 'string' ? detail.from : null;
@@ -571,6 +587,7 @@ function describe(event: FeedbackEvent): string {
   }
 }
 
+/** How the board behaves: on or off, who may post, moderation and the GitHub link. */
 function SettingsPanel({ settings }: { settings: FeedbackSettings }) {
   const { project } = useProject();
   const [moderation, setModeration] = useState(settings.moderation);
