@@ -1,6 +1,10 @@
 /**
  * Builds the MDX.new marketing site into static HTML, CSS, JS, fonts, llms.txt,
  * sitemap.xml, and robots.txt with zero framework runtime.
+ *
+ * The output is the deployable artifact: any static host serves it as it is, and
+ * the site's own test reads `dist/` rather than the source, so what is checked is
+ * exactly what would be published.
  */
 import { copyFileSync, cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -26,6 +30,11 @@ import { buildTemplatesPage } from './pages/templates.ts';
 const appRoot = path.resolve(import.meta.dirname, '..');
 const repoRoot = path.resolve(appRoot, '../..');
 
+/**
+ * Every page of the site, in the order they are written. The single-page builders
+ * come first and the collections follow from their data, so a new comparison,
+ * migration or feature is one data entry and no change here.
+ */
 export function collectPages(): BuiltPage[] {
   return [
     buildHomePage(),
@@ -42,6 +51,10 @@ export function collectPages(): BuiltPage[] {
   ];
 }
 
+/**
+ * Writes the whole site. The output folder is removed first so a route that was
+ * renamed or deleted cannot survive as a stale page in the next deploy.
+ */
 export function buildMarketingSite(outDir = path.join(appRoot, 'dist')): {
   pages: BuiltPage[];
   outDir: string;
@@ -49,7 +62,8 @@ export function buildMarketingSite(outDir = path.join(appRoot, 'dist')): {
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(outDir, { recursive: true });
 
-  // Copy static assets (CSS, JS) and self-hosted Geist fonts from @mdxnew/theme
+  // Copy static assets (CSS, JS) and the Geist fonts from @mdxnew/theme, so the
+  // marketing site and the product show exactly the same typefaces.
   const assetsOut = path.join(outDir, 'assets');
   const fontsOut = path.join(assetsOut, 'fonts');
   mkdirSync(fontsOut, { recursive: true });
@@ -60,7 +74,8 @@ export function buildMarketingSite(outDir = path.join(appRoot, 'dist')): {
     copyFileSync(path.join(themeFontsDir, fontFile), path.join(fontsOut, fontFile));
   }
 
-  // Emit all HTML routes
+  // Every route becomes <path>/index.html: the "/compare/mintlify" address works
+  // without an extension and without host-specific rewrite rules.
   const pages = collectPages();
   for (const page of pages) {
     const filePath =
@@ -101,6 +116,8 @@ ${pages.map((p) => `  <url><loc>${esc(`${SITE_ORIGIN}${p.path}`)}</loc></url>`).
   return { pages, outDir };
 }
 
+// Run only when executed as a script; importing the module (from the test, or
+// from serve.ts) must not rebuild the site as a side effect.
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const { pages, outDir } = buildMarketingSite();
   console.log(`Built ${pages.length} marketing pages into ${path.relative(repoRoot, outDir)}`);
