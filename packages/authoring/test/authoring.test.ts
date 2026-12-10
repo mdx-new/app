@@ -30,6 +30,7 @@ import {
   readPage,
   renderPage,
   safePath,
+  sanitizeSvg,
   setNavigationChange,
   stalePages,
   undocumentedCode,
@@ -47,6 +48,21 @@ describe('paths', () => {
     expect(() => safePath({ root: '/p', contentDir: 'docs' }, '../secrets.txt')).toThrow(/outside/);
     expect(() => safePath({ root: '/p', contentDir: 'docs' }, '/etc/passwd')).toThrow(/absolute/);
     expect(() => safePath({ root: '/p', contentDir: 'docs' }, 'src/app.ts')).toThrow(/outside/);
+    expect(() => safePath({ root: '/p', contentDir: 'docs' }, 'docs.config.json')).toThrow(/outside/);
+    expect(safePath({ root: '/p', contentDir: 'docs' }, 'theme.json')).toBe('theme.json');
+    expect(safePath({ root: '/p', contentDir: 'docs' }, 'redirects.txt')).toBe('redirects.txt');
+  });
+
+  it('sanitizes dangerous SVG markup and preserves clean shapes', () => {
+    const clean = sanitizeSvg(
+      '<!DOCTYPE svg><svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"><script>x()</script><foreignObject><div>no</div></foreignObject><a href="javascript:alert(1)"><circle r="5" /></a></svg>',
+    );
+    expect(clean).toContain('<circle r="5" />');
+    expect(clean).not.toContain('<script');
+    expect(clean).not.toContain('onload');
+    expect(clean).not.toContain('foreignObject');
+    expect(clean).not.toContain('javascript:');
+    expect(() => sanitizeSvg('<html><body>not svg</body></html>')).toThrow(/SVG/);
   });
 
   it('accepts a path inside the documentation folder', () => {
