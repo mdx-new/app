@@ -12,8 +12,10 @@ import { Page } from '../ui/page.tsx';
 import { Empty, Loaded } from '../ui/states.tsx';
 import { useProject } from './project.tsx';
 
+/** The most rows drawn at once; the table is a reading view, not a search. */
 const SHOWN = 200;
 
+/** One line per template, so the choice is understood before the page opens. */
 const TEMPLATE_HINTS: Record<PageTemplateKind, string> = {
   quickstart: 'Prerequisites, package manager tabs, numbered setup steps, and next-step cards.',
   'api-endpoint': 'Parameters, response fields, and side-by-side cURL/TypeScript examples.',
@@ -37,6 +39,10 @@ function slugFromTitle(title: string): string {
   return slug ? `/${slug}` : '';
 }
 
+/**
+ * The Pages screen: every published page with where it lives and who may read
+ * it, plus "New page" for a reviewer.
+ */
 export function PagesScreen() {
   const { project, siteUrl, can } = useProject();
   const pages = usePages(project.id);
@@ -60,6 +66,11 @@ export function PagesScreen() {
   );
 }
 
+/**
+ * Asks for a title, an address and a template, then opens the editor on the
+ * starter text. The address follows the title until the writer edits it
+ * (`routeTouched`), after which their choice is never overwritten.
+ */
 function NewPageDialog({ onClose }: { onClose(): void }) {
   const { project } = useProject();
   const navigate = useNavigate();
