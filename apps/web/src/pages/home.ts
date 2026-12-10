@@ -64,9 +64,9 @@ export function buildHomePage(): { path: string; title: string; llmsSummary: str
   <section class="hero">
     <div class="container">
       <div class="eyebrow">Open source, Apache-2.0</div>
-      <h1 style="max-width:780px;">Docs made from your own files.</h1>
+      <h1 style="max-width:780px;">Ship docs like you ship code.</h1>
       <p class="lead">
-        Write Markdown in your Git repository. MDX.new builds it into a fast website with search, themes and an API reference. The editor and agent tools are included. Run all of it yourself, for free.
+        Markdown in your repository, one command to build it, and a pull request before anything goes live.
       </p>
       <div class="hero-actions">
         ${cliPill('npx @mdxnew/cli init my-docs')}
