@@ -64,7 +64,9 @@ export function minifyCss(css: string): string {
   return css
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/\s+/g, ' ')
-    .replace(/ ?([{};,]) ?/g, '$1')
+    .replace(/ ?([{};,>]) ?/g, '$1')
+    .replace(/: /g, ':')
+    .replace(/([^\d])0\.(\d)/g, '$1.$2')
     .replace(/;}/g, '}')
     .trim();
 }

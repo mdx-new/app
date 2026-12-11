@@ -101,7 +101,14 @@ export function renderPage(meta: PageMeta, bodyHtml: string): string {
   <meta property="og:description" content="${esc(meta.description)}">
   <meta property="og:type" content="website">
   <meta property="og:url" content="${esc(canonical)}">
+  <meta property="og:image" content="${esc(SITE_ORIGIN)}/assets/og.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="MDX.new: documentation that stays in your repository">
+  <meta property="og:site_name" content="MDX.new">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="${esc(SITE_ORIGIN)}/assets/og.png">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="/assets/fonts/GeistSerif-Latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/Geist-Latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/styles.css">

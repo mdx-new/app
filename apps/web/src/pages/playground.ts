@@ -14,10 +14,9 @@ export function buildPlaygroundPage(): { path: string; title: string; llmsSummar
   const body = `
   <section class="hero" style="padding:44px 0 56px;">
     <div class="container">
-      <div class="eyebrow">No account &middot; Runs in your browser</div>
       <h1 style="font-size:clamp(30px,4vw,44px);">Try MDX.new here.</h1>
       <p class="lead" style="margin-bottom:18px;">
-        Write Markdown on the left and see the page on the right. The <strong>Theme</strong> tab has all five presets, with contrast measured as you change a color.
+        Write Markdown on the left and see the page on the right. There is nothing to install and no account, and it runs in your browser. The <strong>Theme</strong> tab has all five presets, with contrast measured as you change a color.
       </p>
       <div class="hero-actions" style="margin-bottom:8px;">
         ${cliPill('npx @mdxnew/cli init my-docs')}

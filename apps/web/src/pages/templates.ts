@@ -117,7 +117,6 @@ export function buildTemplatesPage(): { path: string; title: string; llmsSummary
   const body = `
   <section class="hero" style="padding:56px 0 40px;">
     <div class="container">
-      <div class="eyebrow">Five themes &middot; Ten templates</div>
       <h1>Start from a good default, then change everything.</h1>
       <p class="lead">Every preset is checked for WCAG 2.2 AA contrast in light and dark. Switch between them below to see for yourself.</p>
       <div class="hero-actions">
@@ -171,7 +170,6 @@ export function buildTemplatesPage(): { path: string; title: string; llmsSummary
 
   <section class="section">
     <div class="container">
-      <div class="eyebrow">Built into the editor and the CLI</div>
       <h2>Ten page templates</h2>
       <p class="lead">No blank page to stare at. Each template writes front matter, headings, callouts and components into a new Markdown file.</p>
       <div class="grid-3" style="margin-top:20px;">${pageCards}</div>
