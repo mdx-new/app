@@ -124,7 +124,7 @@ export const configSchema = z.strictObject({
 });
 export type Config = z.output<typeof configSchema>;
 
-const hexColour = z.string().regex(/^#[0-9a-f]{6}$/i, 'Use a colour like #0896D4.');
+const hexColour = z.string().regex(/^#[0-9a-f]{6}$/i, 'Use a color like #0896D4.');
 
 const accentSetting = z.strictObject({
   light: hexColour,
@@ -228,7 +228,7 @@ export const themeSchema = z.strictObject({
   $schema: z.string().optional(),
   preset: z.enum(['proof', 'minimal', 'graphite', 'meadow', 'editorial']).default('proof'),
   accent: accentSetting.optional(),
-  /** A brand colour to build the whole light and dark scheme from. */
+  /** A brand color to build the whole light and dark scheme from. */
   brand: z
     .string()
     .regex(/^#[0-9a-f]{6}$/i)

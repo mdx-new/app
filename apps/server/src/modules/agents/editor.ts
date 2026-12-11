@@ -310,7 +310,7 @@ You built a verified handler, tested edge cases locally, and prepared it for dep
   },
   reference: {
     pageType: 'reference',
-    description: 'Complete options, defaults, environment variables, and behaviour reference.',
+    description: 'Complete options, defaults, environment variables, and behavior reference.',
     body: `Summary of what this module or configuration file controls and where it lives.
 
 ## Configuration options
@@ -328,7 +328,7 @@ You built a verified handler, tested edge cases locally, and prepared it for dep
 | \`APP_ENV\` | No | Target environment (\`development\`, \`staging\`, \`production\`) |
 | \`LOG_LEVEL\` | No | Verbosity (\`debug\`, \`info\`, \`warn\`, \`error\`) |
 
-## Behaviour notes
+## Behavior notes
 
 - Values in environment variables take precedence over defaults in configuration files.
 - Unknown keys trigger a validation error when \`strict\` is enabled.
@@ -408,7 +408,7 @@ Break down the lifecycle from input to output in clear, concrete stages.
 
 ## Rollback plan
 
-If you encounter unexpected behaviour, pin \`your-sdk@1\` in \`package.json\` and redeploy the previous build artifact.
+If you encounter unexpected behavior, pin \`your-sdk@1\` in \`package.json\` and redeploy the previous build artifact.
 `,
   },
   troubleshooting: {
@@ -448,7 +448,7 @@ Collect the request ID, command output, and version number before filing an issu
 
 ### Added
 
-- Support for custom light and dark colour palettes in \`theme.json\`
+- Support for custom light and dark color palettes in \`theme.json\`
 - One-click WCAG contrast checks in the visual theme editor
 
 ### Improved
@@ -490,7 +490,7 @@ export function greet(name: string): string {
 
 | Option | Purpose |
 | --- | --- |
-| Preset | Starting colours and shape |
+| Preset | Starting colors and shape |
 | Brand | Generates an accessible light and dark palette |
 `;
 

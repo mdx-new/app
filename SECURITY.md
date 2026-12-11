@@ -87,7 +87,7 @@ report that shows one of them is false is a vulnerability, whatever the mechanis
    The server warns at start when they share one.
 6. **Pages carry a content security policy.** Scripts run only from files of the site, apart
    from the analytics you turn on deliberately.
-7. **Nothing phones home.** There is no telemetry, no update check and no licence server. The
+7. **Nothing phones home.** There is no telemetry, no update check and no license server. The
    only outbound connections are the ones you configure: GitHub, your mail server, your model
    provider, your object storage.
 
@@ -101,7 +101,7 @@ We will not pursue or support legal action against anyone who:
 - gives us a reasonable chance to fix the problem before publishing.
 
 If a third party brings a claim against you for such research, we will make it clear that your
-actions were authorised by this policy.
+actions were authorized by this policy.
 
 ## Hardening a deployment
 

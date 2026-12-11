@@ -32,7 +32,7 @@ Everything on this list has to be excellent. Everything else only has to be good
 * One command makes a working site; one more puts it online.
 * **A front door where you start writing immediately.** Open the address and you are in a live
   editor with a styled page beside it. No account until you want to keep it.
-* **Paste an existing docs repository and see it rebuilt** in your colours, before signing up.
+* **Paste an existing docs repository and see it rebuilt** in your colors, before signing up.
 
 If the project takes the address `mdx.new`, this front door is not optional: the registry that
 runs `.new` requires that visiting such an address puts you straight into creating something
@@ -43,7 +43,7 @@ runs `.new` requires that visiting such an address puts you straight into creati
 
 Anything you can see, you can change. In this order, each step usable on its own:
 
-1. Every colour, font, size, space, shadow and animation, with different looks per section or page.
+1. Every color, font, size, space, shadow and animation, with different looks per section or page.
 2. Building blocks for home and landing pages, with no code.
 3. Every part of a page: swap it, hide it, or add your own above or below it.
 4. Themes as folders that anyone can copy, install and share.

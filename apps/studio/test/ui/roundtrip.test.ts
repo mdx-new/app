@@ -243,7 +243,7 @@ describe('visual editor round-trip corpus', () => {
     }
   });
 
-  it('toggles inline marks and deletes inserted blocks without corrupting neighbours', () => {
+  it('toggles inline marks and deletes inserted blocks without corrupting neighbors', () => {
     const doc = '# Title\n\nFirst paragraph.\n\nSecond paragraph.\n';
     const blocks = splitBlocks(doc);
     const para = blocks[2]!;

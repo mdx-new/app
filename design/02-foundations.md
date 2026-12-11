@@ -4,11 +4,11 @@ Every value on this page lives in [`tokens/tokens.json`](tokens/tokens.json). Th
 
 You can see all of this live in [`system.html`](system.html).
 
-## Colour
+## Color
 
-### How it is organised
+### How it is organized
 
-Colour has three layers:
+Color has three layers:
 
 1. **Primitives:** raw steps such as `neutral.700` or `accent.600`. Never used directly in a screen.
 2. **Semantic tokens:** names that describe a *job*, such as `--text`, `--surface`, `--accent`, `--danger-subtle`. Screens only use these.
@@ -16,7 +16,7 @@ Colour has three layers:
 
 Because screens use only job names, switching theme changes everything at once and nothing needs per-theme code.
 
-### The main colours
+### The main colors
 
 | Name | Token | Light | Dark |
 |---|---|---|---|
@@ -31,14 +31,14 @@ The greys lean slightly blue. The light and dark ramps are listed in `tokens.jso
 
 `--accent` and `--highlight` are two shades of one blue. The brand blue `#0896D4` has a contrast of 3.1 to 1 on the page: enough for an outline or a marker, not enough for words. So words use the darker `--accent`.
 
-### Where each colour is allowed
+### Where each color is allowed
 
 | Token | Use it for | Never use it for |
 |---|---|---|
 | `--ink`, `--on-ink` | Primary buttons and the selected chip. | Body text (use `--text`). |
 | `--highlight` | Focus outlines, markers, the line beside highlighted code. | Words. |
 | `--accent` | The current page, links, the one forward action, items that need a person. | Decoration, large fills, "making it pop". |
-| `--success`, `--warning`, `--danger`, `--info` (+ `-subtle`, `-border`) | Status: verified, caution, error or destructive, neutral information. | Brand colour. A danger red is never used for a non-destructive action. |
+| `--success`, `--warning`, `--danger`, `--info` (+ `-subtle`, `-border`) | Status: verified, caution, error or destructive, neutral information. | Brand color. A danger red is never used for a non-destructive action. |
 | `--text`, `--text-2`, `--text-3` | Primary, secondary, tertiary text. | `--text-3` is for metadata only. |
 | `--text-disabled` | Disabled controls only. It is deliberately below 4.5:1, which is allowed for disabled UI. | Anything a person must read. |
 | `--bg`, `--surface`, `--bg-inset`, `--surface-hover`, `--surface-active` | Page, panels, wells and hover or pressed states. | |
@@ -56,11 +56,11 @@ The greys lean slightly blue. The light and dark ramps are listed in `tokens.jso
 | Links on page | 5.8 : 1 |
 | Text on main button | 17.9 : 1 |
 
-Syntax-highlight colours are checked against the code background too.
+Syntax-highlight colors are checked against the code background too.
 
-### Customer colours
+### Customer colors
 
-The theme customizer lets a docs author pick any accent. For each theme it adjusts the colour until it reaches at least 5.4:1 on the page, then shows "Passes" or an adjustment note. So a customer cannot publish an unreadable accent by accident.
+The theme customizer lets a docs author pick any accent. For each theme it adjusts the color until it reaches at least 5.4:1 on the page, then shows "Passes" or an adjustment note. So a customer cannot publish an unreadable accent by accident.
 
 ## Typography
 
@@ -143,7 +143,7 @@ Rules of thumb: space *inside* a group is smaller than space *between* groups. P
 
 When one rounded shape sits inside another, the inner radius is the outer radius minus the padding between them.
 
-**Depth:** panels are a 1px border on the page with *no shadow*. Only layers that float above the page (menus, dialogs, toasts, tooltips) use `--shadow-float`, which has two soft layers and is neutral, never coloured. In dark mode, separation comes from surface steps and borders; the shadow is darker.
+**Depth:** panels are a 1px border on the page with *no shadow*. Only layers that float above the page (menus, dialogs, toasts, tooltips) use `--shadow-float`, which has two soft layers and is neutral, never colored. In dark mode, separation comes from surface steps and borders; the shadow is darker.
 
 ### Stacking order
 
@@ -151,7 +151,7 @@ When one rounded shape sits inside another, the inner radius is the outer radius
 
 ## Icons
 
-About 70 line icons on a 16px grid with a 1.5px stroke, in `icons/icons.js`. They take the colour of their text. To use one: `<svg data-icon="search"></svg>`; the script fills it in. Sizes: 14 (`ds-icon--sm`), 16 (default), 20 (`ds-icon--lg`).
+About 70 line icons on a 16px grid with a 1.5px stroke, in `icons/icons.js`. They take the color of their text. To use one: `<svg data-icon="search"></svg>`; the script fills it in. Sizes: 14 (`ds-icon--sm`), 16 (default), 20 (`ds-icon--lg`).
 
 An icon on its own needs an accessible name (`aria-label` on the button). Every icon-only button in the screens has one.
 

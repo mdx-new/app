@@ -1,5 +1,5 @@
 /**
- * Code blocks: syntax colouring (Shiki, at build time, so no script is needed to read
+ * Code blocks: syntax coloring (Shiki, at build time, so no script is needed to read
  * code), titles, highlighted, added and removed lines, and line numbers.
  */
 import { attributes, escapeHtml } from './escape.ts';
@@ -86,7 +86,7 @@ async function createHighlighter() {
   return { highlighter, languages: shiki.bundledLanguages as Record<string, unknown> };
 }
 
-/** Prepares the colouring rules for the languages a page uses. */
+/** Prepares the coloring rules for the languages a page uses. */
 export async function loadLanguages(
   names: Iterable<string>,
 ): Promise<(code: string, lang: string) => string[]> {

@@ -213,7 +213,7 @@ describe('importing a GitBook space', () => {
     expect(skipped(result)).toMatch(/include of "\/includes\/gone.md" was left out/);
   });
 
-  it('falls back to labelled sections when a tabbed page cannot be MDX', () => {
+  it('falls back to labeled sections when a tabbed page cannot be MDX', () => {
     const { out, result } = run({
       'README.md': [
         '# Home',
@@ -230,7 +230,7 @@ describe('importing a GitBook space', () => {
     });
     expect(result.report.converted['tab groups']).toBe(1);
     expect(read(out, 'docs/index.md')).toContain('**npm**');
-    expect(warnings(result)).toMatch(/Tabs became labelled sections/);
+    expect(warnings(result)).toMatch(/Tabs became labeled sections/);
   });
 
   it('refuses a folder that already has something in it, unless forced', () => {

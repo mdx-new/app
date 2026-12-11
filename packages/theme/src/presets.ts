@@ -1,5 +1,5 @@
 /**
- * Five coordinated looks that differ in colour, corners, callouts, and type.
+ * Five coordinated looks that differ in color, corners, callouts, and type.
  * "proof" is the MDX.new brand itself, so it changes nothing. "minimal" is a crisp
  * monochrome developer look, "graphite" is sharp neutral, "meadow" is organic green,
  * and "editorial" is warm long-form paper. A test verifies every preset passes WCAG AA.

@@ -1,4 +1,4 @@
-/* Design system behaviour. Plain JavaScript, no dependencies, no build step.
+/* Design system behavior. Plain JavaScript, no dependencies, no build step.
    Each block is independent and works from attributes in the markup, so any page can use only what it needs.
 
    Attribute reference

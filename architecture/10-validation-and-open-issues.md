@@ -74,11 +74,11 @@ Effort totals have **not** been re-estimated here.
 1. Approve or change the two bets (compiler, own search).
 2. Fix C1 to C3 in the design or the product definition.
 3. Pull a minimal token into Beta (R1)?
-4. Still open from the roadmap: team size, licence, name.
+4. Still open from the roadmap: team size, license, name.
 
 ## 6. Sources
 
-Checked 2026-12-06. Versions and licences of libraries named in these documents came from the npm registry (`https://registry.npmjs.org/<package>`).
+Checked 2026-12-06. Versions and licenses of libraries named in these documents came from the npm registry (`https://registry.npmjs.org/<package>`).
 
 **Read in full or in the relevant part**
 
@@ -87,7 +87,7 @@ Checked 2026-12-06. Versions and licences of libraries named in these documents 
 | MCP 2026-07-28 removed sessions and the handshake; deprecates older features | https://modelcontextprotocol.io/specification/2026-07-28/changelog |
 | MCP TypeScript SDK v2 serves 2025-era clients by default | https://ts.sdk.modelcontextprotocol.io/v2/serving/legacy-clients |
 | Pagefind has no spellcheck; typo-tolerance request closed as duplicate of it | https://github.com/Pagefind/pagefind/issues/2 · https://github.com/Pagefind/pagefind/issues/756 |
-| Better Auth 1.7: MCP authorisation package, SSO and SCIM changes | https://better-auth.com/blog/1-7 |
+| Better Auth 1.7: MCP authorization package, SSO and SCIM changes | https://better-auth.com/blog/1-7 |
 | AI SDK 7 features | https://vercel.com/blog/ai-sdk-7 |
 | AI SDK string model IDs default to Vercel AI Gateway | https://ai-sdk.dev/docs/ai-sdk-core/provider-management |
 | Sätteri: Rust parser with MDX, mdast/hast plugins, MIT | https://github.com/bruits/satteri · https://satteri.bruits.org/docs/plugins/ |

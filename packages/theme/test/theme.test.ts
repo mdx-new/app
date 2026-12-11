@@ -65,7 +65,7 @@ describe('custom settings', () => {
     expect(css).not.toMatch(/^\.dx-side \{ display: none/m);
   });
 
-  it('supports unlimited typography, layout, granular light/dark colours, and sanitized custom CSS', () => {
+  it('supports unlimited typography, layout, granular light/dark colors, and sanitized custom CSS', () => {
     const css = siteCss(
       themeSchema.parse({
         preset: 'minimal',
@@ -101,7 +101,7 @@ describe('custom settings', () => {
     expect(css).not.toContain('<script>');
   });
 
-  it('detects low-contrast custom colours and auto-fixes them to WCAG AA', () => {
+  it('detects low-contrast custom colors and auto-fixes them to WCAG AA', () => {
     const broken = themeSchema.parse({
       preset: 'minimal',
       accent: { light: '#FFEE55' },
@@ -131,7 +131,7 @@ describe('custom settings', () => {
   });
 });
 
-describe('brand colours', () => {
+describe('brand colors', () => {
   const tokens = JSON.parse(
     readFileSync(new URL('../../../design/tokens/tokens.json', import.meta.url), 'utf8'),
   ) as {
@@ -143,7 +143,7 @@ describe('brand colours', () => {
     const found = /^\{(\w+)\.(\w+)\}$/.exec(raw);
     return found ? tokens.primitive[found[1]!]![found[2]!]! : raw;
   };
-  // The hardest cases: very light, very dark, grey and fully saturated colours.
+  // The hardest cases: very light, very dark, grey and fully saturated colors.
   const brands = [
     '#FFFF00',
     '#00FF99',
@@ -176,7 +176,7 @@ describe('brand colours', () => {
           for (const background of ['bg', 'surface', 'accent-subtle']) on(palette.accent!, background, 4.5);
           on(palette['on-accent']!, 'accent', 4.5);
           on(palette['control-border']!, 'bg', 3);
-          // A highlighted line of code has its own background behind the same colours.
+          // A highlighted line of code has its own background behind the same colors.
           for (const colour of [
             palette['syn-keyword']!,
             value(mode, 'syn-string'),
@@ -196,7 +196,7 @@ describe('brand colours', () => {
     }
   });
 
-  it('replaces the preset colours when a theme names a brand', () => {
+  it('replaces the preset colors when a theme names a brand', () => {
     const css = siteCss(themeSchema.parse({ brand: '#2F6FED', temperature: 'cool' }));
     const scheme = brandPalette({ brand: '#2F6FED', temperature: 'cool', surface: 'paper' });
     expect(css).toContain(`--accent: ${scheme.light.accent};`);

@@ -98,7 +98,7 @@ complains about formatting, run `pnpm format` and commit the result.
 
 ## Finding something to work on
 
-Issues labelled `good first issue` are meant to be self-contained: one behaviour, and a test
+Issues labeled `good first issue` are meant to be self-contained: one behavior, and a test
 that shows you are done. `help wanted` marks work a maintainer would like to hand over. The
 [roadmap](ROADMAP.md) also marks good places to start.
 
@@ -111,7 +111,7 @@ thing in parallel, and so you find out early if the design has already been deci
 1. **Fork and branch.** `git switch -c fix/sidebar-collapse-on-resize`. Use a prefix:
    `feat/`, `fix/`, `docs/`, `refactor/`, `test/`, `perf/`, `chore/`.
 2. **Write the test first where it makes sense.** A bug fix should come with a test that
-   fails before it and passes after. A new behaviour should come with a test that describes
+   fails before it and passes after. A new behavior should come with a test that describes
    it.
 3. **Keep the change small.** One concern per pull request. If the description needs the word
    "and", it is probably two pull requests.
@@ -129,7 +129,7 @@ you finish.
 - It does not reformat unrelated files.
 - It explains the reasoning in comments where the code is not self-evident. Comments here are
   written for a reader who is not a specialist: say *why*, not *what*.
-- It updates the documentation if it changes behaviour a user can see.
+- It updates the documentation if it changes behavior a user can see.
 
 ### What will be pushed back on
 
@@ -168,10 +168,10 @@ Every commit needs a `Signed-off-by` line. This is the
 agreement:
 
 > By making a contribution to this project, I certify that I have the right to submit it under
-> the project's licence.
+> the project's license.
 
-There is **no CLA**. You keep the copyright to your work; you grant the project the licence in
-`LICENSE`, which is Apache-2.0. That is deliberate: a contributor licence agreement that lets
+There is **no CLA**. You keep the copyright to your work; you grant the project the license in
+`LICENSE`, which is Apache-2.0. That is deliberate: a contributor license agreement that lets
 one company relicense everyone's work is exactly the kind of thing this project exists to
 avoid.
 
@@ -209,7 +209,7 @@ Before adding one, ask:
    own it.
 3. **Is it maintained?** Look at the last release date and the open issue count.
 4. **What does it pull in?** `pnpm why <package>` shows the tree.
-5. **What is its licence?** It must be permissive (Apache-2.0, MIT, ISC, BSD, 0BSD). Copyleft
+5. **What is its license?** It must be permissive (Apache-2.0, MIT, ISC, BSD, 0BSD). Copyleft
    in a runtime dependency is a problem for the people embedding this in their product.
 
 `tooling/dependencies.test.ts` holds the list of every third-party runtime dependency. Adding

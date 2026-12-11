@@ -199,7 +199,7 @@ for (const [engineName, engine] of ENGINES) {
       await page.locator('summary[aria-label="Aa: reading settings"]').click();
       await page.locator('label', { hasText: 'Dark' }).click();
       expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('dark');
-      // The colour eases in, so wait for it to settle: near-black in the dark theme, not
+      // The color eases in, so wait for it to settle: near-black in the dark theme, not
       // the light canvas.
       await expect
         .poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor), {

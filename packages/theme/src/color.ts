@@ -1,10 +1,10 @@
-/** Colour arithmetic: how readable one colour is on another, and OKLCH conversion. */
+/** Color arithmetic: how readable one color is on another, and OKLCH conversion. */
 
 const channels = (hex: string) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16) / 255);
 const linear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 const gamma = (c: number) => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
 
-/** WCAG contrast between two #rrggbb colours: 4.5 or more is readable body text. */
+/** WCAG contrast between two #rrggbb colors: 4.5 or more is readable body text. */
 export function contrast(a: string, b: string): number {
   const luminance = (hex: string) => {
     const [r, g, bl] = channels(hex).map(linear);
@@ -15,8 +15,8 @@ export function contrast(a: string, b: string): number {
 }
 
 /**
- * OKLCH describes a colour the way people see it: how light it is (0 to 1), how strong
- * (chroma) and which hue. Changing only the lightness keeps it recognisably the same colour.
+ * OKLCH describes a color the way people see it: how light it is (0 to 1), how strong
+ * (chroma) and which hue. Changing only the lightness keeps it recognisably the same color.
  */
 export interface Oklch {
   l: number;
@@ -48,7 +48,7 @@ function toRgb({ l, c, h }: Oklch): number[] {
   ];
 }
 
-/** The nearest screen colour: strength is reduced until the screen can show it. */
+/** The nearest screen color: strength is reduced until the screen can show it. */
 export function toHex(colour: Oklch): string {
   const l = Math.min(Math.max(colour.l, 0), 1);
   let c = colour.c;
@@ -68,7 +68,7 @@ export function toHex(colour: Oklch): string {
 }
 
 /**
- * Starting from a colour, moves its lightness (darker or lighter) until it reaches the
+ * Starting from a color, moves its lightness (darker or lighter) until it reaches the
  * wanted contrast against every background it will sit on.
  */
 export function readable(start: Oklch, backgrounds: string[], ratio: number, towards: 'darker' | 'lighter') {

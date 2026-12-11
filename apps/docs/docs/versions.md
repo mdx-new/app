@@ -42,7 +42,7 @@ Run `docs version` to see what you are running.
 
 Each version tag publishes a container image and a release page (see
 [Host it yourself](./self-hosting.md)). There is no long-term support release and no
-backport window yet: upgrade to the newest release to get fixes. Self-hosting has no licence
+backport window yet: upgrade to the newest release to get fixes. Self-hosting has no license
 restriction, so an older version keeps working for as long as you run it.
 
 ## Before you upgrade

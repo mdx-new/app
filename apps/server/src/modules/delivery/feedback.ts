@@ -100,7 +100,7 @@ const BOARD_CSS = `
 .fb-filters{display:flex;flex-wrap:wrap;gap:.5rem;margin:1.5rem 0}
 .fb-filters a{padding:.25rem .6rem;border:1px solid var(--ds-border,#e5e7eb);border-radius:999px;
   font-size:.875rem;text-decoration:none}
-/* The chosen filter is marked with the page's own text colour, so it reads on a light site
+/* The chosen filter is marked with the page's own text color, so it reads on a light site
    and a dark one without depending on theme variables the site may not define. */
 .fb-filters a[aria-current="true"]{border-color:currentColor;font-weight:600;
   background:color-mix(in srgb,currentColor 12%,transparent)}
@@ -282,7 +282,7 @@ function boardView(
     (options.anonymous
       ? `<form method="post" action="${FEEDBACK_PATH}/forget" class="fb-forget">` +
         '<button class="fb-link" type="submit">Forget this browser</button>' +
-        '<span class="fb-note">Your votes stay counted; this browser stops being recognised.</span>' +
+        '<span class="fb-note">Your votes stay counted; this browser stops being recognized.</span>' +
         '</form>'
       : '')
   );

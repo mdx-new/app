@@ -54,7 +54,7 @@ Link to `/_feedback` from a page of your own if you want readers to find it.
 | `/_feedback.json` | All three, as JSON, for a script or an agent |
 
 The board is ordinary server-rendered HTML with plain forms. It works with JavaScript
-turned off, it loads in one request, and it inherits your site's colours and fonts. There is
+turned off, it loads in one request, and it inherits your site's colors and fonts. There is
 no client application to keep in step with the server.
 
 ## Voting
@@ -70,10 +70,10 @@ Who counts as a person depends on whether they are signed in:
 
 A reader who wants to start over can press **Forget this browser** at the bottom of the
 board, which clears the cookie. The votes stay counted; the browser simply stops being
-recognised. A signed-in reader does not see that button, because their votes follow the
+recognized. A signed-in reader does not see that button, because their votes follow the
 account and the cookie would change nothing.
 
-Votes are the prioritisation signal, so they are never deleted when a request is declined.
+Votes are the prioritization signal, so they are never deleted when a request is declined.
 A declined request keeps its votes and refuses new ones, because the count is the record of
 how much people wanted it.
 
@@ -149,7 +149,7 @@ different, post it** to continue. Nothing is blocked.
 
 A team that already works in GitHub should not have to look somewhere else to see what
 people are asking for. With `githubIssues` on, a new request opens an issue in the project's
-connected repository, titled `[Request] …` or `[Bug] …` and labelled from the settings. The
+connected repository, titled `[Request] …` or `[Bug] …` and labeled from the settings. The
 issue links back to the request, and the request links to the issue.
 
 The issue's fate then comes back through the existing webhook:
@@ -182,7 +182,7 @@ GET /api/v1/projects/:projectId/feedback/analytics
 | Votes, and votes in the last 30 days | Whether interest is growing |
 | Shipped | Whether the board is answering anything |
 | Median days to a decision | How long people wait to be told no, or yes |
-| Top requests by votes | The prioritisation order, without an argument |
+| Top requests by votes | The prioritization order, without an argument |
 | Daily rows | A chart of last month that survives the requests being merged |
 
 The median is used rather than the mean so that one request forgotten for a year cannot

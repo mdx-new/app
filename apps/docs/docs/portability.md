@@ -14,7 +14,7 @@ exactly what the folder holds, and what happens if you decide to leave.
 | --- | --- |
 | `docs/` | Your pages: Markdown or MDX, in folders, each folder's order in an optional `_meta.json` |
 | `docs.config.json` | Name, description, address, navigation extras, analytics and feature switches |
-| `theme.json` | Colours, fonts, appearance and layout, when you have customised them |
+| `theme.json` | Colours, fonts, appearance and layout, when you have customized them |
 | `redirects.txt` | One rule per line, `old-address new-address` |
 | `components/` | Your own components, if any, drawn at build time |
 | `openapi/` | API description files, if you publish an API reference |

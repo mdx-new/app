@@ -11,7 +11,7 @@ Motion confirms what you did. It never makes you wait, and it never decorates. I
 | Token | Time | Used for |
 |---|---|---|
 | `--dur-instant` | 80ms | Press feedback, checkbox ticks |
-| `--dur-fast` | 140ms | Hover, focus, colour changes |
+| `--dur-fast` | 140ms | Hover, focus, color changes |
 | `--dur-base` | 220ms | Menus, tabs, switches, drawers opening |
 | `--dur-slow` | 360ms | Dialogs, toasts entering |
 | `--dur-slower` | 520ms | Reserved for rare, larger moves. Not used by any current screen. |
@@ -28,21 +28,21 @@ Motion confirms what you did. It never makes you wait, and it never decorates. I
 
 | Element | Motion |
 |---|---|
-| Buttons, rows, links | Colour change on hover (140ms). A slight press on `:active`. |
+| Buttons, rows, links | Color change on hover (140ms). A slight press on `:active`. |
 | Menus and popovers | Fade in with a 4px drop and a 98% to 100% scale (`ds-pop`). |
 | Dialogs | Fade, an 8px rise and a small scale-up from 98.5%, over a dimmed backdrop (`ds-rise`, `ds-fade`). |
 | Drawers (mobile sidebar, inspector) | Slide in from the edge over 360ms (`--dur-slow`), with a scrim. |
 | Toasts | Rise in from the bottom, leave after 4.5 seconds by default, or sooner on dismiss. |
 | Switches | The thumb slides 16px (220ms). |
-| Tabs, chips | Colour and underline change (140ms). |
+| Tabs, chips | Color and underline change (140ms). |
 | Skeletons | A slow shimmer, only while loading. |
 | Pipeline steps (Publishing) | A spinning ring while a check runs, then a tick or a cross. |
 
-Only `transform`, `opacity` and colour are animated. Width, height and position are never animated, so nothing causes the page to reflow.
+Only `transform`, `opacity` and color are animated. Width, height and position are never animated, so nothing causes the page to reflow.
 
 ### Reduced motion
 
-If the person's system says *reduce motion*, every transition and animation collapses to a single instant frame and nothing repeats. Spinners, shimmers and the live-dot ping stop. The meaning of each is also carried by something static (a label, a tick, a colour), so nothing is lost. This lives in two places: the duration tokens in `tokens.css`, and a catch-all rule at the end of `css/base.css`.
+If the person's system says *reduce motion*, every transition and animation collapses to a single instant frame and nothing repeats. Spinners, shimmers and the live-dot ping stop. The meaning of each is also carried by something static (a label, a tick, a color), so nothing is lost. This lives in two places: the duration tokens in `tokens.css`, and a catch-all rule at the end of `css/base.css`.
 
 ### Looking at it
 
@@ -61,7 +61,7 @@ If the person's system says *reduce motion*, every transition and animation coll
 | Tablet | 720px | The sidebar shrinks to icons; touch targets relax from 44px to desktop sizes. |
 | Laptop | 1024px | The full sidebar appears. |
 | Desktop | 1280px | Three-pane editor appears. |
-| Wide | 1600px | Content stops growing and centres. |
+| Wide | 1600px | Content stops growing and centers. |
 
 The rule: **design for 320px first, then add.** Nothing is hidden to make it fit that a person could need; it is moved into a menu, drawer or tab instead.
 
@@ -96,7 +96,7 @@ The rule: **design for 320px first, then add.** Nothing is hidden to make it fit
 * **Dialogs** become full-width sheets on phones.
 * **Forms** go single column, with 44px inputs at 16px text (this also stops iOS from zooming in on focus).
 * **Buttons** in a row wrap, or stack, instead of shrinking.
-* **Wide screens (2560px):** the content stays at a readable maximum and centres. Reading lines never go beyond 704px.
+* **Wide screens (2560px):** the content stays at a readable maximum and centers. Reading lines never go beyond 704px.
 
 ### Touch targets
 

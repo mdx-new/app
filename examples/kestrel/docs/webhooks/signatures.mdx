@@ -55,7 +55,7 @@ Compare in constant time, as the examples do. A plain string comparison can leak
 | `Kestrel-Event` | `invoice.paid` | The event type. |
 | `Kestrel-Delivery` | `dlv_8Hk2` | Unique per attempt. Use it to spot duplicates. |
 
-[^header]: The header looks like `t=1733400000,v1=5257…`. Ignore any part you do not recognise; new ones may be added.
+[^header]: The header looks like `t=1733400000,v1=5257…`. Ignore any part you do not recognize; new ones may be added.
 
 [^window]: Reject deliveries whose `t` is more than **five minutes** old. Allow for small differences between clocks.
 

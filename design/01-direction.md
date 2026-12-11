@@ -28,15 +28,15 @@ The owner chose it in December 2026 with a [brand kit](../brand/README.md): Geis
 | `ds-pip--verified` | A person checked it and signed off. | Solid disc with a check |
 | `ds-pip--stale` | The thing it describes may have changed. | Ring with a warning mark |
 
-Shape carries the meaning. Colour only supports it.
+Shape carries the meaning. Color only supports it.
 
 The same idea reaches readers. Published pages can show a quiet line such as "Verified by Maya Reyes, Dec 3", and *marginalia*: short notes in the right margin ("Added in v3.1"), like a margin note in a printed book.
 
 ## Principles
 
 1. **Chrome is quiet, content is loud.** Panels use a 1px border and no shadow. Only floating things (menus, dialogs, toasts) get a shadow, because they float.
-2. **Colour has a job.** Navy = the main action. Blue = links, focus and the current place. Green, amber and red = status only.
-3. **Never colour alone.** Every status has an icon, shape or word too.
+2. **Color has a job.** Navy = the main action. Blue = links, focus and the current place. Green, amber and red = status only.
+3. **Never color alone.** Every status has an icon, shape or word too.
 4. **Provenance is always visible.** Agent output is never mixed in without a mark.
 5. **Propose, never auto-publish.** Anything an agent changes appears as a proposal with Accept and Reject. Publishing stays a human action. (This follows the product rule.)
 6. **Plain files, no lock-in.** The interfaces say where things are stored ("saved as `nav.json` in your repository") because the product promise is that your files are the source of truth.
@@ -65,4 +65,4 @@ Plain, specific and calm. It tells you what happened and what to do next. See [0
 | Decision | Reason | Easy to change? |
 |---|---|---|
 | Navy and blue | The owner's brand kit. | Yes: the values in `tokens.json`. Contrast is re-checked by the script. |
-| Geist, Geist Serif and Geist Mono | The owner's brand kit; open licence. | Yes: swap the font files and the three font tokens. |
+| Geist, Geist Serif and Geist Mono | The owner's brand kit; open license. | Yes: swap the font files and the three font tokens. |

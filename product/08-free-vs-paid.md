@@ -74,7 +74,7 @@ Editors and seats, readers, pages (within fair use), versions, locales, products
 | **Cloud Free** | **$0** | Open-source projects, trials | 1 project; community support; smaller fair-use limits on builds and bandwidth; managed AI **off** (bring your own key still works) |
 | **Team** | **$49 / month** (two months free if billed yearly) | Startups and small teams | Larger limits, status page, standard support; managed AI budget of about $10/month in dollars (not credits) |
 | **Business** | **$199 / month** | Growing companies | 99.9% uptime target, audit-log retention of 1 year, bigger managed AI budget (about $50), priority email support |
-| **Enterprise** | **From $1,500 / month, published**; named price drivers (data residency, volume, SLA) | Security-reviewed organisations | SOC 2 report and DPA, 99.95% SLA, residency regions, dedicated support, BYOC (when available) |
+| **Enterprise** | **From $1,500 / month, published**; named price drivers (data residency, volume, SLA) | Security-reviewed organizations | SOC 2 report and DPA, 99.95% SLA, residency regions, dedicated support, BYOC (when available) |
 | **Support for self-hosters** | **From $500 / month** | Companies that self-host and want a throat to choke | Priority support, LTS backports, architecture review |
 
 **Why these numbers (anchors from the research):**

@@ -298,7 +298,7 @@ describe('requests, votes and comments', () => {
     expect(forgotten.status).toBe(303);
     expect(forgotten.headers.getSetCookie().join(';')).toContain('docs_voter=');
 
-    // The vote stays counted; only the browser stops being recognised, so it can vote again.
+    // The vote stays counted; only the browser stops being recognized, so it can vote again.
     expect((await board()).posts[0]!.votes).toBe(before);
     await postForm(client, '/_feedback/vote', { post: first.id, next: '/_feedback' });
     expect((await board()).posts[0]!.votes).toBe(before + 1);

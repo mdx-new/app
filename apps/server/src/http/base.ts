@@ -1,4 +1,4 @@
-/** The behaviour every request gets: health checks, safety headers and one error format. */
+/** The behavior every request gets: health checks, safety headers and one error format. */
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { Problem, problemResponse } from '../platform/http/errors.ts';

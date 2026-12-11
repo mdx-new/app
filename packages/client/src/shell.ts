@@ -1,4 +1,4 @@
-/** Behaviour around the page: theme, mobile menu, menus, dialogs, page actions. */
+/** Behavior around the page: theme, mobile menu, menus, dialogs, page actions. */
 import { applyReading, readingChoices } from './reading.ts';
 import { all, config, copy, loadScript, recall, remember, toast } from './shared.ts';
 
@@ -72,7 +72,7 @@ export function setUpShell(): void {
     if (!choice) return;
     remember(choice.name, choice.value);
     // "System" is a choice too: it must win over the site's own default.
-    // A colour change eases; a text size or line spacing change is a layout change, so
+    // A color change eases; a text size or line spacing change is a layout change, so
     // it is applied at once.
     if (choice.name === 'docs-theme')
       smoothlyColour(() => {
@@ -216,7 +216,7 @@ function setUpInstallLinks(): void {
 }
 
 /**
- * Runs a colour change at once, with the colours easing for the next moment instead of
+ * Runs a color change at once, with the colors easing for the next moment instead of
  * jumping (the `is-theming` class in site.css). The change itself is never delayed: a
  * reader who clicks a link straight after changing the theme still gets the new one.
  * Nothing eases when the person asked for less motion.

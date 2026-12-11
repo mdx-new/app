@@ -91,7 +91,7 @@ Everything else is internal and may change freely. This keeps the stable surface
 | Gate | Runs on | Fails when |
 |---|---|---|
 | Types, lint, boundaries | every pull request | a module reaches into another |
-| Unit and integration | every pull request, against SQLite **and** PostgreSQL | any difference in behaviour |
+| Unit and integration | every pull request, against SQLite **and** PostgreSQL | any difference in behavior |
 | **Access propagation** | every pull request | a private fixture page appears in any output ([08 §5](08-permissions-and-security.md)) |
 | Round-trip | changes to compiler or editor | an untouched byte changes |
 | Performance budgets | pull requests touching engine, renderer, client, search | a budget in [01 §7](01-system-overview.md) is broken |
@@ -107,4 +107,4 @@ Cloud operations live in a separate private repository that **installs the publi
 
 ## 6. Moving from today's folder
 
-This folder holds `research/`, `product/`, `design/` and `architecture/` and is not yet a Git repository. When the owner approves implementation: initialise the repository, move these four into `planning/` (or keep them at the root), promote `design/tokens` and `design/css` into `packages/theme`, and keep `design/screens` as the visual reference.
+This folder holds `research/`, `product/`, `design/` and `architecture/` and is not yet a Git repository. When the owner approves implementation: initialize the repository, move these four into `planning/` (or keep them at the root), promote `design/tokens` and `design/css` into `packages/theme`, and keep `design/screens` as the visual reference.

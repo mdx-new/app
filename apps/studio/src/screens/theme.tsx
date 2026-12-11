@@ -1,6 +1,6 @@
 /**
  * Visual theme editor: switch between Quick presets and Full token-level customization
- * (any font, size, width, radius, Light & Dark colours, and safe Custom CSS) with live
+ * (any font, size, width, radius, Light & Dark colors, and safe Custom CSS) with live
  * WCAG contrast checks and 1-click auto-fix.
  */
 import type { ThemePaletteOverrides, ThemePreview, ThemeSettings, ThemeSource } from '@mdxnew/api-contract';
@@ -54,8 +54,8 @@ const PRESET_CARDS: {
 ];
 
 /**
- * Every colour a theme may override, with the Proof value as its fallback. The
- * fallback is what the picker starts from, so a slot always shows the colour the
+ * Every color a theme may override, with the Proof value as its fallback. The
+ * fallback is what the picker starts from, so a slot always shows the color the
  * reader actually sees rather than an empty input.
  */
 const PALETTE_SLOTS: {
@@ -371,8 +371,8 @@ function ThemeWorkspace({ source }: { source: ThemeSource }) {
           <div className="st-theme-group">
             <h2 className="st-visual-heading">Brand palette</h2>
             <ColorField
-              label="Brand colour"
-              hint="Builds a readable light and dark palette from one hex colour."
+              label="Brand color"
+              hint="Builds a readable light and dark palette from one hex color."
               value={draft.brand}
               fallback="#0896D4"
               onChange={(value) => patch({ brand: value })}
@@ -429,10 +429,10 @@ function ThemeWorkspace({ source }: { source: ThemeSource }) {
             <div className="st-theme-group">
               <div className="st-theme-group-head">
                 <h2 className="st-visual-heading">
-                  {mode === 'light' ? 'Light mode colours' : 'Dark mode colours'}
+                  {mode === 'light' ? 'Light mode colors' : 'Dark mode colors'}
                 </h2>
                 <fieldset className="ds-segmented">
-                  <legend className="ds-sr-only">Edit colour mode</legend>
+                  <legend className="ds-sr-only">Edit color mode</legend>
                   {(['light', 'dark'] as const).map((choice) => (
                     <label key={choice}>
                       <input
@@ -464,7 +464,7 @@ function ThemeWorkspace({ source }: { source: ThemeSource }) {
               {hasModeColorOverrides && (
                 <div>
                   <Button variant="ghost" small onClick={() => clearModeColors(mode)}>
-                    Reset {mode} colours
+                    Reset {mode} colors
                   </Button>
                 </div>
               )}
@@ -818,7 +818,7 @@ function RangeField({
   );
 }
 
-/** A colour swatch picker paired with a hex input and a clear button. */
+/** A color swatch picker paired with a hex input and a clear button. */
 function ColorField({
   label,
   hint,
@@ -899,7 +899,7 @@ function ColorField({
       {hint && <p className="ds-hint">{hint}</p>}
       {invalid && (
         <p className="ds-error" role="alert">
-          Use a six-digit hex colour such as {fallback}.
+          Use a six-digit hex color such as {fallback}.
         </p>
       )}
     </div>

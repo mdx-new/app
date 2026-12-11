@@ -171,9 +171,9 @@ export function buildHomePage(): { path: string; title: string; llmsSummary: str
             </div>
             <div class="mock-article">
               <h4>Change a little, or everything</h4>
-              <p>Nine colours per mode, fonts for text, headings and code, text size, reading width, corners, spacing, and your own CSS.</p>
+              <p>Nine colors per mode, fonts for text, headings and code, text size, reading width, corners, spacing, and your own CSS.</p>
               <div class="mock-callout">
-                <strong>Contrast check</strong> &middot; A hard-to-read colour like <code>#FFEE55</code> on white is named with its measured ratio, and <strong>Fix contrast</strong> moves it in OKLCH until it passes.
+                <strong>Contrast check</strong> &middot; A hard-to-read color like <code>#FFEE55</code> on white is named with its measured ratio, and <strong>Fix contrast</strong> moves it in OKLCH until it passes.
               </div>
               <a class="btn btn-sm" href="/playground">Try the theme editor &rarr;</a>
             </div>
@@ -230,7 +230,7 @@ npx @mdxnew/cli mcp ./my-docs</code></pre>
         </a>
         <a class="card card-link" href="/features/theme-customization">
           <h3>Themes you can change</h3>
-          <p>Five presets that pass contrast checks. Change every colour, font and corner, in light and dark. One click fixes text that is hard to read.</p>
+          <p>Five presets that pass contrast checks. Change every color, font and corner, in light and dark. One click fixes text that is hard to read.</p>
           <span class="card-meta">How themes work &rarr;</span>
         </a>
         <a class="card card-link" href="/features/api-reference">

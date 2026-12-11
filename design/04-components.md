@@ -1,6 +1,6 @@
 # 04 · Components
 
-All components are plain CSS classes prefixed `ds-` in [`css/components.css`](css/components.css), with behaviour in [`js/ds.js`](js/ds.js). Every one is shown live, in both themes, in [`system.html`](system.html). Screen-level layouts (app shell, editor panes, docs site grid) are in [`css/layouts.css`](css/layouts.css).
+All components are plain CSS classes prefixed `ds-` in [`css/components.css`](css/components.css), with behavior in [`js/ds.js`](js/ds.js). Every one is shown live, in both themes, in [`system.html`](system.html). Screen-level layouts (app shell, editor panes, docs site grid) are in [`css/layouts.css`](css/layouts.css).
 
 ## Using a component
 
@@ -66,7 +66,7 @@ Class names follow one pattern: `ds-name` for the thing, `ds-name--variant` for 
 | Component | Classes | Notes |
 |---|---|---|
 | Prose | `ds-prose` | Styles every heading, paragraph, list and link inside it for reading. |
-| Code block | `ds-code` (`--numbered`), `-head`, `-title`, `-copy` | Language tabs, line numbers, a highlighted line, a copy button. Syntax colours are tokens. |
+| Code block | `ds-code` (`--numbered`), `-head`, `-title`, `-copy` | Language tabs, line numbers, a highlighted line, a copy button. Syntax colors are tokens. |
 | Inline code | `ds-inline-code` | |
 | Keycap | `ds-kbd` | For shortcuts. |
 | Table | `ds-table`, `--params`, `ds-table-wrap` | Scrolls sideways in its own box. |
@@ -90,8 +90,8 @@ Class names follow one pattern: `ds-name` for the thing, `ds-name--variant` for 
 
 1. **Four states at least:** rest, hover, focus-visible, and disabled. Pressed and selected are added where relevant.
 2. **Focus ring:** a 2px vermilion outline with a 2px offset, shown for keyboard use. It is never removed.
-3. **No colour-only meaning.** A status badge has a word; a pip has a shape.
+3. **No color-only meaning.** A status badge has a word; a pip has a shape.
 4. **Verb-first labels.** Buttons say what they do: "Run checks", "Add to Reference", "Apply accepted changes".
 5. **Destructive actions** use the danger style, name the object in the confirmation, and (for irreversible ones such as deleting a project) require typing its name. Reversible ones act at once and offer **Undo**.
 6. **Touch targets** are 44px on phones.
-7. **Every component works in both themes** because it uses tokens, never fixed colours.
+7. **Every component works in both themes** because it uses tokens, never fixed colors.

@@ -1,4 +1,4 @@
-/** Behaviour of what is inside a page: tabs, code, headings, images, diagrams. */
+/** Behavior of what is inside a page: tabs, code, headings, images, diagrams. */
 import { all, config, copy, recall, remember } from './shared.ts';
 
 function selectTab(group: HTMLElement, label: string): void {
@@ -297,7 +297,7 @@ async function drawDiagrams(): Promise<void> {
   }
   let run = 0;
   const draw = async () => {
-    // Diagrams take their colours from the site's theme, so they match light, dark and brand.
+    // Diagrams take their colors from the site's theme, so they match light, dark and brand.
     const styles = getComputedStyle(document.documentElement);
     const colour = (name: string) => styles.getPropertyValue(name).trim();
     // "dagre" is the classic layout. The default one is a further 500 KB; a diagram that

@@ -129,7 +129,7 @@ const PROOF_DEFAULTS = {
   },
 } as const;
 
-/** The preset's colours, or a scheme generated from the project's own brand choices. */
+/** The preset's colors, or a scheme generated from the project's own brand choices. */
 function colours(theme: Theme): { light: Partial<Palette>; dark: Partial<Palette> } {
   const preset = PRESETS[theme.preset];
   if (!theme.brand && !theme.temperature && !theme.surface) return preset;
@@ -204,7 +204,7 @@ function effectivePalettes(theme: Theme): { light: Partial<Palette>; dark: Parti
 const HEX = /^#[0-9a-f]{6}$/i;
 
 /**
- * Warnings about custom colours that fall below WCAG AA (4.5:1) against their page or
+ * Warnings about custom colors that fall below WCAG AA (4.5:1) against their page or
  * card background. Checks accent, body text, and muted text in both light and dark modes.
  */
 export function accentProblems(theme: Theme): string[] {
@@ -237,7 +237,7 @@ export function accentProblems(theme: Theme): string[] {
       const ratio = Math.min(contrast(effectiveText, bg), contrast(effectiveText, surface));
       if (ratio < 4.5) {
         warnings.push(
-          `The ${mode} body text ${effectiveText} is hard to read on the page (contrast ${ratio.toFixed(1)}, 4.5 is needed). Pick a ${direction} text colour.`,
+          `The ${mode} body text ${effectiveText} is hard to read on the page (contrast ${ratio.toFixed(1)}, 4.5 is needed). Pick a ${direction} text color.`,
         );
       }
     }
@@ -257,7 +257,7 @@ export function accentProblems(theme: Theme): string[] {
 }
 
 /**
- * Returns a copy of `theme` with any failing custom accent, text, or muted text colours
+ * Returns a copy of `theme` with any failing custom accent, text, or muted text colors
  * nudged along OKLCH lightness until every pair reaches WCAG AA (>= 4.6:1), preserving hue.
  */
 export function fixThemeContrast(theme: Theme): Theme {

@@ -15,7 +15,7 @@
  */
 
 export interface SecretFinding {
-  /** What was recognised, such as `private key` or `github token`. */
+  /** What was recognized, such as `private key` or `github token`. */
   kind: string;
   /** The line it is on, counting from 1. */
   line: number;

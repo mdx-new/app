@@ -25,7 +25,7 @@ Two modes are used:
 
 **Layout.** Three panes: the page tree, the document, and an inspector. The document is a column of blocks, each with a **proof margin** on the left holding its provenance pip and a comment pin. Select a block to see its details.
 
-**Behaviour that works.**
+**Behavior that works.**
 * Typing into an agent-drafted block changes its pip from dashed to half-filled ("edited").
 * **Mark as verified** turns the pip solid with a check.
 * **Request review** is disabled while any block is still agent-drafted or stale, and says why.
@@ -48,7 +48,7 @@ Two modes are used:
 
 **Purpose.** Let a docs author make the site theirs without being able to break it.
 
-**Layout.** Controls on the left, a live preview on the right. Presets, accent colour, typeface, body size, heading weight, corner radius, reading width, callout style, and whether to show the sidebar and "On this page".
+**Layout.** Controls on the left, a live preview on the right. Presets, accent color, typeface, body size, heading weight, corner radius, reading width, callout style, and whether to show the sidebar and "On this page".
 
 **What is special.** Pick any accent and the system **fixes the contrast for you**, separately for light and dark, and tells you: "5.5:1 on the page (adjusted so text stays readable) Passes". Preview in light or dark, desktop or phone. **Export theme** shows a `theme.json` file. **Reset** can be undone.
 
@@ -60,7 +60,7 @@ Two modes are used:
 
 **Layout.** The sidebar follows the folders. This screen shows only **overrides**: a different order, a renamed item, a hidden page. A counter shows how many overrides exist. A live "What readers see" panel is beside it.
 
-**Behaviour.** Drag rows, or select one and press <kbd>Alt</kbd> + arrows, or use the up and down buttons. Hide a page with the eye. New files that are not yet in the sidebar appear under "New in your folders" with an **Add to…** button. **Use folder order** clears all overrides.
+**Behavior.** Drag rows, or select one and press <kbd>Alt</kbd> + arrows, or use the up and down buttons. Hide a page with the eye. New files that are not yet in the sidebar appear under "New in your folders" with an **Add to…** button. **Use folder order** clears all overrides.
 
 **Product rule.** Plain files are the source of truth; the navigation is derived, and only differences are saved (to `nav.json`).
 
@@ -84,7 +84,7 @@ Two modes are used:
 
 **Layout.** One large field. Filter chips with counts, a version menu, an answer card with numbered sources, and results with highlighted terms.
 
-**Behaviour.** Results filter as you type. <kbd>↑</kbd> <kbd>↓</kbd> move through results and <kbd>Enter</kbd> opens one. With no results it says what was searched and suggests clearing a filter. Recent searches are listed. A note says searches run in the browser against a local index.
+**Behavior.** Results filter as you type. <kbd>↑</kbd> <kbd>↓</kbd> move through results and <kbd>Enter</kbd> opens one. With no results it says what was searched and suggests clearing a filter. Recent searches are listed. A note says searches run in the browser against a local index.
 
 **Product rule.** Search is local and private by default; the AI answer cites its sources and may refuse.
 
@@ -94,7 +94,7 @@ Two modes are used:
 
 **Layout.** A sub-navigation (General, Domain, Access, AI and agents, Members, Danger zone). Each row has a name, one line of help, and its control. A **save bar** appears only when something changed.
 
-**Behaviour.** Model key: show, test, success and error results. Domain: a DNS check. Members: invite, remove (with Undo). Danger zone: deleting the project requires typing its name.
+**Behavior.** Model key: show, test, success and error results. Domain: a DNS check. Members: invite, remove (with Undo). Danger zone: deleting the project requires typing its name.
 
 **Product rule.** Bring your own model; self-hostable; everything saved as plain files except secrets, which stay on the server.
 
@@ -104,7 +104,7 @@ Two modes are used:
 
 **Layout.** Left: a pipeline of checks (build, links, code samples, accessibility, spelling and terms) and the pages in this release. Right: the release panel and history.
 
-**Behaviour.** The first run **fails at links** and says which two links are broken. After "I fixed them, run again" it passes. Agent drafts are unchecked and disabled ("A person has not verified it") with a **Review it** link. **Publish** needs every check to pass, then asks for confirmation. Each release appears in History with **Restore**.
+**Behavior.** The first run **fails at links** and says which two links are broken. After "I fixed them, run again" it passes. Agent drafts are unchecked and disabled ("A person has not verified it") with a **Review it** link. **Publish** needs every check to pass, then asks for confirmation. Each release appears in History with **Restore**.
 
 **Product rule.** Nothing an agent wrote reaches readers until a person verifies it.
 

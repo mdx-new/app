@@ -87,8 +87,8 @@ function purlFor(name: string, version: string): string {
 }
 
 /**
- * The licence of every package that is installed, found by looking through pnpm's store.
- * Missing packages (other platforms' binaries, for instance) simply have no licence.
+ * The license of every package that is installed, found by looking through pnpm's store.
+ * Missing packages (other platforms' binaries, for instance) simply have no license.
  */
 function licenses(projectRoot: string): Map<string, string> {
   const store = path.join(projectRoot, 'node_modules/.pnpm');

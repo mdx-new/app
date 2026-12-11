@@ -173,7 +173,7 @@ export function renderPager({ nav, route, basePath }: ChromeInput): string {
   const { order, position } = indexOf(nav);
   const index = position.get(route);
   if (index === undefined) return '';
-  // Each neighbour is named with its section, and has a key: [ for back, ] for forward.
+  // Each neighbor is named with its section, and has a key: [ for back, ] for forward.
   const side = (item: NavItem | undefined, label: string, rel: string, key: string) => {
     if (!item) return '';
     const section = trailTo(nav, item.route!)?.at(-2)?.title;

@@ -46,13 +46,13 @@ export const FEATURES: FeatureDetail[] = [
   {
     slug: 'theme-customization',
     name: 'Themes',
-    tagline: 'Change colour, type, spacing and layout, with contrast checked as you go.',
+    tagline: 'Change color, type, spacing and layout, with contrast checked as you go.',
     summary:
-      'Start from one of five presets (Proof, Minimal, Editorial, Graphite, Meadow), or switch to full mode and set nine colours per light and dark mode, fonts, reading width, corner radius, callout style, density and custom CSS.',
+      'Start from one of five presets (Proof, Minimal, Editorial, Graphite, Meadow), or switch to full mode and set nine colors per light and dark mode, fonts, reading width, corner radius, callout style, density and custom CSS.',
     bullets: [
       {
         title: 'Contrast checked on every change',
-        body: 'Each colour change shows its measured WCAG AA ratio. The Fix contrast button moves a colour in OKLCH until it passes.',
+        body: 'Each color change shows its measured WCAG AA ratio. The Fix contrast button moves a color in OKLCH until it passes.',
       },
       {
         title: 'Type and layout controls',

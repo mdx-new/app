@@ -3,7 +3,7 @@
  *
  * It is the same loop the MCP server and the command line drive, with the same tools, so a
  * person who asks the dashboard to "document the new webhook retries" gets the same
- * behaviour as an agent working from a terminal. What differs is where the work lands: the
+ * behavior as an agent working from a terminal. What differs is where the work lands: the
  * run proposes changes in the database, and a person applies them.
  *
  * The token's scopes decide which tools exist at all. An agent that may only read is never
@@ -50,7 +50,7 @@ How to work:
 - Read before you write. Use list_pages, read_page, search_pages, get_navigation,
   get_theme, get_site_config, or audit_seo to inspect the real project first.
 - When changing the visual theme with update_theme, check contrastWarnings and pass
-  autoFixContrast: true if any custom colour fails WCAG AA (4.5:1).
+  autoFixContrast: true if any custom color fails WCAG AA (4.5:1).
 - When moving or deleting pages, propose a redirect with add_redirect so old URLs never break.
 - Prefer one change that touches several files over several separate changes when edits
   belong together (use propose_changes).

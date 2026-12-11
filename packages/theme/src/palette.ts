@@ -1,6 +1,6 @@
 /**
- * Makes a whole light and dark colour scheme from three choices: a brand colour, how warm
- * the neutrals are, and how the page surface feels. Every text colour is worked out from
+ * Makes a whole light and dark color scheme from three choices: a brand color, how warm
+ * the neutrals are, and how the page surface feels. Every text color is worked out from
  * the background it sits on, so a theme made this way cannot be hard to read.
  */
 import { contrast, type Oklch, readable, toHex, toOklch } from './color.ts';
@@ -12,7 +12,7 @@ export interface BrandInput {
   surface: 'paper' | 'flat' | 'tinted';
 }
 
-/** How each surface style sets the page: lightness and how much colour the neutrals carry. */
+/** How each surface style sets the page: lightness and how much color the neutrals carry. */
 const SURFACES = {
   paper: { light: 0.982, dark: 0.19, lightChroma: 0.008, darkChroma: 0.014 },
   flat: { light: 0.994, dark: 0.175, lightChroma: 0.002, darkChroma: 0.006 },

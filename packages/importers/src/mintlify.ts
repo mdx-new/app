@@ -1355,7 +1355,7 @@ export function importMintlify(options: MintlifyOptions): ImportResult {
     if (faviconPath) config.favicon = faviconPath;
   }
 
-  // The primary colour is a theme setting, not a site setting: theme.json holds it.
+  // The primary color is a theme setting, not a site setting: theme.json holds it.
   let brand: string | undefined;
   const primaryColour = isMapping(settings.colors) ? settings.colors.primary : undefined;
   if (typeof primaryColour === 'string') {
@@ -1367,7 +1367,7 @@ export function importMintlify(options: MintlifyOptions): ImportResult {
       note(
         report.warnings,
         configName,
-        `The primary colour "${primaryColour}" is not a hex colour, so it was not carried over.`,
+        `The primary color "${primaryColour}" is not a hex color, so it was not carried over.`,
       );
     }
   }

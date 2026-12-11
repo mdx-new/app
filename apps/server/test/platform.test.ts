@@ -143,8 +143,8 @@ function freePort(): Promise<number> {
   });
 }
 
-/** The same behaviour must hold on both databases (architecture/03-monorepo.md §4). */
-describe.each(['sqlite', 'postgres'] as const)('database behaviour on %s', (kind) => {
+/** The same behavior must hold on both databases (architecture/03-monorepo.md §4). */
+describe.each(['sqlite', 'postgres'] as const)('database behavior on %s', (kind) => {
   let postgres: EmbeddedPostgres | null = null;
   let handle: ReturnType<typeof openDatabase>;
   let databaseUrl: string | null = null;

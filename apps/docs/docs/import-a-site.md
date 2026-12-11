@@ -69,7 +69,7 @@ existing front matter (in that order). A leading heading is removed from the bod
 is not shown twice. Front matter keys that have no meaning in MDX.new are dropped.
 
 If a page uses tabs but cannot be parsed as MDX (unusual HTML, a stray `<`), it is kept as
-Markdown and its tabs become labelled sections instead. The report says which page.
+Markdown and its tabs become labeled sections instead. The report says which page.
 
 Redirects come from two places. When the site was built with `use_directory_urls: false`,
 every old `.html` address gets a redirect to its new route. Entries in the redirects plugin's
@@ -131,7 +131,7 @@ It reads `docs.json` (or the older `mint.json`).
 | `<Snippet file="...">` | The included text |
 | `<Frame>`, `<Tooltip>`, `<Badge>`, `<Columns>`, `<ParamField>`, `<ResponseField>`, `<RequestExample>`, `<ResponseExample>` | Kept, because MDX.new has the same components |
 | Navigation, tabs, groups and anchors | `_meta.json` in each folder |
-| Logo, favicon, navbar and footer links | `docs.config.json`. The primary colour goes to `theme.json` |
+| Logo, favicon, navbar and footer links | `docs.config.json`. The primary color goes to `theme.json` |
 | `redirects` | `redirects.txt` |
 | OpenAPI specs | Copied to `openapi/` and named in the report; they are not drawn as an API reference yet |
 
@@ -208,7 +208,7 @@ It reads a ReadMe project as `rdme` pulls it or a Git-synced repository holds it
 | `[block:parameters]` | A plain Markdown table. The parameter styling is gone |
 | `[block:embed]`, `@embed(...)`, `@embedUrl(...)` | A plain link. The embedded content itself is not shown |
 | `_order.yaml`, or a per-folder `_order` file | `_meta.json` in each folder, with the section titles and the order |
-| `readme.json` | The project name, description, logo, navbar links and primary colour (`theme.json`) |
+| `readme.json` | The project name, description, logo, navbar links and primary color (`theme.json`) |
 | `reference/` OpenAPI specs | Copied to `openapi/` and named in the report; they are not drawn as an API reference yet |
 | Images and other files beside the pages | Copied unchanged |
 
@@ -228,8 +228,8 @@ files imported, what was translated, and two lists:
 | **Needs a look** | The thing was kept, but a person should check it. For example a renamed anchor, a link that points at nothing, a collapsible block that no longer folds, tabs that became sections, or a front matter key that was dropped |
 
 Attribute lists, Jinja template code, icon shortcodes and abbreviations are kept as text or
-dropped, and the report says which. The Material colour palette is not carried over; set a
-brand colour in `theme.json` instead.
+dropped, and the report says which. The Material color palette is not carried over; set a
+brand color in `theme.json` instead.
 
 ## Tried on real projects
 

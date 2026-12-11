@@ -34,9 +34,9 @@ The research gives three lessons that shape everything below:
 | AGPL / GPL | Prevents closed hosted forks. | The editor projects that chose GPL/AGPL (Gramax 633 ★, Gitwonk 579 ★) stayed in the hundreds of stars (weak signal, one data set); many companies ban AGPL. | Not recommended |
 | Source-available (BSL, FSL, Elastic) | Protects the hosted business. | Not open source; contradicts "open-source alternative" and the trust promise; users in the research explicitly doubted "open source" claims (Context7 #824). | **Rejected** |
 
-**Risk accepted:** with a permissive licence, a vendor can host our code. Our defence is not the licence but (a) the name, (b) being the best-run host with the most trusted brand, (c) shipping faster than a fork can, (d) the promise in [`GOVERNANCE.md`](../GOVERNANCE.md) that the self-hosted product is complete, so there is no "premium" to resell, and (e) community goodwill.
+**Risk accepted:** with a permissive license, a vendor can host our code. Our defence is not the license but (a) the name, (b) being the best-run host with the most trusted brand, (c) shipping faster than a fork can, (d) the promise in [`GOVERNANCE.md`](../GOVERNANCE.md) that the self-hosted product is complete, so there is no "premium" to resell, and (e) community goodwill.
 
-**Name and brand:** the licence covers the code, not the name. Whether to register a trademark and publish a naming policy is still open, and so is the name itself (see [09-roadmap.md](09-roadmap.md) Phase 0).
+**Name and brand:** the license covers the code, not the name. Whether to register a trademark and publish a naming policy is still open, and so is the name itself (see [09-roadmap.md](09-roadmap.md) Phase 0).
 
 ## 3. Governance
 
@@ -84,8 +84,8 @@ The channels below follow where the research found switchers and demand.
 * `SECURITY.md`, a disclosure address, a coordinated disclosure timeline, and `security.txt` before Preview (SEC-04).
 * **One public status page** and honest incident write-ups (the GitBook breach produced three inconsistent status pages and angry threads).
 * Public threat model for MDX handling, Studio, Server, and MCP.
-* Third-party audit before Cloud GA; results summarised publicly.
-* Treat docs as an **injection surface for agents** (AGT-12): label provenance and sanitise tool output.
+* Third-party audit before Cloud GA; results summarized publicly.
+* Treat docs as an **injection surface for agents** (AGT-12): label provenance and sanitize tool output.
 
 ## 8. Funding and sustainability
 

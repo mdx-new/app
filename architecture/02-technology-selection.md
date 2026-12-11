@@ -1,8 +1,8 @@
 # 02 · Technology selection
 
-**How to read this.** Each area lists what was considered, what was chosen, why, the risk, and how hard it is to change later. Versions and licences were read from the npm registry on 2026-12-06. Other facts are linked in [10 §6](10-validation-and-open-issues.md). Judgements are mine and are not benchmarked.
+**How to read this.** Each area lists what was considered, what was chosen, why, the risk, and how hard it is to change later. Versions and licenses were read from the npm registry on 2026-12-06. Other facts are linked in [10 §6](10-validation-and-open-issues.md). Judgements are mine and are not benchmarked.
 
-**Selection rules, in order:** (1) works when self-hosted with nothing external, (2) permissive licence, (3) meets the performance budgets, (4) small dependency surface, (5) replaceable behind a port if it is young or owned by a single vendor.
+**Selection rules, in order:** (1) works when self-hosted with nothing external, (2) permissive license, (3) meets the performance budgets, (4) small dependency surface, (5) replaceable behind a port if it is young or owned by a single vendor.
 
 ---
 
@@ -156,10 +156,10 @@ Vite is used only for what it is good at: bundling repository components and dri
 | ProseMirror directly | Viable; Tiptap saves menu, suggestion and React plumbing |
 | Lexical | Pre-1.0; weaker Markdown round-trip story |
 | Plate (Slate) | Larger and faster-moving |
-| Milkdown | Markdown-first, but its serialiser rewrites whole documents |
+| Milkdown | Markdown-first, but its serializer rewrites whole documents |
 | BlockNote | Its own block model, not MDX-shaped |
 
-The editor library is the easy part. **The fidelity rule is the architecture:** the file's text is the truth, and the editor patches only the blocks you changed ([04 §10](04-content-architecture.md)). We do **not** use Tiptap's Markdown serialiser to rewrite files.
+The editor library is the easy part. **The fidelity rule is the architecture:** the file's text is the truth, and the editor patches only the blocks you changed ([04 §10](04-content-architecture.md)). We do **not** use Tiptap's Markdown serializer to rewrite files.
 
 ProseMirror keeps real-time collaboration (2.0, via Yjs) possible without a rewrite.
 
@@ -219,7 +219,7 @@ Requirements: local with no external service, **typo-tolerant**, under 100 KB at
 | Option | Verdict |
 |---|---|
 | **AI SDK 7 for providers, streaming and tool calls, inside our own run loop** | **Chosen** |
-| Claude Agent SDK | Rejected as the base: one model vendor, and not under a standard open-source licence; users bring their own model |
+| Claude Agent SDK | Rejected as the base: one model vendor, and not under a standard open-source license; users bring their own model |
 | Mastra, LangChain/LangGraph | Rejected: a framework's concepts for two narrow agents |
 | Hand-written provider clients | Rejected: ongoing maintenance of every provider's API |
 | AI SDK `WorkflowAgent` | Not used: our job queue already gives resumability |

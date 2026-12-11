@@ -242,7 +242,7 @@ export function loadContent(project: Project, options: LoadOptions = {}): Conten
     return chain;
   };
 
-  /** Later settings win, key by key; accent colours and font files keep the parts left out. */
+  /** Later settings win, key by key; accent colors and font files keep the parts left out. */
   const mergeTheme = (parent: Theme, child: ThemeOverride): Theme => {
     const merged: Theme = { ...parent, ...child };
     if (parent.accent || child.accent)

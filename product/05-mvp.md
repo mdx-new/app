@@ -15,7 +15,7 @@ An MVP is a bet. These are the bets, each with a pass/fail test so the team know
 | H3 | Free private docs with real access control is a reason to choose us. | Nextra #444, Starlight #1348, ReadMe/Redocly threads | Design partners that need gated docs adopt Beta | ≥ 3 of 5 gated-docs partners go live in production |
 | H4 | Agent-readiness (Markdown, MCP, versions, offline) gets used. | Context7's vote counts | Agent-traffic analytics on partner sites (AGT-07 ships in 1.0; until then, server logs) | MCP/`.md` requests are ≥ 10% of page traffic on at least half of partner sites |
 | H5 | Bring-your-own-key AI is acceptable, not an obstacle, for dev-led teams. | r/webdev "AI-gatekeeping"; Doccupine | Partner onboarding observation | ≥ 70% of partners that enable the assistant do it without help |
-| H6 | The default design is good enough to keep. | Complaints about "generic" and "does not look good" | Ask partners: would you switch if the design were identical to your current site? Count customisation requests | ≥ 80% keep the default preset's structure with only token changes |
+| H6 | The default design is good enough to keep. | Complaints about "generic" and "does not look good" | Ask partners: would you switch if the design were identical to your current site? Count customization requests | ≥ 80% keep the default preset's structure with only token changes |
 
 If H1 or H2 fail, stop and re-plan: they are the foundation of the pitch.
 
@@ -337,4 +337,4 @@ Cutting 1–5 gives a **lean MVP of about 172 engineer-weeks** (−26).
 
 ## 8. Design-partner program
 
-Recruit **5–10 teams** before Alpha, from segments 1–4 in [02-target-users.md](02-target-users.md): at least 3 on Mintlify/GitBook, 2 on MkDocs/Material, 2 needing gated docs, 1 open-source project. Offer: free Cloud when it exists, direct maintainer access, and their roadmap requests prioritised. Ask: a real migration, weekly feedback, permission to cite results.
+Recruit **5–10 teams** before Alpha, from segments 1–4 in [02-target-users.md](02-target-users.md): at least 3 on Mintlify/GitBook, 2 on MkDocs/Material, 2 needing gated docs, 1 open-source project. Offer: free Cloud when it exists, direct maintainer access, and their roadmap requests prioritized. Ask: a real migration, weekly feedback, permission to cite results.

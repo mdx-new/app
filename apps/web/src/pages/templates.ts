@@ -34,7 +34,7 @@ const SITE_PRESETS = [
     id: 'meadow',
     name: 'Meadow',
     swatch: '#15803D',
-    tagline: 'Soft greens and rounded cards. Approachable for help centres.',
+    tagline: 'Soft greens and rounded cards. Approachable for help centers.',
   },
 ];
 
@@ -94,7 +94,7 @@ const PAGE_TEMPLATES = [
 ];
 
 export function buildTemplatesPage(): { path: string; title: string; llmsSummary: string; html: string } {
-  // The preview is one sample page whose colours are swapped by the script when
+  // The preview is one sample page whose colors are swapped by the script when
   // a preset is picked, so every preset is shown on identical content.
   const path = '/templates';
   const title = 'Themes and page templates';

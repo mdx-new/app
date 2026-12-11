@@ -293,7 +293,7 @@ export function documentationTools(deps: ToolDependencies): AgentTool[] {
         autoFixContrast: z
           .boolean()
           .optional()
-          .describe('When true, automatically nudge failing custom colours to meet WCAG AA (4.5:1).'),
+          .describe('When true, automatically nudge failing custom colors to meet WCAG AA (4.5:1).'),
       },
       writes: true,
       run: async ({ settings, title, summary, autoFixContrast }) => {

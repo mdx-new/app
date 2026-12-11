@@ -389,7 +389,7 @@ export type PageTemplateKind =
   | 'changelog'
   | 'blank';
 
-/** Granular light or dark colour overrides for a site theme. */
+/** Granular light or dark color overrides for a site theme. */
 export interface ThemePaletteOverrides {
   bg?: string;
   bgInset?: string;
@@ -689,7 +689,7 @@ export interface FeedbackAnalytics {
   byStatus: Record<FeedbackStatus, number>;
   /** Votes cast in the last 30 days, which is what "growing" means here. */
   votesLast30Days: number;
-  /** The requests with the most votes, which is the prioritisation signal. */
+  /** The requests with the most votes, which is the prioritization signal. */
   topRequests: FeedbackPost[];
   /** Days from a request being written to a decision being made. Null when none yet. */
   medianDecisionDays: number | null;

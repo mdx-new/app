@@ -17,7 +17,7 @@ your-repo/
 │  ├─ _assets/                 images and files
 │  └─ _versions/v2/…           only the pages that differ in v2
 ├─ openapi/api.yaml
-├─ theme.json                  colours, fonts, radius (written by the theme screen)
+├─ theme.json                  colors, fonts, radius (written by the theme screen)
 ├─ redirects.txt               one rule per line: old-address new-address
 ├─ components/                 your React components                  (trusted code)
 ├─ theme/                      optional slot overrides                (trusted code)
@@ -66,7 +66,7 @@ MDX is a programming language wearing Markdown's clothes. We separate the two.
 | Speed | Fast: no bundling | Slower: enters the bundler |
 
 * A data-mode build that meets code **fails with a clear message**. It never runs it "just this once".
-* Custom components from `components/` can be *used* by a data page. In an untrusted build they render as a labelled placeholder.
+* Custom components from `components/` can be *used* by a data page. In an untrusted build they render as a labeled placeholder.
 * Studio's block vocabulary **is** data mode. One definition, no drift.
 * Importers aim to produce data mode and report anything that cannot be converted.
 
@@ -176,7 +176,7 @@ The promise is stronger than "no meaningful change": **text you did not touch is
 ```
 open:  file text ─► parse with positions ─► editor blocks, each remembering its original text
 save:  unchanged block ─► original text copied back
-       changed block   ─► written by our serialiser in the project's style
+       changed block   ─► written by our serializer in the project's style
 ```
 
 * Anything the editor cannot represent (imports, expressions, unfamiliar components) appears as a **locked source block**: visible, movable, editable only in source view.

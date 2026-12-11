@@ -87,7 +87,7 @@ describe('content tabs', () => {
     expect(text).toContain('const x = 1;');
   });
 
-  it('falls back to labelled sections when tabs are not allowed', () => {
+  it('falls back to labeled sections when tabs are not allowed', () => {
     const one = report();
     const text = convertMarkdown(['=== "Node"', '    one', '', '=== "Python"', '    two'].join('\n'), {
       file: 'page.md',
