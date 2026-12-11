@@ -24,7 +24,7 @@ interface Answer {
 }
 
 const PROVIDERS: { value: ModelProviderKind; label: string; model: string }[] = [
-  { value: 'anthropic', label: 'Anthropic', model: 'claude-sonnet-4-5' },
+  { value: 'anthropic', label: 'Anthropic', model: 'claude-sonnet-5-5' },
   { value: 'openai', label: 'OpenAI', model: 'gpt-4.1-mini' },
   { value: 'google', label: 'Google', model: 'gemini-2.5-flash' },
   { value: 'openai-compatible', label: 'Your own model server (Ollama, vLLM, a gateway)', model: 'llama3.1' },

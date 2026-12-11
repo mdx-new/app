@@ -20,7 +20,7 @@ import { Callout } from './states.tsx';
  */
 export const AGENT_RECIPES = [
   {
-    label: 'Audit SEO & broken links',
+    label: 'Audit SEO and broken links',
     prompt:
       'Run an SEO audit and check for broken links, missing descriptions, and orphan pages. Propose fixes for the top issues.',
   },

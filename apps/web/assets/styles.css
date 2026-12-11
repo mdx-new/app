@@ -56,6 +56,7 @@
   --r-md: 12px;
   --r-lg: 20px;
   --r-pill: 999px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --container: 1080px;
   --reading: 760px;
 }
@@ -169,7 +170,7 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
   background: var(--surface);
   color: var(--text);
   cursor: pointer;
-  transition: background 140ms ease, border-color 140ms ease, transform 140ms ease;
+  transition: background 140ms var(--ease), border-color 140ms var(--ease), transform 140ms var(--ease);
   text-decoration: none;
   white-space: nowrap;
 }
@@ -181,7 +182,35 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
 }
 .btn-primary:hover { background: var(--ink-hover); border-color: var(--ink-hover); color: var(--on-ink); }
 .btn-sm { height: 32px; padding: 0 12px; font-size: 13px; }
-.btn-icon { width: 34px; height: 34px; padding: 0; border-radius: var(--r-pill); }
+.btn-icon { width: 32px; height: 32px; padding: 0; border-radius: var(--r-pill); color: var(--text-2); }
+/* One glyph shows at a time: the moon in light mode (go dark), the sun in dark mode. */
+.btn-icon svg { display: block; }
+.btn-icon .icon-sun { display: none; }
+:root[data-theme='dark'] .btn-icon .icon-moon { display: none; }
+:root[data-theme='dark'] .btn-icon .icon-sun { display: inline-flex; }
+.btn-icon .icon-moon { display: inline-flex; }
+
+/* Phone menu: hidden on wide screens, opened with the menu button on small ones. */
+.nav-menu { display: none; position: relative; }
+.nav-menu summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.nav-menu summary::-webkit-details-marker { display: none; }
+.nav-menu-panel {
+  position: absolute;
+  right: 0;
+  top: 40px;
+  min-width: 220px;
+  padding: 8px;
+  display: grid;
+  gap: 2px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+  z-index: 20;
+}
+.nav-menu-panel a { padding: 8px 12px; border-radius: 8px; color: var(--text); font-size: 14px; font-weight: 500; }
+.nav-menu-panel a:hover { background: var(--surface-hover); text-decoration: none; }
+.nav-menu-panel a[aria-current='page'] { background: var(--accent-subtle); color: var(--accent); }
 
 /* Layout containers */
 .container { max-width: var(--container); margin: 0 auto; padding: 0 24px; }
@@ -194,12 +223,11 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
   color: var(--accent);
-  margin-bottom: 14px;
+  margin-bottom: 16px;
 }
 
 h1, .h1 {
@@ -356,7 +384,7 @@ pre code { padding: 0; background: none; border: 0; font-size: inherit; }
 
 .mock-grid {
   display: grid;
-  grid-template-columns: 200px minmax(0, 1fr) 230px;
+  grid-template-columns: 200px minmax(0, 1fr) 248px;
   gap: 20px;
   align-items: start;
 }
@@ -365,7 +393,7 @@ pre code { padding: 0; background: none; border: 0; font-size: inherit; }
   padding-right: 16px;
   font-size: 13px;
 }
-.mock-sidebar-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-3); margin: 0 0 8px; }
+.mock-sidebar-title { font-size: 12px; font-weight: 500; color: var(--text-3); margin: 0 0 8px; }
 .mock-nav-item { padding: 5px 8px; border-radius: 6px; color: var(--text-2); margin-bottom: 2px; display: flex; justify-content: space-between; align-items: center; }
 .mock-nav-item.active { background: var(--accent-subtle); color: var(--accent); font-weight: 500; }
 .mock-badge { font-family: var(--font-mono); font-size: 10px; padding: 1px 6px; border-radius: 4px; background: var(--good-bg); color: var(--good); border: 1px solid var(--good-border); }
@@ -417,7 +445,7 @@ pre code { padding: 0; background: none; border: 0; font-size: inherit; }
   flex-direction: column;
   gap: 8px;
 }
-.card-link { color: inherit; transition: border-color 140ms ease, transform 140ms ease; }
+.card-link { color: inherit; transition: border-color 140ms var(--ease), transform 140ms var(--ease); }
 .card-link:hover { border-color: var(--accent); text-decoration: none; transform: translateY(-1px); }
 .card p { margin: 0; color: var(--text-2); font-size: 14px; }
 .card-meta { font-family: var(--font-mono); font-size: 12px; color: var(--text-3); margin-top: auto; padding-top: 8px; }
@@ -568,7 +596,7 @@ td strong { color: var(--text); font-weight: 600; }
   font-family: var(--pv-body, var(--font-sans));
   font-size: var(--pv-size, 15px);
   line-height: 1.65;
-  transition: background 150ms ease, color 150ms ease;
+  transition: background 150ms var(--ease), color 150ms var(--ease);
 }
 .pg-preview-inner { max-width: var(--pv-width, 680px); margin: 0 auto; }
 .pg-preview h1, .pg-preview h2, .pg-preview h3 {
@@ -613,7 +641,7 @@ td strong { color: var(--text); font-weight: 600; }
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
   padding: 28px;
-  transition: background 160ms ease, color 160ms ease;
+  transition: background 160ms var(--ease), color 160ms var(--ease);
 }
 
 /* Footer */
@@ -630,7 +658,7 @@ td strong { color: var(--text); font-weight: 600; }
   grid-template-columns: 1.5fr repeat(4, minmax(0, 1fr));
   gap: 28px;
 }
-.footer h4 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-3); margin: 0 0 12px; }
+.footer h4 { font-size: 13px; font-weight: 500; color: var(--text-3); margin: 0 0 12px; }
 .footer ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
 .footer a { color: var(--text-2); }
 .footer a:hover { color: var(--text); }
@@ -646,7 +674,7 @@ td strong { color: var(--text); font-weight: 600; }
 }
 
 @media (max-width: 960px) {
-  .mock-grid { grid-template-columns: 1fr; }
+  .mock-grid { grid-template-columns: minmax(0, 1fr); }
   .mock-sidebar { border-right: 0; border-bottom: 1px solid var(--border); padding-right: 0; padding-bottom: 14px; }
   .pg-shell { grid-template-columns: 1fr; }
   .grid-3, .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -654,7 +682,8 @@ td strong { color: var(--text); font-weight: 600; }
 }
 
 @media (max-width: 680px) {
-  .nav-links { display: none; }
+  .nav-links, .nav-cta { display: none; }
+  .nav-menu { display: block; }
   .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
   .hero { padding: 48px 0 36px; }
   .section { padding: 48px 0; }

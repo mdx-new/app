@@ -1,8 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="704" height="176" viewBox="0 0 704 176" font-family="ui-monospace, monospace" font-size="14" fill="#F4F2EC">
-  <rect x="0.5" y="0.5" width="703" height="175" rx="8" fill="#16150F" stroke="#3A372E"/>
-  <text x="24" y="36" font-weight="700">Delivery log</text>
-  <path d="M24 52H680M24 92H680M24 132H680" stroke="#3A372E"/>
-  <text x="24" y="78">dlv_8Hk2</text><text x="200" y="78">invoice.paid</text><text x="520" y="78">attempt 1</text><text x="640" y="78">500</text>
-  <text x="24" y="118">dlv_8Hk2</text><text x="200" y="118">invoice.paid</text><text x="520" y="118">attempt 2</text><text x="640" y="118">503</text>
-  <text x="24" y="158">dlv_8Hk2</text><text x="200" y="158">invoice.paid</text><text x="520" y="158">attempt 3</text><text x="640" y="158">200</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="176" viewBox="0 0 400 176" font-family="ui-monospace, monospace" font-size="14" fill="#E8EBF2">
+  <rect x="0.5" y="0.5" width="399" height="175" rx="12" fill="#11141C" stroke="#252B38"/>
+  <text x="24" y="36" font-weight="600">Delivery log</text>
+  <text x="376" y="36" text-anchor="end" fill="#9BA3B5">dlv_8Hk2</text>
+  <path d="M24 52H376M24 92H376M24 132H376" stroke="#252B38"/>
+  <circle cx="30" cy="73" r="4" fill="#F97066"/><text x="44" y="78">attempt 1</text><text x="376" y="78" text-anchor="end" fill="#F97066">500</text>
+  <circle cx="30" cy="113" r="4" fill="#F97066"/><text x="44" y="118">attempt 2</text><text x="376" y="118" text-anchor="end" fill="#F97066">503</text>
+  <circle cx="30" cy="153" r="4" fill="#34D399"/><text x="44" y="158">attempt 3</text><text x="376" y="158" text-anchor="end" fill="#34D399">200</text>
 </svg>

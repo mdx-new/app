@@ -60,7 +60,7 @@ export function buildPricingPage(): { path: string; title: string; llmsSummary: 
         </div>
       </div>
 
-      <div style="margin-top:36px;">
+      <div style="margin-top:56px;">
         <h2>Why no per-seat or AI-credit charges?</h2>
         <div class="prose">
           <p>A per-seat price punishes a team for letting support staff or product managers fix a typo. Charging per AI message adds an unpredictable bill on top of the model you already pay for.</p>
@@ -115,24 +115,25 @@ export function buildSecurityPage(): { path: string; title: string; llmsSummary:
           <p>A test in the repository fails if agent or assistant code gains any import path to the publishing module. Agents open proposals for review, never push to the live branch, and <code>docs.config.json</code> stays read-only to them.</p>
         </div>
         <div class="card">
-          <h3>Checked addresses, cross-site writes refused</h3>
-          <p>An outbound address you configure must be http(s), with no embedded password, and is refused if it names a cloud metadata service or a link-local, loopback or private address (unless the operator allows a local model). The check reads the address as written; a name that resolves to a private address is a known limit. A change sent with your cookie must come from the dashboard's own origin, and every response carries a strict Content-Security-Policy, frame and referrer rules.</p>
+          <h3>Outbound addresses checked, cross-site writes refused</h3>
+          <p>An address you configure must be http(s) with no embedded password. Cloud metadata, link-local, loopback and private addresses are refused, unless the operator allows a local model. The check reads the address as written, so a name that resolves to a private address is a known limit.</p>
+          <p>A change sent with your cookie must come from the dashboard's own origin. Every response carries a strict Content-Security-Policy and frame and referrer rules.</p>
         </div>
         <div class="card">
-          <h3>Safe SVG &amp; Custom CSS sanitization</h3>
-          <p>Uploaded SVGs strip <code>&lt;script&gt;</code>, <code>&lt;foreignObject&gt;</code>, <code>&lt;iframe&gt;</code>, <code>on*</code> event handlers, external URLs, and <code>DOCTYPE</code>/<code>ENTITY</code>. Custom CSS strips <code>@import</code>, <code>url(javascript:)</code>, and legacy script vectors.</p>
+          <h3>Uploaded SVG and custom CSS are sanitized</h3>
+          <p>Uploaded SVGs have <code>&lt;script&gt;</code>, <code>&lt;foreignObject&gt;</code>, <code>&lt;iframe&gt;</code>, <code>on*</code> event handlers, external URLs and <code>DOCTYPE</code> and <code>ENTITY</code> declarations removed. Custom CSS has <code>@import</code>, <code>url(javascript:)</code> and legacy script vectors removed.</p>
         </div>
         <div class="card">
-          <h3>Secret scanner &amp; private-doc leak guard</h3>
+          <h3>Secret scanner and private-page leak guard</h3>
           <p>Every proposed change is scanned for accidentally pasted API keys, GitHub/AWS/Stripe tokens, and private keys. If an agent reads a staff-only page, the leak guard flags any proposal that copies private lines into a public page.</p>
         </div>
         <div class="card">
-          <h3>Scoped search, AI &amp; MCP + SBOM</h3>
-          <p>Search indexes, Reader AI retrieval, and MCP tool responses are strictly partitioned by access label. Runtime dependencies are locked by an explicit allowlist test and exported as a CycloneDX SBOM.</p>
+          <h3>Search, answers and MCP respect access</h3>
+          <p>Search indexes, answer retrieval and MCP tool responses are partitioned by access label. Runtime dependencies are locked by an allowlist test and exported as a CycloneDX software bill of materials.</p>
         </div>
       </div>
 
-      <div class="prose" style="margin-top:36px;">
+      <div class="prose" style="margin-top:56px;">
         <h2>Checked by tests</h2>
         <p>Every pull request runs tests for blocked outbound addresses, refused cross-site writes, stripped SVG scripts, sanitized CSS, detected secrets, staff-only text kept out of public pages, token scopes, and module boundaries.</p>
         <p>It has not had an outside security audit yet. If you find a problem, the disclosure policy is in <code>SECURITY.md</code>.</p>

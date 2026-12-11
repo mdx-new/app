@@ -394,6 +394,29 @@ Found by a read-only audit of the server modules and fixed the same day:
 * **Still waiting for people:** an outside non-coder changing a page and getting it
   published without help.
 
+## Showcase polish pass (2026-12-10)
+
+A read-through of the marketing site, the sample documentation site and Studio, in light and dark, at
+1440px and 390px, in headless Chromium only. Branch `docs/web-polish-pass`.
+
+* **Marketing site.** Phone navigation had no links at all below 680px; there is now a menu button
+  (a `<details>`, so it works without JavaScript). The home page preview was cut off on phones; fixed.
+  Section labels and group titles are sentence case instead of tracked capitals. Moon and sun text
+  characters are line icons. One easing curve. The build strips comments and spacing from the shipped
+  stylesheet: 18.2 KB, against the 20 KB budget the tests enforce.
+* **Copy.** Feature, comparison, migration and security pages rewritten in the plain voice of the
+  pricing page. Removed a "flat per-project Cloud" claim (no price or launch exists), the "Visual
+  Studio" label for the visual editor, "Zero" and "Unlimited". Footer no longer states WCAG 2.2 AA as
+  a flat claim; it says themes are checked for contrast, as the rest of the site does. Card links name
+  where they lead instead of "Read more".
+* **Sample documentation.** The retry table skipped attempts 4 to 7; completed. The delivery log picture
+  was in the old warm palette and shrank to 8px text on a phone; redrawn.
+* **Studio.** Theme and navigation empty states no longer say "the page could not be read"; the Anthropic
+  model suggestion is `claude-sonnet-5-5`.
+* **Not done, owner's call.** Spelling is mixed: the marketing site and docs use "colour", Studio mostly
+  uses "color" and "organization". The other suggested models (`gpt-4.1-mini`, `gemini-2.5-flash`,
+  `llama3.1`) were not checked for currency. Screen readers, Safari and Firefox are still untested.
+
 ## Differences from the architecture
 
 | Topic | Architecture said | Built | Why |

@@ -294,7 +294,7 @@ function AgentReads() {
           data.calls === 0 ? (
             <p className="ds-muted">
               Nothing yet. When an agent reads this documentation over MCP, its tools and the pages it read
-              are summarised here. Calls are kept for 90 days.
+              are summarized here. Calls are kept for 90 days.
             </p>
           ) : (
             <div className="ds-stack st-column">

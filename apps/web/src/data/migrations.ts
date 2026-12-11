@@ -1,5 +1,5 @@
 /**
- * 1-command migration guides backed by packages/importers.
+ * One-command migration guides backed by packages/importers.
  */
 
 /** One importer's migration page. */
@@ -28,7 +28,7 @@ export const MIGRATIONS: MigrationGuide[] = [
     summary:
       'Move your entire MkDocs or Material for MkDocs site (including `mkdocs.yml`, admonitions, content tabs, and navigation) into clean MDX.new files in one command.',
     command: 'npx @mdxnew/cli import mkdocs ./path-to-mkdocs-repo ./my-docs',
-    note: 'Material for MkDocs enters maintenance end-of-life in May 2027. MDX.new gives you a clean, Apache-2.0 migration path with zero Python toolchain overhead.',
+    note: 'Material for MkDocs enters maintenance end-of-life in May 2027. MDX.new gives you a clean, Apache-2.0 migration path without a Python toolchain to maintain.',
     converted: [
       '`mkdocs.yml` site name, theme accents, and full nested `nav` hierarchy into `docs.config.json` and `_meta.json` files.',
       'Material admonitions (`!!! note`, `!!! warning`, `??? tip`) into portable GFM callouts and expandable blocks.',
@@ -65,7 +65,7 @@ export const MIGRATIONS: MigrationGuide[] = [
     source: 'GitBook',
     headline: 'Migrate from GitBook to MDX.new',
     summary:
-      'Turn a GitBook Git export (`SUMMARY.md`, `.gitbook.yaml`, hint blocks, tabs, and embeds) into plain Markdown files with zero sync lock-in.',
+      'Turn a GitBook Git export (`SUMMARY.md`, `.gitbook.yaml`, hint blocks, tabs, and embeds) into plain Markdown files without sync lock-in.',
     command: 'npx @mdxnew/cli import gitbook ./path-to-gitbook ./my-docs',
     converted: [
       '`SUMMARY.md` hierarchy converted cleanly into nested folders and `_meta.json` navigation order.',
@@ -75,7 +75,7 @@ export const MIGRATIONS: MigrationGuide[] = [
     ],
     verifySteps: [
       'Inspect `docs/_meta.json` or open the visual Navigation editor in Studio to fine-tune folder labels.',
-      'Run `npx @mdxnew/cli check` to verify zero broken links.',
+      'Run `npx @mdxnew/cli check` to confirm there are no broken links.',
       'Invite editors to MDX.new Studio so non-technical teammates keep visual editing over Git PRs.',
     ],
   },
@@ -93,9 +93,9 @@ export const MIGRATIONS: MigrationGuide[] = [
       'Static assets and relative links preserved and validated.',
     ],
     verifySteps: [
-      'Run `npx @mdxnew/cli check` to spot any custom React JSX imports that need a built-in component or safe replacement.',
+      'Run `npx @mdxnew/cli check` to spot any custom React JSX imports that need a built-in component or a replacement.',
       'Compare page load size: MDX.new ships static HTML under a 50 KB JS budget.',
-      'Enable built-in BM25 search with zero external Algolia config required.',
+      'Enable built-in BM25 search with no Algolia setup.',
     ],
   },
   {
@@ -121,7 +121,7 @@ export const MIGRATIONS: MigrationGuide[] = [
     source: 'ReadMe',
     headline: 'Migrate from ReadMe to MDX.new',
     summary:
-      'Export your ReadMe Markdown docs and OpenAPI specs into a Git-native MDX.new repository with interactive API Try-it, changelogs, and zero enterprise seat lock-in.',
+      'Export your ReadMe Markdown docs and OpenAPI specs into a Git-native MDX.new repository with interactive API Try-it, changelogs, and no per-seat pricing.',
     command: 'npx @mdxnew/cli import readme ./path-to-readme-export ./my-docs',
     converted: [
       'ReadMe frontmatter (`title`, `excerpt`, `slug`, `category`) mapped to clean MDX.new frontmatter.',

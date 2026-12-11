@@ -31,7 +31,7 @@ one; to remove it, save an empty key.
 
 | Provider | Address it calls | The model it suggests |
 | --- | --- | --- |
-| Anthropic | `api.anthropic.com` | `claude-sonnet-4-5` |
+| Anthropic | `api.anthropic.com` | `claude-sonnet-5-5` |
 | OpenAI | `api.openai.com` | `gpt-4.1-mini` |
 | Google | `generativelanguage.googleapis.com` | `gemini-2.5-flash` |
 | OpenAI-compatible | any address you give | `llama3.1` |

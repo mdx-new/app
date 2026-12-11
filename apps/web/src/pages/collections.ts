@@ -31,7 +31,7 @@ export function buildCompareIndexPage(): BuiltPage {
       <td><strong><a href="/compare/${c.slug}">${esc(c.competitor)}</a></strong></td>
       <td>${esc(c.badge)}</td>
       <td>${esc(c.rows[0]?.competitor ?? '')}</td>
-      <td>${c.migrateSlug ? `<a href="/migrate/${c.migrateSlug}">1-command guide &rarr;</a>` : 'Manual / Markdown'}</td>
+      <td>${c.migrateSlug ? `<a href="/migrate/${c.migrateSlug}">Migration guide &rarr;</a>` : 'Manual / Markdown'}</td>
     </tr>`,
   ).join('');
 
@@ -108,8 +108,8 @@ export function buildComparisonPage(c: ComparisonItem): BuiltPage {
       <h1>${esc(c.headline)}</h1>
       <p class="lead">${esc(c.summary)}</p>
       <div class="hero-actions">
-        <a class="btn btn-primary" href="/playground">Try MDX.new live</a>
-        ${c.migrateSlug ? `<a class="btn" href="/migrate/${c.migrateSlug}">1-command migration guide &rarr;</a>` : ''}
+        <a class="btn btn-primary" href="/playground">Try the playground</a>
+        ${c.migrateSlug ? `<a class="btn" href="/migrate/${c.migrateSlug}">Read the migration guide &rarr;</a>` : ''}
       </div>
     </div>
   </section>
@@ -164,7 +164,7 @@ export function buildMigrateIndexPage(): BuiltPage {
 
   const cards = MIGRATIONS.map(
     (m) => `<a class="card card-link" href="/migrate/${m.slug}">
-      ${m.slug === 'mkdocs' ? '<span class="pill-badge pill-warn">May 2027 EOL path</span>' : '<span class="pill-badge">1-command importer</span>'}
+      ${m.slug === 'mkdocs' ? '<span class="pill-badge pill-warn">Material for MkDocs ends May 2027</span>' : '<span class="pill-badge">One-command importer</span>'}
       <h3>${esc(m.source)}</h3>
       <p>${esc(m.summary)}</p>
       <span class="card-meta"><code>docs import ${m.slug}</code> &rarr;</span>
@@ -191,7 +191,7 @@ export function buildMigrateIndexPage(): BuiltPage {
     path,
     title,
     llmsSummary:
-      'MDX.new Migration Guides: 1-command clean-room importers from MkDocs, Mintlify, GitBook, Docusaurus, Nextra, and ReadMe.',
+      'MDX.new migration guides: one-command clean-room importers from MkDocs, Mintlify, GitBook, Docusaurus, Nextra, and ReadMe.',
     html: renderPage({ path, title, description, section: 'migrate' }, body),
   };
 }
@@ -213,7 +213,7 @@ export function buildMigrationPage(m: MigrationGuide): BuiltPage {
       <p class="lead">${esc(m.summary)}</p>
       <div class="hero-actions">
         ${cliPill(m.command)}
-        <a class="btn" href="/playground">Try live playground</a>
+        <a class="btn" href="/playground">Try the playground</a>
       </div>
       ${m.note ? `<div class="mock-callout reading" style="margin-top:16px;"><strong>Note:</strong> ${esc(m.note)}</div>` : ''}
     </div>
@@ -258,7 +258,6 @@ export function buildFeaturesIndexPage(): BuiltPage {
     (f) => `<a class="card card-link" href="/features/${f.slug}">
       <h3>${esc(f.name)}</h3>
       <p>${esc(f.tagline)}</p>
-      <span class="card-meta">Read details &rarr;</span>
     </a>`,
   ).join('');
 
@@ -282,7 +281,7 @@ export function buildFeaturesIndexPage(): BuiltPage {
     path,
     title,
     llmsSummary:
-      'MDX.new Feature Index: Visual Editor, Theme Engine, Reader AI & MCP, Safe Docs Agent, Private Docs, OpenAPI Try-it, and Feedback/Changelog.',
+      'MDX.new features: visual editor, themes, reader answers and MCP, the docs agent, private pages, OpenAPI Try it, and feedback and changelog.',
     html: renderPage({ path, title, description, section: 'features' }, body),
   };
 }
@@ -300,8 +299,8 @@ export function buildFeaturePage(f: FeatureDetail): BuiltPage {
       <h1>${esc(f.name)}</h1>
       <p class="lead">${esc(f.summary)}</p>
       <div class="hero-actions">
-        <a class="btn btn-primary" href="/playground">Try live playground</a>
-        <a class="btn" href="/pricing">Self-host free (Apache-2.0)</a>
+        <a class="btn btn-primary" href="/playground">Try the playground</a>
+        <a class="btn" href="/pricing">See what it costs</a>
       </div>
     </div>
   </section>
