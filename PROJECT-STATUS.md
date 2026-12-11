@@ -413,9 +413,32 @@ A read-through of the marketing site, the sample documentation site and Studio, 
   was in the old warm palette and shrank to 8px text on a phone; redrawn.
 * **Studio.** Theme and navigation empty states no longer say "the page could not be read"; the Anthropic
   model suggestion is `claude-sonnet-5-5`.
-* **Not done, owner's call.** Spelling is mixed: the marketing site and docs use "color", Studio mostly
-  uses "color" and "organization". The other suggested models (`gpt-4.1-mini`, `gemini-2.5-flash`,
-  `llama3.1`) were not checked for currency. Screen readers, Safari and Firefox are still untested.
+* **Not done.** The other suggested models (`gpt-4.1-mini`, `gemini-2.5-flash`, `llama3.1`) were not
+  checked for currency. Screen readers, Safari and Firefox are still untested.
+
+## Brand consistency pass (2026-12-10)
+
+The owner asked for consistent branding across the product (using boat.dev as a reference for
+confidence and honesty) and a product that feels strong. Branch `docs/brand-and-hero`. Checked in
+headless Chromium only, light and dark, at 1440px and 390px; `pnpm check` passes.
+
+* **US English everywhere** (owner's decision). About 100 files converted in comments, messages and
+  prose (identifiers untouched). The rule is in `CLAUDE.md`.
+* **One brand, three surfaces.** The marketing site wordmark is now set in Geist Serif like Studio and
+  the brand kit. The site has the brand icon as its favicon and the brand kit's social preview as its
+  share picture (`og:image`, `twitter:image`).
+* **No eyebrow labels** above headings on any marketing page; linked ones became breadcrumbs. Check
+  marks and the FAQ plus/minus are drawn in CSS, not typed as characters.
+* **A signature.** The home page hero shows the brand mark drawn in characters
+  (`apps/web/src/data/mark-glyphs.ts`, generated once from `brand/mark.svg`), hidden on phones.
+* **Proof, with its limits.** A new "A 1,000-page site builds in 1.5 seconds" section ranks five tools
+  and lists how each was run. Figures are copied from `tooling/compare/RESULTS.md` (run 2026-12-07)
+  into `apps/web/src/data/benchmark.ts`; **update both together** when the benchmark is rerun. The
+  "does not do" section stays as the owner asked.
+* **Home page cards** now vary in size (a six-column grid) and the editor and agent cards carry a small
+  real preview.
+* **Stylesheet budget.** The shipped file is about 19.5 KB against the 20 KB the tests enforce, so the
+  next addition needs a trim first.
 
 ## Differences from the architecture
 
