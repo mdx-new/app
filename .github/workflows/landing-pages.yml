@@ -1,0 +1,55 @@
+# Publishes the marketing site (apps/web) on GitHub Pages every time main changes.
+#
+# GitHub Pages needs "Source: GitHub Actions" under Settings -> Pages (the repository owner
+# sets this once). The site's address comes from GitHub itself: for a repository site that is
+# https://<owner>.github.io/<repository>/, and with a custom domain it is that domain. The
+# build reads both values from the "configure-pages" step so no address is typed in here.
+#
+# Only one site can be published per repository. The separate "docs-pages" workflow, which
+# publishes the documentation, is switched off until DOCS_PAGES_ENABLED is set; do not turn
+# both on at once, or each deploy would replace the other.
+name: landing-pages
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/web/**'
+      - 'packages/theme/assets/fonts/**'
+      - '.github/workflows/landing-pages.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - id: pages
+        uses: actions/configure-pages@v6
+      # SITE_BASE is the folder the site lives in ("/app" for a repository site, empty for a
+      # custom domain). SITE_ORIGIN is the full address, used for canonical links, the share
+      # picture, the sitemap and llms.txt.
+      - run: pnpm --filter @mdxnew/web build
+        env:
+          SITE_BASE: ${{ steps.pages.outputs.base_path }}
+          SITE_ORIGIN: ${{ steps.pages.outputs.base_url }}
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: apps/web/dist
+      - id: deployment
+        uses: actions/deploy-pages@v5

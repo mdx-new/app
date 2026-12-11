@@ -71,6 +71,31 @@ export function minifyCss(css: string): string {
     .trim();
 }
 
+/**
+ * Some hosts serve the site under a folder instead of the root. GitHub Pages does this for a
+ * repository site: https://<owner>.github.io/<repository>/. Every link and file address in
+ * the pages starts with "/", which would then point at the host's root and find nothing.
+ *
+ * `SITE_BASE` (for example "/app") is that folder. This puts it in front of every address
+ * that begins with "/" in HTML attributes and in stylesheet `url(...)` references. Leave it
+ * unset for a site that lives at the root of its domain.
+ */
+export function normalizeBase(base: string | undefined): string {
+  const trimmed = (base ?? '').trim().replace(/^\/+|\/+$/g, '');
+  return trimmed ? `/${trimmed}` : '';
+}
+
+export function withBasePath(text: string, base: string): string {
+  if (!base) return text;
+  return (
+    text
+      // href="/x", src="/x", action="/x", but not protocol-relative "//host".
+      .replace(/\b(href|src|action)="\/(?!\/)/g, `$1="${base}/`)
+      // url('/assets/...') inside the stylesheet.
+      .replace(/url\((['"]?)\/(?!\/)/g, `url($1${base}/`)
+  );
+}
+
 export function buildMarketingSite(outDir = path.join(appRoot, 'dist')): {
   pages: BuiltPage[];
   outDir: string;
@@ -86,8 +111,9 @@ export function buildMarketingSite(outDir = path.join(appRoot, 'dist')): {
   cpSync(path.join(appRoot, 'assets'), assetsOut, { recursive: true });
   // The stylesheet is written with comments and spacing for people to read. The copy
   // that ships has them removed, so visitors download only what the browser needs.
+  const base = normalizeBase(process.env.SITE_BASE);
   const cssOut = path.join(assetsOut, 'styles.css');
-  writeFileSync(cssOut, minifyCss(readFileSync(cssOut, 'utf8')));
+  writeFileSync(cssOut, withBasePath(minifyCss(readFileSync(cssOut, 'utf8')), base));
 
   const themeFontsDir = path.join(repoRoot, 'packages/theme/assets/fonts');
   for (const fontFile of ['GeistSerif-Latin.woff2', 'Geist-Latin.woff2', 'GeistMono-Latin.woff2']) {
@@ -103,7 +129,7 @@ export function buildMarketingSite(outDir = path.join(appRoot, 'dist')): {
         ? path.join(outDir, 'index.html')
         : path.join(outDir, page.path.replace(/^\//, ''), 'index.html');
     mkdirSync(path.dirname(filePath), { recursive: true });
-    writeFileSync(filePath, page.html, 'utf8');
+    writeFileSync(filePath, withBasePath(page.html, base), 'utf8');
   }
 
   // Emit /llms.txt for AI agents & crawlers

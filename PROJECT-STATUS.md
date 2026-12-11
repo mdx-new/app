@@ -437,6 +437,11 @@ headless Chromium only, light and dark, at 1440px and 390px; `pnpm check` passes
   "does not do" section stays as the owner asked.
 * **Home page cards** now vary in size (a six-column grid) and the editor and agent cards carry a small
   real preview.
+* **Landing page on GitHub Pages.** `.github/workflows/landing-pages.yml` builds `apps/web` and
+  deploys it when `main` changes. The build takes `SITE_BASE` (the folder a repository site lives in,
+  such as `/app`) so links and fonts work off the domain root; the workflow reads the address from
+  GitHub, so none is typed in. Pages must be set to "GitHub Actions" in the repository settings. The
+  documentation workflow (`docs-pages.yml`) stays off: a repository has one Pages site.
 * **Stylesheet budget.** The shipped file is about 19.5 KB against the 20 KB the tests enforce, so the
   next addition needs a trim first.
 
