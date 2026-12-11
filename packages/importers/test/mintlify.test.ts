@@ -128,7 +128,7 @@ describe('importing a Mintlify project', () => {
       primary: { label: 'Sign up', href: 'https://kestrel.example/signup' },
     });
     expect(config.footer).toEqual({ links: [{ label: 'Github', href: 'https://github.com/kestrel' }] });
-    // The primary colour is a theme setting, so it goes to theme.json.
+    // The primary color is a theme setting, so it goes to theme.json.
     expect(JSON.parse(read(out, 'theme.json'))).toEqual({ brand: '#0896D4' });
   });
 

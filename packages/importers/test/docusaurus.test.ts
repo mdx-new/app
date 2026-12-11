@@ -308,7 +308,7 @@ describe('importing a Docusaurus site', () => {
     expect(JSON.parse(read(out, 'docs.config.json')).name).toBe('Documentation');
   });
 
-  it('turns tabs into labelled sections when the page cannot be MDX', () => {
+  it('turns tabs into labeled sections when the page cannot be MDX', () => {
     const root = project({
       'docusaurus.config.js': 'module.exports = { title: "Kestrel" };',
       'docs/index.mdx': [
@@ -327,7 +327,7 @@ describe('importing a Docusaurus site', () => {
     const result = importDocusaurus({ root, out });
     expect(result.report.converted['tab groups']).toBe(1);
     expect(read(out, 'docs/index.md')).toContain('**npm**');
-    expect(warnings(result)).toMatch(/Tabs became labelled sections/);
+    expect(warnings(result)).toMatch(/Tabs became labeled sections/);
   });
 
   it('reports a draft page, and keeps it', () => {

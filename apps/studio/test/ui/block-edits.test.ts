@@ -19,14 +19,14 @@ describe('applyEdit', () => {
 });
 
 describe('moveBlock', () => {
-  it('moves a block up past the blank run and its neighbour', () => {
+  it('moves a block up past the blank run and its neighbor', () => {
     const edit = moveBlock(PAGE, 4, -1)!;
     expect(applyEdit(PAGE, edit)).toBe('## A\n\n## B\n\nOne.\n\nTwo.\n');
     // The caret goes to the top of the moved block, which now opens the region.
     expect(edit.focus).toBe(PAGE.indexOf('One.'));
   });
 
-  it('moves a block down to the same place as moving its neighbour up', () => {
+  it('moves a block down to the same place as moving its neighbor up', () => {
     const edit = moveBlock(PAGE, 2, 1)!;
     expect(applyEdit(PAGE, edit)).toBe('## A\n\n## B\n\nOne.\n\nTwo.\n');
     expect(edit.focus).toBe('## A\n\n## B\n\n'.length);
@@ -83,7 +83,7 @@ describe('deleteBlock', () => {
     expect(edit.focus).toBe(2);
   });
 
-  it('keeps both neighbours apart when the block between them goes', () => {
+  it('keeps both neighbors apart when the block between them goes', () => {
     const source = 'A\n\nB\n\nC\n';
     expect(applyEdit(source, deleteBlock(source, 2)!)).toBe('A\n\nC\n');
   });

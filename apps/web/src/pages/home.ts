@@ -4,7 +4,9 @@
  * FAQ. It is the only page with structured data, because it is the one a search
  * engine treats as the product's front door.
  */
-import { cliPill, renderPage, SITE_ORIGIN } from '../layout.ts';
+import { BENCHMARK, BENCHMARK_DATE } from '../data/benchmark.ts';
+import { MARK_GLYPHS } from '../data/mark-glyphs.ts';
+import { cliPill, esc, renderPage, SITE_ORIGIN } from '../layout.ts';
 
 export function buildHomePage(): { path: string; title: string; llmsSummary: string; html: string } {
   const path = '/';
@@ -63,19 +65,23 @@ export function buildHomePage(): { path: string; title: string; llmsSummary: str
   const body = `
   <section class="hero">
     <div class="container">
-      <div class="eyebrow">Open source, Apache-2.0</div>
-      <h1 style="max-width:780px;">Ship docs like you ship code.</h1>
-      <p class="lead">Write Markdown in Git. MDX.new publishes a fast static site from it.</p>
-      <div class="hero-actions">
-        ${cliPill('npx @mdxnew/cli init my-docs')}
-        <a class="btn btn-primary" href="/playground">Try it in the playground</a>
-        <a class="btn" href="/compare">Compare with other tools</a>
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <h1>Ship docs like you ship code.</h1>
+          <p class="lead">Write Markdown in Git. MDX.new publishes a fast static site from it.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="/playground">Try it in the playground</a>
+            <a class="btn" href="/compare">Compare with other tools</a>
+          </div>
+          <div class="hero-install">${cliPill('npx @mdxnew/cli init my-docs')}</div>
+        </div>
+        <pre class="mark-glyphs" aria-hidden="true">${esc(MARK_GLYPHS)}</pre>
       </div>
       <div class="proof-strip" aria-label="What the build promises">
-        <span><i class="proof-dot"></i> Under 50 KB of JavaScript, 35 KB of CSS</span>
-        <span><i class="proof-dot"></i> No framework on the published page</span>
+        <span><i class="proof-dot"></i> Under 50 KB JavaScript, 35 KB CSS</span>
+        <span><i class="proof-dot"></i> No framework on published pages</span>
         <span><i class="proof-dot"></i> Themes checked for WCAG 2.2 AA contrast</span>
-        <span><i class="proof-dot"></i> No per-seat or AI-credit meters</span>
+        <span><i class="proof-dot"></i> Apache-2.0, no per-seat or AI-credit meters</span>
       </div>
 
       <!-- Interactive 4-tab live demo switcher -->
@@ -171,9 +177,9 @@ export function buildHomePage(): { path: string; title: string; llmsSummary: str
             </div>
             <div class="mock-article">
               <h4>Change a little, or everything</h4>
-              <p>Nine colours per mode, fonts for text, headings and code, text size, reading width, corners, spacing, and your own CSS.</p>
+              <p>Nine colors per mode, fonts for text, headings and code, text size, reading width, corners, spacing, and your own CSS.</p>
               <div class="mock-callout">
-                <strong>Contrast check</strong> &middot; A hard-to-read colour like <code>#FFEE55</code> on white is named with its measured ratio, and <strong>Fix contrast</strong> moves it in OKLCH until it passes.
+                <strong>Contrast check</strong> &middot; A hard-to-read color like <code>#FFEE55</code> on white is named with its measured ratio, and <strong>Fix contrast</strong> moves it in OKLCH until it passes.
               </div>
               <a class="btn btn-sm" href="/playground">Try the theme editor &rarr;</a>
             </div>
@@ -219,36 +225,44 @@ npx @mdxnew/cli mcp ./my-docs</code></pre>
   <!-- Core Pillars -->
   <section class="section">
     <div class="container">
-      <div class="eyebrow">What you get</div>
       <h2>Everything a docs site needs, in one repository</h2>
       <p class="lead">Each feature works on the files in your repository. Open any card to read how it works.</p>
-      <div class="grid-3">
-        <a class="card card-link" href="/features/visual-editor">
+      <div class="grid-6">
+        <a class="card card-link span-4" href="/features/visual-editor">
           <h3>Visual editor</h3>
           <p>Edit a page as blocks, or reorder the sidebar. Each change is a Git diff you can review. Ten templates give you a start.</p>
+          <div class="mock-diff" aria-hidden="true">
+            <span class="mock-diff-del">- title: Getting started</span>
+            <span class="mock-diff-add">+ title: Quickstart in 2 minutes</span>
+          </div>
           <span class="card-meta">How the visual editor works &rarr;</span>
         </a>
-        <a class="card card-link" href="/features/theme-customization">
+        <a class="card card-link span-2" href="/features/theme-customization">
           <h3>Themes you can change</h3>
-          <p>Five presets that pass contrast checks. Change every colour, font and corner, in light and dark. One click fixes text that is hard to read.</p>
+          <p>Five presets that pass contrast checks. Change every color, font and corner, in light and dark. One click fixes text that is hard to read.</p>
           <span class="card-meta">How themes work &rarr;</span>
         </a>
-        <a class="card card-link" href="/features/api-reference">
+        <a class="card card-link span-2" href="/features/api-reference">
           <h3>API reference from your OpenAPI file</h3>
-          <p>Build API pages from your OpenAPI file. Send a request from the page to see the reply, then copy it as curl.</p>
+          <p>Send a request from the page to see the reply, then copy it as curl.</p>
           <span class="card-meta">How the API reference works &rarr;</span>
         </a>
-        <a class="card card-link" href="/features/documentation-agent">
+        <a class="card card-link span-4" href="/features/documentation-agent">
           <h3>A docs agent that asks first</h3>
           <p>Press ⌘J in Studio and ask for a change: a new page, a redirect, a tidier sidebar. The agent only proposes. You approve.</p>
+          <div class="mock-chips" aria-hidden="true">
+            <span class="pill-badge">audit_seo &middot; ok</span>
+            <span class="pill-badge">add_redirect &middot; ok</span>
+            <span class="pill-badge pill-good">Proposed 2 changes</span>
+          </div>
           <span class="card-meta">How the docs agent works &rarr;</span>
         </a>
-        <a class="card card-link" href="/features/reader-ai-mcp">
+        <a class="card card-link span-3" href="/features/reader-ai-mcp">
           <h3>Answers for readers and AI tools</h3>
           <p>Readers get answers with links to the source page, from your own model. Coding agents get an MCP server and /llms.txt.</p>
           <span class="card-meta">How answers and MCP work &rarr;</span>
         </a>
-        <a class="card card-link" href="/features/private-docs">
+        <a class="card card-link span-3" href="/features/private-docs">
           <h3>Private pages</h3>
           <p>Keep staff-only pages in the same repository. Search, answers and MCP tools all follow each folder's access rules. Sign-in works with OIDC.</p>
           <span class="card-meta">How private pages work &rarr;</span>
@@ -257,10 +271,51 @@ npx @mdxnew/cli mcp ./my-docs</code></pre>
     </div>
   </section>
 
+
+  <!-- Measured build speed: numbers from tooling/compare/RESULTS.md, with the caveats beside them -->
+  <section class="section" id="speed">
+    <div class="container">
+      <h2>A 1,000-page site builds in 1.5 seconds</h2>
+      <p class="lead">The same 1,000 Markdown pages, built from scratch by five tools on one laptop. Each figure is the median of three runs.</p>
+      <figure class="bench">
+        <figcaption>Cold build time in seconds. Shorter is faster.</figcaption>
+        <ol class="bench-list">
+          ${BENCHMARK.map(
+            (row) => `<li${row.tool === 'MDX.new' ? ' class="is-us"' : ''}>
+            <span class="bench-name">${row.tool}</span>
+            <span class="bench-track"><span class="bench-bar" style="width:${((row.seconds / Math.max(...BENCHMARK.map((r) => r.seconds))) * 100).toFixed(1)}%"></span></span>
+            <span class="bench-value">${row.seconds.toFixed(2)} s</span>
+          </li>`,
+          ).join('\n          ')}
+        </ol>
+      </figure>
+      <div class="table-wrap bench-table">
+        <table>
+          <thead><tr><th scope="col">Tool</th><th scope="col">Version</th><th scope="col" class="num">Peak memory</th><th scope="col" class="num">One page, gzipped</th></tr></thead>
+          <tbody>
+            ${BENCHMARK.map(
+              (row) =>
+                `<tr><th scope="row">${row.tool}</th><td>${row.version}</td><td class="num">${row.memoryMb.toLocaleString('en-US')} MB</td><td class="num">${row.pageKb.toFixed(1)} KB</td></tr>`,
+            ).join('\n            ')}
+          </tbody>
+        </table>
+      </div>
+      <div class="bench-notes prose">
+        <h3>How each tool ran</h3>
+        <ul>
+          <li>Apple M5 laptop with 16 GB, Node 26.8.2, measured on ${BENCHMARK_DATE}. The laptop was shared with other programs, so runs vary. Differences smaller than about twice are noise.</li>
+          <li>The same Markdown for every tool, with each tool's default theme and plugins. That means different amounts of client JavaScript, search and image handling. Install time is not counted, and caches are deleted before each run.</li>
+          <li>Peak memory is for the whole process, including Node or Python. Starlight and Fumadocs are frameworks on top of Astro and Next.js, so their numbers are partly those frameworks' numbers.</li>
+          <li>MDX.new ran from source through <code>tsx</code>, which adds startup time a compiled build would not have.</li>
+          <li>These are build times, not reader speed. Read them as an order of magnitude, not a ranking. To run them yourself: <code>pnpm benchmark:compare 1000</code>.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
   <!-- 1-Command Migrations -->
   <section class="section">
     <div class="container">
-      <div class="eyebrow">Moving over</div>
       <h2>Move from your current tool in one command</h2>
       <p class="lead">Each importer reads your project from disk and converts its settings, navigation, callouts, tabs and redirects. Material for MkDocs reaches the end of its life in May 2027, so its users have a direct path off it.</p>
       <div class="grid-3">
@@ -302,7 +357,6 @@ npx @mdxnew/cli mcp ./my-docs</code></pre>
   <!-- What it costs -->
   <section class="section">
     <div class="container">
-      <div class="eyebrow">What it costs</div>
       <h2>Free to run yourself. Hosting has no price yet</h2>
       <p class="lead">Every feature is in the open-source build. There are no seat fees, no AI credits and no feature walls. Managed hosting is planned, not open yet, so for now you run it yourself.</p>
       <div class="grid-2">
@@ -340,7 +394,6 @@ npx @mdxnew/cli mcp ./my-docs</code></pre>
   <section class="section">
     <div class="container">
       <div class="reading">
-        <div class="eyebrow">Limits</div>
         <h2>What MDX.new does not do</h2>
         <p class="lead">Check these before you choose it.</p>
         <div class="prose">
@@ -359,7 +412,6 @@ npx @mdxnew/cli mcp ./my-docs</code></pre>
   <!-- FAQ -->
   <section class="section">
     <div class="container">
-      <div class="eyebrow">FAQ</div>
       <h2>Common questions</h2>
       <div class="faq-list" style="margin-top:20px;">
         <details class="faq-item" open>

@@ -1,6 +1,6 @@
 # 08 · Permissions and security
 
-The worst failure for this product is a private page showing up where it should not. The second worst is someone running code on a server. This document is organised around preventing both.
+The worst failure for this product is a private page showing up where it should not. The second worst is someone running code on a server. This document is organized around preventing both.
 
 ## 1. Who can be asking
 
@@ -105,14 +105,14 @@ Node's permission model and `vm` module are **not** security sandboxes (Node's o
 * **Two hostnames recommended:** `docs.example.com` for readers and `admin.docs.example.com` for Studio and management. Repository authors can add custom scripts to the docs; those must not be able to act as a signed-in admin. A single hostname works, with a startup warning.
 * Session cookies are host-only, `HttpOnly`, `Secure`, `SameSite=Lax`; never shared with a parent domain or your product's app.
 * Strict Content-Security-Policy with hashes for the few inline scripts (including the theme script that prevents a flash). Custom scripts and analytics domains are declared in config and added to the policy.
-* Uploaded and imported SVG and HTML are sanitised.
+* Uploaded and imported SVG and HTML are sanitized.
 
 ## 9. Threat model summary
 
 | Threat | Mitigation |
 |---|---|
 | Server-side code execution through MDX | [Content modes](04-content-architecture.md); §6 |
-| Cross-site scripting | Data mode, sanitising, CSP, separate admin origin |
+| Cross-site scripting | Data mode, sanitizing, CSP, separate admin origin |
 | Account takeover through SSO | Operator-defined providers only; no implicit account linking; pinned, tested auth library |
 | First visitor claims a fresh install | One-time setup token printed in the server log |
 | Token or repository credential theft | Hashed or encrypted; short-lived, narrow installation tokens |

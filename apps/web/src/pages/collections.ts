@@ -47,7 +47,6 @@ export function buildCompareIndexPage(): BuiltPage {
   const body = `
   <section class="hero" style="padding:56px 0 40px;">
     <div class="container">
-      <div class="eyebrow">Comparisons</div>
       <h1>How MDX.new compares with other platforms.</h1>
       <p class="lead">Every tool has trade-offs. This says where MDX.new fits, and when another one is the better choice.</p>
     </div>
@@ -104,7 +103,7 @@ export function buildComparisonPage(c: ComparisonItem): BuiltPage {
   const body = `
   <section class="hero" style="padding:56px 0 40px;">
     <div class="container">
-      <div class="eyebrow"><a href="/compare" style="color:inherit;">Compare</a> &middot; ${esc(c.badge)}</div>
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="/compare">Compare</a> / ${esc(c.badge)}</nav>
       <h1>${esc(c.headline)}</h1>
       <p class="lead">${esc(c.summary)}</p>
       <div class="hero-actions">
@@ -174,7 +173,6 @@ export function buildMigrateIndexPage(): BuiltPage {
   const body = `
   <section class="hero" style="padding:56px 0 40px;">
     <div class="container">
-      <div class="eyebrow">Importers</div>
       <h1>Migrate with one command.</h1>
       <p class="lead">Your Markdown, callouts, tabs, redirects and navigation come across, written in the open (a clean-room importer, not a copied one).</p>
     </div>
@@ -208,7 +206,7 @@ export function buildMigrationPage(m: MigrationGuide): BuiltPage {
   const body = `
   <section class="hero" style="padding:56px 0 36px;">
     <div class="container">
-      <div class="eyebrow"><a href="/migrate" style="color:inherit;">Migrate</a> &middot; ${esc(m.source)}</div>
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="/migrate">Migrate</a> / ${esc(m.source)}</nav>
       <h1>${esc(m.headline)}</h1>
       <p class="lead">${esc(m.summary)}</p>
       <div class="hero-actions">
@@ -264,7 +262,6 @@ export function buildFeaturesIndexPage(): BuiltPage {
   const body = `
   <section class="hero" style="padding:56px 0 40px;">
     <div class="container">
-      <div class="eyebrow">Every feature, Apache-2.0</div>
       <h1>What MDX.new does.</h1>
       <p class="lead">Everything below is in the open-source build, with nothing held back for a paid plan.</p>
     </div>
@@ -295,7 +292,7 @@ export function buildFeaturePage(f: FeatureDetail): BuiltPage {
   const body = `
   <section class="hero" style="padding:56px 0 40px;">
     <div class="container">
-      <div class="eyebrow"><a href="/features" style="color:inherit;">Features</a></div>
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="/features">Features</a></nav>
       <h1>${esc(f.name)}</h1>
       <p class="lead">${esc(f.summary)}</p>
       <div class="hero-actions">

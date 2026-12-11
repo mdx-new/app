@@ -4,7 +4,7 @@ description: Publish a static site, or run the server with Docker, and keep it b
 pageType: how-to
 ---
 
-Everything MDX.new does can run on your own machines. There is no paid edition and no licence
+Everything MDX.new does can run on your own machines. There is no paid edition and no license
 key.
 
 ## Which setup do you need?
@@ -204,7 +204,7 @@ Logs are written to standard output, one JSON record per line.
 
 ## What leaves your server
 
-Nothing, unless you set it up. There is no telemetry, update check or licence server. The only
+Nothing, unless you set it up. There is no telemetry, update check or license server. The only
 outgoing connections are the ones you configure: your mail server, sign-in provider, GitHub or
 Git host, S3 storage and AI model.
 

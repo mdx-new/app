@@ -17,7 +17,7 @@ const SLACK_TOKEN = 'xoxb-123456789012-AbCdEfGhIjKl';
 const kinds = (text: string) => scanSecrets(text).map((finding) => finding.kind);
 
 describe('secrets', () => {
-  it('recognises the kinds it is meant to', () => {
+  it('recognizes the kinds it is meant to', () => {
     expect(kinds(`-----BEGIN RSA PRIVATE KEY-----\nMIIE...\n-----END RSA PRIVATE KEY-----`)).toEqual([
       'private key',
     ]);
@@ -28,7 +28,7 @@ describe('secrets', () => {
     expect(kinds(`slack: ${SLACK_TOKEN}`)).toEqual(['slack token']);
   });
 
-  it('recognises assignments and environment lines with a plausible value', () => {
+  it('recognizes assignments and environment lines with a plausible value', () => {
     expect(kinds('password = "hunter2hunter2"')).toEqual(['credential assignment']);
     expect(kinds('token: abc123def456ghi789')).toEqual(['credential assignment']);
     expect(kinds('api_key=Zx9Qw8Er7Ty6')).toEqual(['credential assignment']);

@@ -125,7 +125,7 @@ silently change who may read a page.
 
 ## `theme.json`
 
-Presets, colours, fonts, corner shape and layout. See
+Presets, colors, fonts, corner shape and layout. See
 [Change how the site looks](./customize.md).
 
 ## Page front matter

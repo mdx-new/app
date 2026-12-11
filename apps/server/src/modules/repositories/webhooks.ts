@@ -1,6 +1,6 @@
 /**
  * What happens when GitHub tells us something changed. The signature is checked before
- * this is called; repeated deliveries are recognised and ignored.
+ * this is called; repeated deliveries are recognized and ignored.
  */
 import { z } from 'zod';
 import type { Platform } from '../../platform/index.ts';

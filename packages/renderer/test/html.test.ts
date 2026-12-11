@@ -60,7 +60,7 @@ describe('pages', () => {
     expect(html).toContain('class="anchor" href="#one"');
   });
 
-  it('colours code with classes only, and marks lines', async () => {
+  it('colors code with classes only, and marks lines', async () => {
     const { html } = await render(
       '```ts title="a.ts" {1}\nconst a = "x";\nlet b = 2; // [!code ++]\nold(); // [!code --]\n```',
     );

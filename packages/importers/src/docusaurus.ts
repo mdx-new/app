@@ -487,7 +487,7 @@ interface ConvertContext {
   /** The page in the new project, for the report. */
   file: string;
   report: ImportReport;
-  /** False turns tab groups into labelled sections instead (a page that cannot be MDX). */
+  /** False turns tab groups into labeled sections instead (a page that cannot be MDX). */
   tabs?: boolean;
   /** True inside a tab group, where a tab is a tab. */
   inTabs?: boolean;
@@ -583,7 +583,7 @@ function render(tag: string, attrs: string, body: string[], context: ConvertCont
     case 'Tabs': {
       count(report, 'tab groups');
       const inner = convertBody(dedent(body), { ...context, inTabs: true });
-      // A page that cannot be MDX keeps the tab bodies as labelled sections.
+      // A page that cannot be MDX keeps the tab bodies as labeled sections.
       if (context.tabs === false) return inner;
       return ['<Tabs>', '', ...inner, '', '</Tabs>'];
     }
@@ -937,7 +937,7 @@ function slugName(file: string, slug: string, report: ImportReport): string {
     );
     return file;
   }
-  // An absolute slug is normalised with its leading slash kept; the file path has none.
+  // An absolute slug is normalized with its leading slash kept; the file path has none.
   joined = joined.replace(/^\/+/, '');
   if (clean.endsWith('/')) joined = path.posix.join(joined, 'index');
   if (PAGE.test(joined)) return joined.replace(PAGE, extension);
@@ -1517,10 +1517,10 @@ export function importDocusaurus(options: DocusaurusOptions): ImportResult {
       if (parsed.diagnostics.some((entry) => entry.severity === 'error')) {
         if (hasComponents(converted)) {
           // The page is not valid MDX even after cleaning (unusual HTML, a stray <…>), so
-          // keep it as Markdown and turn its tabs into labelled sections.
+          // keep it as Markdown and turn its tabs into labeled sections.
           report.converted = counts;
           converted = convert(false);
-          note(report.warnings, file, 'Tabs became labelled sections: the page would not parse as MDX.');
+          note(report.warnings, file, 'Tabs became labeled sections: the page would not parse as MDX.');
         } else
           note(
             report.warnings,

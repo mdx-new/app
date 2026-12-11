@@ -87,7 +87,7 @@ function NavigationWorkspace({ source }: { source: NavigationSource }) {
   };
 
   /**
-   * Swaps an entry with its neighbour. `order` is rewritten from the entries
+   * Swaps an entry with its neighbor. `order` is rewritten from the entries
    * every time, so the saved `_meta.json` order can never disagree with what
    * the editor shows.
    */

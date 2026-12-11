@@ -264,7 +264,7 @@ async function checkStage3Flows(
     await page.goto(`${origin}/_studio/projects/${projectId}/theme`, { waitUntil: 'load' });
     await page.getByRole('heading', { name: 'theme.json' }).waitFor({ state: 'visible', timeout: TIME });
     await page.locator('label', { hasText: 'Meadow' }).click();
-    const brandInput = page.getByRole('textbox', { name: 'Brand colour', exact: true });
+    const brandInput = page.getByRole('textbox', { name: 'Brand color', exact: true });
     await brandInput.fill('#1D6A4B');
     const previewSwitch = page.locator('.st-editor-switch');
     if (await previewSwitch.isVisible()) await previewSwitch.locator('label', { hasText: 'Preview' }).click();

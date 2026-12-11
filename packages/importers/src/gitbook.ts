@@ -270,7 +270,7 @@ interface ConvertContext {
   report: ImportReport;
   /** Reads an included file. Returns null when it is missing. */
   read: (relative: string) => string | null;
-  /** False turns tab groups into labelled sections instead (a page that cannot be MDX). */
+  /** False turns tab groups into labeled sections instead (a page that cannot be MDX). */
   tabs?: boolean;
   /** True inside a tab group, where a tab is a tab. */
   inTabs?: boolean;
@@ -355,7 +355,7 @@ function render(name: string, attrs: string, body: string[], context: ConvertCon
     case 'tabs': {
       count(report, 'tab groups');
       const inner = convertLines(body, { ...context, inTabs: true });
-      // A page that cannot be MDX keeps the tab bodies as labelled sections.
+      // A page that cannot be MDX keeps the tab bodies as labeled sections.
       if (context.tabs === false) return inner;
       return ['<Tabs>', '', ...inner, '', '</Tabs>'];
     }
@@ -731,10 +731,10 @@ export function importGitbook(options: GitbookOptions): ImportResult {
       const parsed = parsePage(mdx, { file, format: 'mdx' });
       if (parsed.diagnostics.some((entry) => entry.severity === 'error')) {
         // The page is not valid MDX even after cleaning (unusual HTML, a stray <…>), so
-        // keep it as Markdown and turn its tabs into labelled sections.
+        // keep it as Markdown and turn its tabs into labeled sections.
         report.converted = counts;
         converted = convertLines(body.split('\n'), { file, report, read, tabs: false }).join('\n');
-        note(report.warnings, file, 'Tabs became labelled sections: the page would not parse as MDX.');
+        note(report.warnings, file, 'Tabs became labeled sections: the page would not parse as MDX.');
       } else {
         converted = mdx;
         name = name.replace(PAGE, '.mdx');

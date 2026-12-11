@@ -93,7 +93,7 @@ function writeThrough(area: HTMLTextAreaElement, edit: Edit): void {
   }
 }
 
-/** Whether a block has a neighbour it may move past. */
+/** Whether a block has a neighbor it may move past. */
 function canMove(blocks: Block[], index: number, step: -1 | 1): boolean {
   let at = index + step;
   while (at >= 0 && at < blocks.length && blocks[at]!.kind === 'blank') at += step;

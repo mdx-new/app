@@ -375,7 +375,7 @@ describe('defects found in review', () => {
     });
     expect(result.report.converted['tab groups']).toBe(1);
     expect(read(out, 'docs/page.md')).toContain('**npm**');
-    expect(warnings(result)).toMatch(/Tabs became labelled sections/);
+    expect(warnings(result)).toMatch(/Tabs became labeled sections/);
   });
 
   it('copies hidden files and follows symlinks', () => {

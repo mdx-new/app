@@ -7,7 +7,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { buildMarketingSite } from '../src/build.ts';
+import { buildMarketingSite, normalizeBase, withBasePath } from '../src/build.ts';
 import { esc } from '../src/layout.ts';
 
 // A fresh folder per run, so a stale page from an earlier build cannot make a
@@ -105,6 +105,21 @@ describe('MDX.new marketing site (apps/web)', () => {
     expect(cssBytes).toBeLessThan(20_000);
     expect(webJsBytes).toBeLessThan(10_000);
     expect(pgJsBytes).toBeLessThan(20_000);
+  });
+
+  // A repository site on GitHub Pages lives in a folder, so every root address needs the
+  // folder in front of it or the page loads with no styles and dead links.
+  it('puts a base folder in front of root addresses, and leaves other addresses alone', () => {
+    expect(normalizeBase(undefined)).toBe('');
+    expect(normalizeBase('/app/')).toBe('/app');
+    expect(normalizeBase('app')).toBe('/app');
+    const html =
+      '<a href="/pricing">x</a><img src="/assets/a.png"><a href="//cdn.test/x">y</a><a href="https://a.test/">z</a>';
+    expect(withBasePath(html, '/app')).toBe(
+      '<a href="/app/pricing">x</a><img src="/app/assets/a.png"><a href="//cdn.test/x">y</a><a href="https://a.test/">z</a>',
+    );
+    expect(withBasePath("src:url('/assets/f.woff2')", '/app')).toBe("src:url('/app/assets/f.woff2')");
+    expect(withBasePath(html, '')).toBe(html);
   });
 
   it('escapes HTML safely in esc()', () => {

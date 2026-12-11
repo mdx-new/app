@@ -542,7 +542,7 @@ interface ConvertContext {
   /** The page in the new project, for the report. */
   file: string;
   report: ImportReport;
-  /** False turns tab groups into labelled sections instead (a page that cannot be MDX). */
+  /** False turns tab groups into labeled sections instead (a page that cannot be MDX). */
   tabs?: boolean;
   /** True inside a tab group, where a tab is a tab. */
   inTabs?: boolean;
@@ -703,7 +703,7 @@ function render(tag: string, attrs: string, body: string[], context: ConvertCont
         tabTitles: titles,
         tabAt: { next: 0 },
       });
-      // A page that cannot be MDX keeps the tab bodies as labelled sections.
+      // A page that cannot be MDX keeps the tab bodies as labeled sections.
       if (context.tabs === false) return inner;
       return ['<Tabs>', '', ...inner, '', '</Tabs>'];
     }
@@ -1335,10 +1335,10 @@ export function importNextra(options: NextraOptions): ImportResult {
       if (parsed.diagnostics.some((entry) => entry.severity === 'error')) {
         if (hasComponents(converted)) {
           // The page is not valid MDX even after cleaning (unusual HTML, a stray <…>), so
-          // keep it as Markdown and turn its tabs into labelled sections.
+          // keep it as Markdown and turn its tabs into labeled sections.
           report.converted = counts;
           converted = convert(false);
-          note(report.warnings, page.file, 'Tabs became labelled sections: the page would not parse as MDX.');
+          note(report.warnings, page.file, 'Tabs became labeled sections: the page would not parse as MDX.');
         } else
           note(
             report.warnings,

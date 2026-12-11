@@ -67,7 +67,7 @@ export function normaliseLine(line: string): string {
 /**
  * Whether `line` appears in `text` as whole words.
  *
- * Both sides are already normalised to single spaces, so the only way a substring match
+ * Both sides are already normalized to single spaces, so the only way a substring match
  * can lie is by starting or ending inside a word.
  */
 function containsLine(text: string, line: string): boolean {

@@ -35,7 +35,7 @@ MDX.new refuses all three:
 | Promise | What it means in practice |
 | --- | --- |
 | **Plain files** | Your pages are Markdown in your Git repository. Stop using MDX.new and you still have them. |
-| **Apache-2.0, no gating** | Every feature is in this repository. There is no paid edition, no licence key, no feature flag that turns on when you pay. |
+| **Apache-2.0, no gating** | Every feature is in this repository. There is no paid edition, no license key, no feature flag that turns on when you pay. |
 | **Self-hostable to the last feature** | The same container runs everything. Nothing phones home. There is no telemetry to turn off. |
 | **No lock-in** | SQLite or PostgreSQL. Local disk or any S3-compatible bucket. Any OpenAI-compatible model, or none. |
 | **Agent-native** | An MCP server, a command line and a skill file, so coding agents can read your docs and propose changes to them. |
@@ -45,7 +45,7 @@ MDX.new refuses all three:
 | | |
 | --- | --- |
 | **Content** | Markdown and MDX, front matter, admonitions, tabs, code blocks with highlighting, Mermaid diagrams, images with light and dark variants, heading anchors, versioned pages, audience-gated pages |
-| **Site** | Static HTML with no framework runtime, a full light and dark theme from one brand colour, margin notes, API reference pages, your own CSS and JavaScript, replaceable layout parts, `llms.txt`, Markdown copies of every page, sitemaps |
+| **Site** | Static HTML with no framework runtime, a full light and dark theme from one brand color, margin notes, API reference pages, your own CSS and JavaScript, replaceable layout parts, `llms.txt`, Markdown copies of every page, sitemaps |
 | **Editing** | Fix a page in the browser, as text or block by block in a visual mode, beside a live preview; every save is a change someone reviews, then a pull request |
 | **Search** | A static BM25 index built with the site, with typo tolerance, no service to run |
 | **Server** | Sign-in (email link, OIDC, GitHub), a password for reader-only access, organizations and roles, private pages, deploy tokens, GitHub App builds, previews, rollbacks |
@@ -93,7 +93,7 @@ The documentation is built with MDX.new and lives in [`apps/docs/docs`](apps/doc
 | [Authoring](apps/docs/docs/authoring.md) | Let an agent write the docs, and keep a person in charge |
 | [Agents](apps/docs/docs/agents.md) | MCP, `llms.txt`, the command line, offline bundles |
 | [Assistant](apps/docs/docs/assistant.md) | Turn on the Ask box and keep private pages private |
-| [Customize](apps/docs/docs/customize.md) | Themes, colours, fonts, a look per section, your own CSS |
+| [Customize](apps/docs/docs/customize.md) | Themes, colors, fonts, a look per section, your own CSS |
 | [Import a site](apps/docs/docs/import-a-site.md) | Move over from MkDocs, Mintlify, GitBook, Docusaurus or Nextra |
 | [Write a plugin](apps/docs/docs/plugins.md) | Change pages or add files during the build |
 | [Connect a repository](apps/docs/docs/connect-a-repository.md) | Build on every push |
@@ -161,5 +161,5 @@ the design. Start with [`CONTRIBUTING.md`](CONTRIBUTING.md).
 [Apache-2.0](LICENSE). It includes an express patent grant, which is the main reason to
 prefer it over MIT for a project like this.
 
-The licence covers the code, not the name: forking is welcome and needs no permission, but
+The license covers the code, not the name: forking is welcome and needs no permission, but
 give your fork its own name. Third-party material is credited in [`NOTICE`](NOTICE).

@@ -1,6 +1,6 @@
 /**
  * Icons by name: the design system's own set first, then the full Lucide set (ISC
- * licence). Write `lucide:name` to ask for Lucide's version specifically.
+ * license). Write `lucide:name` to ask for Lucide's version specifically.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';

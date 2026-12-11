@@ -12,7 +12,7 @@ export interface ConvertContext {
   /** Reads a file for a snippet include. Returns null when it is missing. */
   read?: (relative: string) => string | null;
   report: ImportReport;
-  /** False turns tab groups into labelled sections instead (a page that cannot be MDX). */
+  /** False turns tab groups into labeled sections instead (a page that cannot be MDX). */
   tabs?: boolean;
 }
 

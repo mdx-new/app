@@ -41,7 +41,7 @@ export class WorkspaceError extends Error {
  * Turns what a caller typed into a safe path inside the documentation folder.
  *
  * Agents paste all sorts of things: `/guide/install`, `docs/guide/install.mdx`, or a path
- * with `..` in it. Only the last is refused; the others are normalised.
+ * with `..` in it. Only the last is refused; the others are normalized.
  */
 export function safePath(workspace: Pick<Workspace, 'root' | 'contentDir'>, file: string): string {
   const value = file.trim().replace(/\\/g, '/');

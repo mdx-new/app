@@ -30,7 +30,7 @@ export function applyEdit(markdown: string, edit: Edit): string {
 /**
  * Moves a block past the next block in a direction, stepping over blank runs.
  * The two blocks trade places and everything between them stays as it was.
- * Returns null at the ends of the page, or when the neighbour is front matter.
+ * Returns null at the ends of the page, or when the neighbor is front matter.
  */
 export function moveBlock(markdown: string, index: number, step: -1 | 1): Edit | null {
   const blocks = splitBlocks(markdown);
@@ -54,7 +54,7 @@ export function moveBlock(markdown: string, index: number, step: -1 | 1): Edit |
   }
   const text = top + middle + bottom;
   // Where the moved block now begins: at the top of the region going up, after
-  // the neighbour (and the gap) going down.
+  // the neighbor (and the gap) going down.
   const focus = step < 0 ? first.start : first.start + top.length + middle.length;
   return { from: first.start, to: second.end, text, focus };
 }

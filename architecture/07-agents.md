@@ -109,7 +109,7 @@ Documentation and repository text can contain instructions aimed at a model. Thi
 | A fork pull request carries hostile text | Agent tasks never start automatically from forks |
 | A poisoned edit slips into docs | A person accepts every hunk |
 
-Our MCP output is labelled as documentation content. What a third-party agent does with it is outside our control, and the docs should say so.
+Our MCP output is labeled as documentation content. What a third-party agent does with it is outside our control, and the docs should say so.
 
 ## 7. Evaluation
 

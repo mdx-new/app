@@ -35,7 +35,7 @@ export interface ApiOptions extends LoadSpecOptions {
 
 const METHODS = ['get', 'post', 'put', 'patch', 'delete', 'head', 'options', 'trace'];
 
-/** The same colour for a method here and in the sidebar. */
+/** The same color for a method here and in the sidebar. */
 const METHOD_TONES: Record<string, string> = {
   get: 'info',
   post: 'success',

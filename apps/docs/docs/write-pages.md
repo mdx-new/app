@@ -123,7 +123,7 @@ checked:
 
 Under the title, a small pip then shows whether that claim still holds. A solid pip with a
 tick means **Checked by Maya Reyes on Dec 1, 2026**. If the page has changed in Git since that
-day, the pip becomes a warning ring labelled **Not checked since it changed**, and the build
+day, the pip becomes a warning ring labeled **Not checked since it changed**, and the build
 prints a warning naming the file. Both carry the full sentence for screen readers, and the
 same text as a tooltip.
 

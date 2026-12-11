@@ -34,3 +34,6 @@ design/screenshots/_wip/
 .mcp.json
 opencode.jsonc
 HANDOFF.md
+
+# Per-developer Impeccable settings (the shared config.json is committed).
+.impeccable/config.local.json

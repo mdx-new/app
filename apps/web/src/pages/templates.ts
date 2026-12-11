@@ -34,7 +34,7 @@ const SITE_PRESETS = [
     id: 'meadow',
     name: 'Meadow',
     swatch: '#15803D',
-    tagline: 'Soft greens and rounded cards. Approachable for help centres.',
+    tagline: 'Soft greens and rounded cards. Approachable for help centers.',
   },
 ];
 
@@ -94,7 +94,7 @@ const PAGE_TEMPLATES = [
 ];
 
 export function buildTemplatesPage(): { path: string; title: string; llmsSummary: string; html: string } {
-  // The preview is one sample page whose colours are swapped by the script when
+  // The preview is one sample page whose colors are swapped by the script when
   // a preset is picked, so every preset is shown on identical content.
   const path = '/templates';
   const title = 'Themes and page templates';
@@ -117,7 +117,6 @@ export function buildTemplatesPage(): { path: string; title: string; llmsSummary
   const body = `
   <section class="hero" style="padding:56px 0 40px;">
     <div class="container">
-      <div class="eyebrow">Five themes &middot; Ten templates</div>
       <h1>Start from a good default, then change everything.</h1>
       <p class="lead">Every preset is checked for WCAG 2.2 AA contrast in light and dark. Switch between them below to see for yourself.</p>
       <div class="hero-actions">
@@ -171,7 +170,6 @@ export function buildTemplatesPage(): { path: string; title: string; llmsSummary
 
   <section class="section">
     <div class="container">
-      <div class="eyebrow">Built into the editor and the CLI</div>
       <h2>Ten page templates</h2>
       <p class="lead">No blank page to stare at. Each template writes front matter, headings, callouts and components into a new Markdown file.</p>
       <div class="grid-3" style="margin-top:20px;">${pageCards}</div>

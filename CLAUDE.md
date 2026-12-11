@@ -16,7 +16,7 @@ Milestones 1 to 16 are built. The owner sent design research (`research/design/`
 | `product/` | **Product definition.** Start at `product/README.md`. Vision (01), users (02), differentiation (03), scored feature list (04), MVP (05), future features (06), open-source strategy (07), free vs paid (08), roadmap (09), technical direction (10). Scored data: `product/data/features.csv`. |
 | `design/` | **Design system and nine interface prototypes.** Open `design/index.html`; read `design/README.md`. Tokens in `design/tokens/tokens.json` (source of truth; run `python3 design/tools/build-tokens.py` then `check-contrast.py`). Docs 01–07 cover direction, foundations, motion and responsive, components, interfaces, copy and QA. |
 | `architecture/` | **Technical architecture** (design only, 2026-12-06). Start at `architecture/README.md`. Overview (01), technology selection (02), monorepo (03), content (04), database (05), API (06), agents (07), permissions and security (08), self-hosting (09), validation, conflicts and sources (10). |
-| `brand/` | Logo files, colours, type and writing voice. |
+| `brand/` | Logo files, colors, type and writing voice. |
 | `PLAN.md` | **The product plan and order of work**, with standing decisions and what the owner must supply. |
 | `PROJECT-STATUS.md` | **What is built and verified**, per milestone and per MVP feature. |
 | `apps/`, `packages/` | The product code (TypeScript, pnpm workspace). |
@@ -24,7 +24,7 @@ Milestones 1 to 16 are built. The owner sent design research (`research/design/`
 | `compose.yaml`, `deploy/` | Docker setup and reverse proxy examples. User guides in `apps/docs/docs/`. |
 
 ## Key decisions (made in the product definition; reversible unless noted)
-* **Licence: Apache-2.0** (owner's preference, 2026-12-06). **No feature restrictions between self-hosted and Cloud.**
+* **License: Apache-2.0** (owner's preference, 2026-12-06). **No feature restrictions between self-hosted and Cloud.**
 * **Four parts, one codebase:** Core (CLI + build engine), Server (optional: private docs, AI assistant, MCP, analytics), Studio (visual editor over Git), Cloud (paid hosted).
 * **Plain files in the user's Git repo** are always the source of truth (plain-files guarantee).
 * **Free = anything you can run yourself** (169 of 179 features). **Paid = Cloud operations + enterprise assurances only** (hosting, SOC 2, SLA, residency, support). No seat, site or credit meters. Prices in `product/08-free-vs-paid.md` are untested hypotheses.
@@ -58,6 +58,7 @@ Team size and funding (the biggest schedule driver: MVP ≈ month 14.5 with 5 pe
 
 ## Working rules for this project
 * Keep this file and `PLAN.md` updated as decisions change.
+* **US English everywhere** (color, behavior, license, organize), decided 2026-12-10 by the owner. It had been mixed: the website and docs said "colour" while the dashboard said "color".
 * Cite original sources with URLs for any new research claim; mark snippet-only evidence.
 * Never publish `.env`, `data/` or `launch/` (the owner's private setup notes; Git ignores all three).
 * Code layout: `apps/` (cli, server, studio, docs) and `packages/`; see `architecture/03-monorepo.md` and the differences listed in `PROJECT-STATUS.md`.

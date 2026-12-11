@@ -251,7 +251,7 @@ const lines = [
   '',
   'The content is the same, but the tools are not doing the same work.',
   '',
-  '- Each tool runs with its default theme and default plugins. That means different amounts of client JavaScript, different search, different syntax highlighting and different image handling. MDX.new optimises images and writes a search index; Docusaurus and Starlight ship their own larger bundles; Zensical is a Python static site generator with a much smaller client.',
+  '- Each tool runs with its default theme and default plugins. That means different amounts of client JavaScript, different search, different syntax highlighting and different image handling. MDX.new optimizes images and writes a search index; Docusaurus and Starlight ship their own larger bundles; Zensical is a Python static site generator with a much smaller client.',
   '- Minification, code splitting and caching differ. Docusaurus and Next.js cache heavily between runs; the caches are deleted first, but their internal caches still work differently within one build.',
   '- Peak memory includes the runtime that ran the build (Node or Python), not only the site generator.',
   "- Starlight and Fumadocs are frameworks around Astro and Next.js, so their numbers are partly those frameworks' numbers.",

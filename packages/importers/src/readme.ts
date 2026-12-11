@@ -940,7 +940,7 @@ export function importReadme(options: ReadmeOptions): ImportResult {
   const favicon = settings.favicon ? assetPath(settings.favicon) : undefined;
   if (favicon) config.favicon = favicon;
 
-  // A colour is a theme setting, not a site setting: theme.json holds it.
+  // A color is a theme setting, not a site setting: theme.json holds it.
   let brand: string | undefined;
   if (settings.colour) {
     const hex = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(settings.colour);
@@ -951,7 +951,7 @@ export function importReadme(options: ReadmeOptions): ImportResult {
       note(
         report.warnings,
         settingsName,
-        `The primary colour "${settings.colour}" is not a hex colour, so it was not carried over.`,
+        `The primary color "${settings.colour}" is not a hex color, so it was not carried over.`,
       );
     }
   }

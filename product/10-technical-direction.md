@@ -84,9 +84,9 @@ This is a **direction**, not a design. It records the technical choices the prod
   * Web-authored content (Studio, Cloud) uses a **component allowlist** with declarative props only.
   * Repo-authored custom components are trusted by the repo owner and compiled at build time in a sandboxed build.
 * **Origin isolation:** on Cloud each tenant gets its own origin; docs never share cookies with a customer's app. Self-hosters get a documented recipe for subpath mounting that avoids sharing cookies (NAV-05).
-* **Headers:** strict Content-Security-Policy by default; sanitised SVG and HTML; no inline scripts without nonces.
+* **Headers:** strict Content-Security-Policy by default; sanitized SVG and HTML; no inline scripts without nonces.
 * **Git access:** fine-grained app tokens with least privilege and rotation (SEC-03).
-* **Agent safety:** docs are an injection surface. AGT-12 labels provenance, strips hidden instructions in an optional mode, and sanitises tool output.
+* **Agent safety:** docs are an injection surface. AGT-12 labels provenance, strips hidden instructions in an optional mode, and sanitizes tool output.
 * **Disclosure and audit:** public threat model, `security.txt`, coordinated disclosure, third-party audit before Cloud GA.
 
 ## 6. Data model (conceptual)

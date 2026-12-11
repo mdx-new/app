@@ -14,7 +14,6 @@ export function buildPricingPage(): { path: string; title: string; llmsSummary: 
   const body = `
   <section class="hero" style="padding:56px 0 40px;">
     <div class="container">
-      <div class="eyebrow">Apache-2.0 &middot; No feature walls</div>
       <h1>Free to run yourself. You would only pay for hosting.</h1>
       <p class="lead">
         Sign-in, visual editing, themes, OpenAPI Try-it, private docs and the AI features are not kept for a paid plan. Hosting it for you is the only thing we would charge for, and that service is planned, not open yet.
@@ -95,7 +94,6 @@ export function buildSecurityPage(): { path: string; title: string; llmsSummary:
   const body = `
   <section class="hero" style="padding:56px 0 40px;">
     <div class="container">
-      <div class="eyebrow">Security</div>
       <h1>How MDX.new keeps your docs and agents safe.</h1>
       <p class="lead">
         Documentation sits on your domain and connects to your Git repository, so the safeguards are covered by tests rather than promised here.

@@ -13,7 +13,7 @@ ordinary files in your own repository, so you can edit them with any tool and le
   MkDocs project over, with a report of what changed.
 - [Settings](./configuration.md): every server setting and every site option.
 - [Work on MDX.new](./local-development.md): run the source code and check a change.
-- [Change how the site looks](./customize.md): your brand colour, presets, fonts, logo and CSS.
+- [Change how the site looks](./customize.md): your brand color, presets, fonts, logo and CSS.
 - [Margin notes, API examples and shortcuts](./write-pages.md): what pages can do for readers.
 - [Edit pages in the dashboard](./edit-in-the-dashboard.md): change a page in the browser and
   send it for review.

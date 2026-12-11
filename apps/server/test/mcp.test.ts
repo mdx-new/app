@@ -284,7 +284,7 @@ describe('the agent report', () => {
     expect(calls(last, 'list_versions')).toBe(calls(after, 'list_versions') + 1);
   });
 
-  it('summarises one project only, and the totals add up', async () => {
+  it('summarizes one project only, and the totals add up', async () => {
     const data = await report();
     expect(data.calls).toBeGreaterThan(0);
     expect(data.calls).toBe(data.totals.reduce((sum, row) => sum + row.calls, 0));

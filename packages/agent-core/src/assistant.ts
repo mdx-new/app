@@ -78,7 +78,7 @@ export interface AssistantInput {
 /**
  * The earlier exchange, written above the question it belongs to.
  *
- * It is labelled, and kept before the numbered pages, so the model reads it as what was
+ * It is labeled, and kept before the numbered pages, so the model reads it as what was
  * said before rather than as documentation it may quote. It cannot add a page: the pages
  * are retrieved for this reader first, and this text never touches that search.
  */

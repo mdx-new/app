@@ -29,7 +29,7 @@ const MIME: Record<string, string> = {
 
 const server = createServer((req, res) => {
   const url = new URL(req.url ?? '/', `http://localhost:${port}`);
-  // The request path is untrusted: normalise it and strip any leading ".."
+  // The request path is untrusted: normalize it and strip any leading ".."
   // segments, then (below) refuse anything that still resolves outside the
   // output folder, so no request can read another file on this machine.
   const cleanPath = decodeURIComponent(url.pathname).replace(/\/+$/, '') || '/';

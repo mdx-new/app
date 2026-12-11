@@ -421,10 +421,10 @@ export function importMkdocs(options: MkdocsOptions): ImportResult {
       const parsed = parsePage(mdx, { file, format: 'mdx' });
       if (parsed.diagnostics.some((entry) => entry.severity === 'error')) {
         // The page is not valid MDX even after cleaning (unusual HTML, a stray <…>), so
-        // keep it as Markdown and turn its tabs into labelled sections.
+        // keep it as Markdown and turn its tabs into labeled sections.
         report.converted = counts;
         converted = convertMarkdown(body, { file, read, report, tabs: false });
-        note(report.warnings, file, 'Tabs became labelled sections: the page would not parse as MDX.');
+        note(report.warnings, file, 'Tabs became labeled sections: the page would not parse as MDX.');
       } else {
         converted = mdx;
         name = file.replace(PAGE, '.mdx');
@@ -672,7 +672,7 @@ export function importMkdocs(options: MkdocsOptions): ImportResult {
     note(
       report.warnings,
       'mkdocs.yml',
-      'The Material palette (named colours) was not carried over. Set a brand colour in theme.json instead.',
+      'The Material palette (named colors) was not carried over. Set a brand color in theme.json instead.',
     );
 
   write(path.join(out, 'IMPORT-REPORT.md'), reportMarkdown(report));

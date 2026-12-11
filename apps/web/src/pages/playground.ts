@@ -1,6 +1,6 @@
 /**
  * `/playground`: the editor and theme customizer anyone can try without an
- * account. The page is static HTML; all of the behaviour is in
+ * account. The page is static HTML; all of the behavior is in
  * `assets/playground.js`, which only this page loads.
  */
 import { cliPill, renderPage } from '../layout.ts';
@@ -9,15 +9,14 @@ export function buildPlaygroundPage(): { path: string; title: string; llmsSummar
   const path = '/playground';
   const title = 'Playground';
   const description =
-    'Try MDX.new in your browser, no account needed: edit Markdown, try the five themes, change colours and type, and copy the theme.json you end up with.';
+    'Try MDX.new in your browser, no account needed: edit Markdown, try the five themes, change colors and type, and copy the theme.json you end up with.';
 
   const body = `
   <section class="hero" style="padding:44px 0 56px;">
     <div class="container">
-      <div class="eyebrow">No account &middot; Runs in your browser</div>
       <h1 style="font-size:clamp(30px,4vw,44px);">Try MDX.new here.</h1>
       <p class="lead" style="margin-bottom:18px;">
-        Write Markdown on the left and see the page on the right. The <strong>Theme</strong> tab has all five presets, with contrast measured as you change a colour.
+        Write Markdown on the left and see the page on the right. There is nothing to install and no account, and it runs in your browser. The <strong>Theme</strong> tab has all five presets, with contrast measured as you change a color.
       </p>
       <div class="hero-actions" style="margin-bottom:8px;">
         ${cliPill('npx @mdxnew/cli init my-docs')}
@@ -61,9 +60,9 @@ export function buildPlaygroundPage(): { path: string; title: string; llmsSummar
             </div>
 
             <div class="pg-field">
-              <label for="pg-accent-hex">Accent colour <span class="subtle">Try #FFEE55 to test auto-fix</span></label>
+              <label for="pg-accent-hex">Accent color <span class="subtle">Try #FFEE55 to test auto-fix</span></label>
               <div style="display:flex;gap:8px;align-items:center;">
-                <input id="pg-accent" type="color" value="#06688F" aria-label="Accent colour picker" style="width:40px;height:34px;border:1px solid var(--border-strong);border-radius:6px;background:none;cursor:pointer;">
+                <input id="pg-accent" type="color" value="#06688F" aria-label="Accent color picker" style="width:40px;height:34px;border:1px solid var(--border-strong);border-radius:6px;background:none;cursor:pointer;">
                 <input id="pg-accent-hex" type="text" value="#06688F" style="flex:1;font-family:var(--font-mono);">
               </div>
             </div>
@@ -109,7 +108,7 @@ export function buildPlaygroundPage(): { path: string; title: string; llmsSummar
     path,
     title,
     llmsSummary:
-      'A no-account MDX.new playground: a live Markdown editor, the five presets, an accent colour with a measured contrast ratio and one-click fix, layout sliders, and a copyable theme.json.',
+      'A no-account MDX.new playground: a live Markdown editor, the five presets, an accent color with a measured contrast ratio and one-click fix, layout sliders, and a copyable theme.json.',
     html: renderPage(
       {
         path,

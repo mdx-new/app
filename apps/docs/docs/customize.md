@@ -1,6 +1,6 @@
 ---
 title: Change how the site looks
-description: Presets, colours, fonts, logo, your own CSS and JavaScript, and replacing parts of the layout.
+description: Presets, colors, fonts, logo, your own CSS and JavaScript, and replacing parts of the layout.
 pageType: how-to
 ---
 
@@ -8,15 +8,15 @@ The look is set by two files at the top of your project: `theme.json` for how th
 `docs.config.json` for your name, logo and links. Both are checked when you build, with the
 line of any mistake. While `docs dev` is running, changes appear as soon as you save.
 
-## Start from your brand colour
+## Start from your brand color
 
 ```json title="theme.json"
 { "brand": "#1f6feb" }
 ```
 
-That one line builds a complete light and dark colour scheme: page, text, borders, code and
-highlights. Every text colour is worked out from the background behind it, so it stays readable
-even if your brand colour is very light.
+That one line builds a complete light and dark color scheme: page, text, borders, code and
+highlights. Every text color is worked out from the background behind it, so it stays readable
+even if your brand color is very light.
 
 Two more choices shape the rest:
 
@@ -45,7 +45,7 @@ Every setting is optional and applies on top of the preset.
 
 | Setting in `theme.json` | What it does | Values |
 | --- | --- | --- |
-| `accent` | Colour of links and highlights | `{ "light": "#7a1fa2", "dark": "#d7a6ff" }` |
+| `accent` | Color of links and highlights | `{ "light": "#7a1fa2", "dark": "#d7a6ff" }` |
 | `appearance` | What readers see first | `system`, `light`, `dark` |
 | `font` | A built-in font | `geist` (default), `clear` (very legible), `editorial` (serif for reading), `system`, `serif` |
 | `fonts` | Your own font files | see below |
@@ -59,7 +59,7 @@ Every setting is optional and applies on top of the preset.
 | `sidebar` | `false` hides the sidebar on wide screens. Phones keep their menu | `true`, `false` |
 | `toc` | `false` hides "On this page" | `true`, `false` |
 
-If an accent colour you set yourself would be hard to read against the page, the build warns you.
+If an accent color you set yourself would be hard to read against the page, the build warns you.
 
 ## A different look for one section or page
 

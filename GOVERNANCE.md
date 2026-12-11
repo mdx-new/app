@@ -6,11 +6,11 @@ only when a real situation needs it.
 ## Promises that decisions may not break
 
 1. **Self-hosting is complete.** Every feature in the product is in this repository, under
-   the same licence, and works on your own machines. No licence keys, no paid-only switches.
+   the same license, and works on your own machines. No license keys, no paid-only switches.
 2. **Your content stays yours.** Pages are plain files in your repository.
-3. **The licence stays permissive.** The code is Apache-2.0. Contributors keep their
+3. **The license stays permissive.** The code is Apache-2.0. Contributors keep their
    copyright and sign only the [Developer Certificate of Origin](https://developercertificate.org/);
-   there is no contributor licence agreement that would let anyone relicense their work.
+   there is no contributor license agreement that would let anyone relicense their work.
 4. **Nothing reports home** unless the person running it turns that on.
 
 ## Who decides

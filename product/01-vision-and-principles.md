@@ -52,7 +52,7 @@ You asked for the product to be fast, beautiful, feature-rich, developer-friendl
 | Promise | What it means for users | How we will measure it (proposed targets) | Main features |
 |---|---|---|---|
 | **Extremely fast** | Fast for readers, authors and CI. | 10,000-page site builds in under 60 s cold and within 2 GB RAM; changing one page rebuilds in under 300 ms (dev) ; content pages ship under 30 KB of JavaScript; Lighthouse performance 98+ on the default theme. Targets are checked in a public benchmark against Docusaurus, Starlight, Fumadocs, VitePress and Zensical. | PERF-01 to PERF-07, SRCH-01 |
-| **Beautiful and customizable** | Looks designed out of the box; changeable without forking. | Two distinct presets; every colour, font, radius and spacing value is a token; any layout part (navbar, sidebar, footer, TOC, search) can be replaced by dropping in one file; works with Tailwind. | THEME-01 to THEME-07 |
+| **Beautiful and customizable** | Looks designed out of the box; changeable without forking. | Two distinct presets; every color, font, radius and spacing value is a token; any layout part (navbar, sidebar, footer, TOC, search) can be replaced by dropping in one file; works with Tailwind. | THEME-01 to THEME-07 |
 | **Feature-rich** | The things people leave other tools to get are already here. | Covers the 30 most-requested features in the research (see 04-feature-list). Rule: features cost nothing when unused (opt-in bundles, no JavaScript for features a page does not use). | All 179 features, phased |
 | **Developer-friendly** | Feels like a normal repo, not a product you must fight. | Plain MDX in Git; one config file; clear errors with file and line; a stable, small plugin API with documented semver and LTS; `docs init` to a good-looking site in under 5 minutes. | CORE-01, ECO-01, QLT-01/02, OPS-04, IMP-01 |
 | **Agent-native** | AI agents are first-class readers, locally and remotely. | Every page available as clean Markdown; a docs MCP server (local and remote) that respects the same access rules as the website; version-aware; works offline; agent traffic is measured so we can see whether it helps. | AGT-01 to AGT-13, ACC-06, VER-04 |
@@ -77,7 +77,7 @@ Each principle exists because the research showed a competitor breaking it.
 ## 7. What we are deliberately *not* building (non-goals)
 
 * **A general wiki or internal knowledge base** (Notion, Confluence territory). We build documentation sites and developer docs.
-* **A customer-support help centre** with ticketing and chat (Zendesk, Intercom territory). We offer hand-off webhooks, not a helpdesk.
+* **A customer-support help center** with ticketing and chat (Zendesk, Intercom territory). We offer hand-off webhooks, not a helpdesk.
 * **A general-purpose CMS or website builder.** Pages, blog and changelog collections are included; page-builder ambitions are not.
 * **Our own language model or vector database.** Bring your own model; retrieval is keyword-first with optional embeddings.
 * **An API gateway or developer-portal key manager** (key issuing, usage billing). We document APIs; we do not run them.

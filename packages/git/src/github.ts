@@ -327,7 +327,7 @@ export function createGitHubApp(settings: GitHubAppSettings) {
       });
     },
 
-    /** The coloured mark beside a commit or pull request. */
+    /** The colored mark beside a commit or pull request. */
     async setStatus(
       installationId: string,
       fullName: string,

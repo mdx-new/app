@@ -45,8 +45,8 @@ These come from the product principles. Each one removes whole classes of design
         │  mcp          docs MCP endpoint                                │
         ├────────────────────────────────────────────────────────────────┤
         │  identity     users, sessions, SSO, API tokens                 │
-        │  access       the single authorise() decision                  │
-        │  projects     organisations, projects, members, settings       │
+        │  access       the single authorize() decision                  │
+        │  projects     organizations, projects, members, settings       │
         │  git          repository connections, branches, commits, PRs   │
         │  publishing   builds, releases, environments, checks, rollback │
         │  retrieval    list / read / search / grep over a release       │

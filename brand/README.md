@@ -1,6 +1,6 @@
 # MDX.new brand
 
-The name and logo identify this project. The Apache licence covers the code, not these: a fork
+The name and logo identify this project. The Apache license covers the code, not these: a fork
 is welcome, but give it its own name and mark (see [`NOTICE`](../NOTICE)).
 
 ## Files
@@ -19,9 +19,9 @@ The symbol is two broken rings, one inside the other, set as if turning against 
 The outer ring has four pieces and the inner ring has three. The name is set in Geist Serif.
 
 Keep the proportions, leave clear space around the symbol of at least a quarter of its width,
-and do not draw it smaller than 16 pixels. Use one colour: navy on light, white on dark.
+and do not draw it smaller than 16 pixels. Use one color: navy on light, white on dark.
 
-## Colour
+## Color
 
 | Name | Value | What it is for |
 | --- | --- | --- |
@@ -37,7 +37,7 @@ and its darker shade is used for words.
 In dark mode the background is near-black (`#0D0D0F`), and the main button and links turn
 periwinkle (`#6389DB` and `#8CABEE`).
 
-The full set of colours, sizes and spacing is in
+The full set of colors, sizes and spacing is in
 [`design/tokens/tokens.json`](../design/tokens/tokens.json).
 
 ## Type

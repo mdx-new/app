@@ -6,8 +6,8 @@ This page says what was built in, what was actually tested, and what was **not**
 
 | Area | What the system does |
 |---|---|
-| Colour contrast | Every text and background pair in both themes is at least **4.5:1**, enforced by `tools/check-contrast.py` (33 pairs per theme). The theme customizer repairs custom accent colours automatically. |
-| Not colour alone | Status always has a word or shape: provenance pips differ by shape; badges carry text; errors carry an icon and a sentence; diffs carry `+` and `-`. |
+| Color contrast | Every text and background pair in both themes is at least **4.5:1**, enforced by `tools/check-contrast.py` (33 pairs per theme). The theme customizer repairs custom accent colors automatically. |
+| Not color alone | Status always has a word or shape: provenance pips differ by shape; badges carry text; errors carry an icon and a sentence; diffs carry `+` and `-`. |
 | Keyboard | Everything can be reached by keyboard. Menus, tabs, tree, command palette and result lists take arrow keys. Dialogs use the native `<dialog>` (focus stays inside, Esc closes). Reordering in the navigation editor works with <kbd>Alt</kbd> + arrows, as well as drag. |
 | Focus | A visible 2px vermilion focus ring on every interactive element (`:focus-visible`). |
 | Names | Icon-only buttons have `aria-label`s. Landmarks and headings are used (each page has one `h1`; heading levels do not skip). |
@@ -50,7 +50,7 @@ This page says what was built in, what was actually tested, and what was **not**
 ## How to re-run the checks
 
 ```
-# 1. Colour pairs
+# 1. Color pairs
 python3 tools/build-tokens.py
 python3 tools/check-contrast.py
 
@@ -61,7 +61,7 @@ python3 tools/check-contrast.py
 
 ## Before adding a new screen
 
-1. Use tokens and `ds-` components only. No fixed colours.
+1. Use tokens and `ds-` components only. No fixed colors.
 2. Give it exactly one `h1`, with heading levels that do not skip.
 3. Give every icon-only control an `aria-label`.
 4. Design its empty, loading, error and unsaved states.

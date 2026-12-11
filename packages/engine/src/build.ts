@@ -269,7 +269,7 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
       : visible(content.languageNav[page.language]?.[page.version] ?? []);
 
   const siteMap = siteMapOf(content);
-  // The same for every page, so it is serialised once rather than once per page.
+  // The same for every page, so it is serialized once rather than once per page.
   const siteJson = JSON.stringify(site);
   // The navigations and the site model are large and the same for many pages, so each
   // is hashed once per language and version instead of once per page.
@@ -291,7 +291,7 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
   let assembled = 0;
 
   // Pages whose look differs from the site's share one small stylesheet per look, so a
-  // section with its own colours never repeats the whole theme on every page.
+  // section with its own colors never repeats the whole theme on every page.
   const baseThemeCss = themeCss(project.theme, branding.fonts.urls);
   const themeFiles = new Map<string, OutputFile>();
   const themeHrefs = new Map<string, string | undefined>();

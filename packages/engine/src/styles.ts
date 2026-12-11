@@ -1,6 +1,6 @@
 /**
  * Tailwind utility classes, made only for the class names the project actually uses,
- * and coloured by the same theme tokens as the rest of the site.
+ * and colored by the same theme tokens as the rest of the site.
  */
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';

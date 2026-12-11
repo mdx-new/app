@@ -2,11 +2,11 @@
 
 **179 features** across 22 areas. **169** are in the open-source core (self-hostable, free), **5** are paid Cloud operations and **5** are paid Enterprise assurances. Machine-readable copy: [`data/features.csv`](data/features.csv) (sortable, with every score).
 
-How the list was built: every feature comes from the research ([`../research/`](../research/README.md)): the 30 opportunities, the 30 most-requested features with vote counts, the 45 quality-of-life items, the AI-agent findings, and the switching/pricing evidence. Nothing here was added because a competitor has it unless users also asked for it; a few "Explore" items are my inference and are labelled that way.
+How the list was built: every feature comes from the research ([`../research/`](../research/README.md)): the 30 opportunities, the 30 most-requested features with vote counts, the 45 quality-of-life items, the AI-agent findings, and the switching/pricing evidence. Nothing here was added because a competitor has it unless users also asked for it; a few "Explore" items are my inference and are labeled that way.
 
 ---
 
-## 1. How features were prioritised
+## 1. How features were prioritized
 
 Each feature gets four **value** scores (0–3 each, so Value is 0–12) and one **effort** score.
 
