@@ -30,7 +30,7 @@ export const COMPARISONS: ComparisonItem[] = [
     competitor: 'Mintlify',
     headline: 'MDX.new vs Mintlify',
     summary:
-      'Both give you polished developer docs and API references from Git. MDX.new is Apache-2.0 open source, self-hostable with zero feature gates, and charges no seat or AI credit meters.',
+      'Both give you polished developer docs and API references from Git. MDX.new is Apache-2.0 open source, self-hostable with no feature gates, and charges no seat or AI credit meters.',
     badge: 'Open-source alternative',
     migrateSlug: 'mintlify',
     whenChooseThem: [
@@ -39,38 +39,38 @@ export const COMPARISONS: ComparisonItem[] = [
     ],
     whenChooseUs: [
       'You want full source ownership under Apache-2.0 so you can self-host or move hosts any time.',
-      'You want bring-your-own-model AI, self-hostable MCP, private docs, and visual editing without paying per seat or per AI message.',
-      'You want strict speed budgets (< 50 KB JS, static HTML output) and WCAG-checked visual theme customization.',
+      'You want AI that uses your own model, self-hostable MCP, private docs, and visual editing without paying per seat or per AI message.',
+      'You want speed budgets (under 50 KB of JavaScript, static HTML) and WCAG-checked visual theme customization.',
     ],
     rows: [
       {
-        area: 'License & self-hosting',
+        area: 'License and self-hosting',
         mdxnew: 'Apache-2.0; every feature runs self-hosted',
         competitor: 'Proprietary hosted platform',
       },
       {
         area: 'Pricing model',
-        mdxnew: 'Free self-hosted; flat per-project Cloud (no seat/credit meters)',
+        mdxnew: 'Free to self-host. A hosted plan is planned, with no seat or credit meters',
         competitor: 'Tiered SaaS with editor seats and AI message quotas',
       },
       {
-        area: 'Visual editor & Git',
-        mdxnew: 'Source-preserving visual editor + PR proposals over plain Markdown',
+        area: 'Visual editor and Git',
+        mdxnew: 'A visual editor that keeps your Markdown unchanged, with edits proposed as pull requests',
         competitor: 'Web editor synced to Git',
       },
       {
-        area: 'AI assistant & MCP',
-        mdxnew: 'Bring-your-own-model with abstention, citations & self-hosted MCP',
+        area: 'AI assistant and MCP',
+        mdxnew: 'Your own model, with citations, honest "not covered" answers and a self-hosted MCP server',
         competitor: 'Hosted AI assistant metered on plan limits',
       },
       {
         area: 'Theme customization',
-        mdxnew: '5 WCAG presets + unlimited palette, font, width, radius & safe CSS',
-        competitor: 'Preset themes + custom CSS on higher tiers',
+        mdxnew: 'Five presets checked for contrast, plus your own palette, fonts, width, radius and CSS',
+        competitor: 'Preset themes, with custom CSS on higher tiers',
       },
       {
         area: 'OpenAPI playground',
-        mdxnew: 'Built-in progressive-enhancement "Try it" + Copy cURL',
+        mdxnew: 'A Try it panel on each endpoint, with copy as cURL',
         competitor: 'Interactive API playground',
       },
     ],
@@ -88,7 +88,7 @@ export const COMPARISONS: ComparisonItem[] = [
       'You want real-time multiplayer cursor editing inside a proprietary web editor.',
     ],
     whenChooseUs: [
-      'Engineers and writers both need Git pull requests, branches, and plain Markdown files with zero sync conflicts.',
+      'Engineers and writers both need Git pull requests, branches, and plain Markdown files without sync conflicts.',
       'You need self-hosted private docs, OpenAPI references with Try it, and an MCP server for coding agents.',
       'You want predictable Apache-2.0 open source without per-site and per-member bills.',
     ],
@@ -100,29 +100,30 @@ export const COMPARISONS: ComparisonItem[] = [
       },
       {
         area: 'Self-hosting',
-        mdxnew: 'Single container or static files, full feature parity',
+        mdxnew: 'Static files, or one Node server you run yourself',
         competitor: 'Hosted SaaS only',
       },
       {
         area: 'API documentation',
-        mdxnew: 'Native OpenAPI 3.x generator + interactive Try it panel',
+        mdxnew: 'OpenAPI 3.x generator with an interactive Try it panel',
         competitor: 'OpenAPI blocks available on paid plans',
       },
       {
-        area: 'AI & MCP',
-        mdxnew: 'BYOM Reader AI + self-hostable versioned MCP + safe Cmd+J Agent',
+        area: 'AI and MCP',
+        mdxnew:
+          'Reader answers with your own model, a self-hostable versioned MCP server and a ⌘J agent that only proposes',
         competitor: 'Hosted GitBook AI on higher tiers',
       },
       {
         area: 'Pricing structure',
-        mdxnew: 'Free self-hosted; flat per-project Cloud',
-        competitor: 'Per-site + per-user pricing',
+        mdxnew: 'Free to self-host. A hosted plan is planned',
+        competitor: 'Per-site and per-user pricing',
       },
     ],
   },
   {
     slug: 'mkdocs',
-    competitor: 'MkDocs & Material for MkDocs',
+    competitor: 'MkDocs and Material for MkDocs',
     headline: 'MDX.new vs MkDocs',
     summary:
       'With Material for MkDocs heading toward maintenance end-of-life in May 2027, teams need a fast, open-source successor that preserves their Markdown, admonitions, tabs, and nav structure.',
@@ -132,9 +133,9 @@ export const COMPARISONS: ComparisonItem[] = [
       'Your site is deeply tied to custom Python plugins (like mkdocstrings) and you plan to stay in the Python toolchain.',
     ],
     whenChooseUs: [
-      'You want a clean 1-command migration (`npx @mdxnew/cli import mkdocs`) that converts `mkdocs.yml`, admonitions, content tabs, and nav automatically.',
-      'You want a visual editor, live theme customizer, OpenAPI playground, built-in MCP server, and safe documentation agent out of the box.',
-      'You want static HTML output with zero Python virtualenv maintenance.',
+      'You want a one-command migration (`npx @mdxnew/cli import mkdocs`) that converts `mkdocs.yml`, admonitions, content tabs, and nav automatically.',
+      'You want a visual editor, theme editor, OpenAPI playground, built-in MCP server, and a docs agent that only proposes changes, all included.',
+      'You want static HTML output without maintaining a Python virtualenv.',
     ],
     rows: [
       {
@@ -143,23 +144,23 @@ export const COMPARISONS: ComparisonItem[] = [
         competitor: 'Manual rewrite when moving off legacy plugins',
       },
       {
-        area: 'Runtime & output',
-        mdxnew: 'TypeScript engine -> static HTML (< 50 KB JS)',
-        competitor: 'Python CLI -> static HTML',
+        area: 'Runtime and output',
+        mdxnew: 'TypeScript engine to static HTML (under 50 KB of JavaScript)',
+        competitor: 'Python command line to static HTML',
       },
       {
-        area: 'Visual Studio & Theme UI',
-        mdxnew: 'Built-in Studio with visual editor, nav editor & WCAG theme editor',
+        area: 'Visual editor and theme UI',
+        mdxnew: 'Studio with a visual editor, a navigation editor and a contrast-checked theme editor',
         competitor: 'Text files + YAML config only',
       },
       {
-        area: 'AI & Agent support',
-        mdxnew: 'Built-in llms.txt, self-hosted MCP, BYOM Assistant & Cmd+J Agent',
+        area: 'AI and Agent support',
+        mdxnew: 'llms.txt, a self-hosted MCP server, reader answers with your own model and a ⌘J agent',
         competitor: 'Third-party plugins only',
       },
       {
-        area: 'Private docs & SSO',
-        mdxnew: 'Built-in OIDC SSO & per-folder access rules in Server mode',
+        area: 'Private docs and SSO',
+        mdxnew: 'Built-in OIDC SSO and per-folder access rules in Server mode',
         competitor: 'External reverse proxy required',
       },
     ],
@@ -178,28 +179,28 @@ export const COMPARISONS: ComparisonItem[] = [
     whenChooseUs: [
       'You want API reference, guides, and changelogs versioned together in Git alongside your OpenAPI spec.',
       'You want to avoid steep enterprise contracts just to get custom domains, SSO, or staging previews.',
-      'You want an instant 1-command `docs import readme` migration path.',
+      'You want an instant one-command `docs import readme` migration path.',
     ],
     rows: [
       {
         area: 'Content storage',
-        mdxnew: 'Git repo (Markdown + OpenAPI YAML/JSON)',
+        mdxnew: 'A Git repository (Markdown and OpenAPI YAML or JSON)',
         competitor: 'Hosted SaaS editor (Git sync limited)',
       },
       {
         area: 'Interactive Try it',
-        mdxnew: 'Built-in on every OpenAPI endpoint + Copy cURL',
+        mdxnew: 'On every OpenAPI endpoint, with copy as cURL',
         competitor: 'Interactive API explorer',
       },
       {
-        area: 'Private docs & SSO',
-        mdxnew: 'Included free in self-hosted Server (OIDC + roles)',
+        area: 'Private docs and SSO',
+        mdxnew: 'Free in the self-hosted server (OIDC sign-in and roles)',
         competitor: 'Enterprise tier add-on',
       },
       {
-        area: 'Changelog & feedback',
-        mdxnew: 'Built-in Markdown changelog + reader feedback inbox',
-        competitor: 'Hosted changelog & suggested edits',
+        area: 'Changelog and feedback',
+        mdxnew: 'A Markdown changelog and a reader feedback inbox',
+        competitor: 'Hosted changelog and suggested edits',
       },
       { area: 'License', mdxnew: 'Apache-2.0 open source', competitor: 'Proprietary SaaS' },
     ],
@@ -209,7 +210,7 @@ export const COMPARISONS: ComparisonItem[] = [
     competitor: 'Docusaurus',
     headline: 'MDX.new vs Docusaurus',
     summary:
-      'Docusaurus is a proven React SPA framework for docs, but every site ships a React runtime and requires swizzling JSX to customize. MDX.new compiles to static HTML under 50 KB JS and includes a visual Studio.',
+      'Docusaurus is a proven React SPA framework for docs, but every site ships a React runtime and requires swizzling JSX to customize. MDX.new compiles to static HTML under 50 KB JS and includes a visual editor.',
     badge: 'Static HTML vs React SPA',
     migrateSlug: 'docusaurus',
     whenChooseThem: [
@@ -217,14 +218,14 @@ export const COMPARISONS: ComparisonItem[] = [
       'Your team already maintains a custom Docusaurus theme and swizzled plugin stack.',
     ],
     whenChooseUs: [
-      'You want sub-second static HTML pages with zero framework runtime hydration cost.',
+      'You want sub-second static HTML pages without a framework runtime to load.',
       'You want non-engineers to edit pages, navigation, and themes visually without fighting Webpack or JSX.',
       'You want built-in search, OpenAPI Try-it, private docs, MCP, and an AI documentation agent without assembling 8 plugins.',
     ],
     rows: [
       {
         area: 'Published page weight',
-        mdxnew: 'Static HTML + < 50 KB JS budget enforced by CI',
+        mdxnew: 'Static HTML, with a 50 KB JavaScript budget checked by tests',
         competitor: 'Full React SPA bundle hydrated on every page',
       },
       {
@@ -242,7 +243,7 @@ export const COMPARISONS: ComparisonItem[] = [
         mdxnew: 'Built-in sharded BM25 static index with typo tolerance',
         competitor: 'Algolia DocSearch setup or third-party plugin',
       },
-      { area: 'Migration', mdxnew: '1-command `docs import docusaurus` importer', competitor: 'N/A' },
+      { area: 'Migration', mdxnew: 'one-command `docs import docusaurus` importer', competitor: 'N/A' },
     ],
   },
   {
@@ -250,7 +251,7 @@ export const COMPARISONS: ComparisonItem[] = [
     competitor: 'Fumadocs',
     headline: 'MDX.new vs Fumadocs',
     summary:
-      'Fumadocs is a great Next.js library if you want to hand-code a custom React docs app. MDX.new is a complete docs platform (CLI, static engine, visual Studio, auth, MCP, and safe AI agent) with zero framework lock-in.',
+      'Fumadocs is a great Next.js library if you want to hand-code a custom React docs app. MDX.new is a complete docs platform (CLI, static engine, visual editor, auth, MCP, and safe AI agent) with zero framework lock-in.',
     badge: 'Complete platform vs library',
     whenChooseThem: [
       'You specifically want to build your documentation inside an existing Next.js App Router codebase.',
@@ -259,27 +260,28 @@ export const COMPARISONS: ComparisonItem[] = [
     whenChooseUs: [
       'You want an batteries-included platform you can launch in 2 minutes without maintaining a Next.js app.',
       'You want non-engineers to edit pages, reorder navigation, and tune WCAG-checked themes in Studio.',
-      'You want built-in private docs, reader feedback, changelog, MCP server, and safe proposal-only AI authoring.',
+      'You want built-in private docs, reader feedback, changelog, MCP server, and AI authoring that only proposes changes.',
     ],
     rows: [
       {
         area: 'Architecture',
-        mdxnew: 'Standalone static engine + optional single-binary Server & Studio',
+        mdxnew: 'A standalone static engine, with an optional server and Studio',
         competitor: 'Next.js / React library you assemble yourself',
       },
       {
-        area: 'Visual Studio & CMS',
-        mdxnew: 'Built-in visual editor, sidebar editor, theme customizer & PR workflow',
+        area: 'Visual editor',
+        mdxnew: 'Built-in visual editor, sidebar editor, theme customizer and PR workflow',
         competitor: 'Bring your own CMS or edit files in IDE',
       },
       {
         area: 'Runtime footprint',
-        mdxnew: 'Static HTML, zero React on published pages',
+        mdxnew: 'Static HTML, no React on published pages',
         competitor: 'Next.js + React Server/Client Components',
       },
       {
         area: 'Built-in Server features',
-        mdxnew: 'OIDC SSO, private docs, BYOM Assistant, MCP, feedback & Agent included',
+        mdxnew:
+          'OIDC sign-in, private docs, reader answers with your own model, MCP, feedback and the docs agent are included',
         competitor: 'Build or integrate separately',
       },
     ],

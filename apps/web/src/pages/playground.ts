@@ -63,7 +63,7 @@ export function buildPlaygroundPage(): { path: string; title: string; llmsSummar
             <div class="pg-field">
               <label for="pg-accent-hex">Accent colour <span class="subtle">Try #FFEE55 to test auto-fix</span></label>
               <div style="display:flex;gap:8px;align-items:center;">
-                <input id="pg-accent" type="color" value="#06688F" aria-label="Accent color picker" style="width:40px;height:34px;border:1px solid var(--border-strong);border-radius:6px;background:none;cursor:pointer;">
+                <input id="pg-accent" type="color" value="#06688F" aria-label="Accent colour picker" style="width:40px;height:34px;border:1px solid var(--border-strong);border-radius:6px;background:none;cursor:pointer;">
                 <input id="pg-accent-hex" type="text" value="#06688F" style="flex:1;font-family:var(--font-mono);">
               </div>
             </div>

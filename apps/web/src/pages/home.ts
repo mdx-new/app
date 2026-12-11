@@ -37,7 +37,7 @@ export function buildHomePage(): { path: string; title: string; llmsSummary: str
           name: 'Are any features kept for a paid tier?',
           acceptedAnswer: {
             '@type': 'Answer',
-            text: 'No. Everything, from the Studio and theme editor to private docs with OIDC sign-in, reader answers, the MCP server, OpenAPI Try-it and the Cmd+J agent, is in the Apache-2.0 build you run yourself.',
+            text: 'No. Everything, from the Studio and theme editor to private docs with OIDC sign-in, reader answers, the MCP server, OpenAPI Try-it and the ⌘J agent, is in the Apache-2.0 build you run yourself.',
           },
         },
         {
@@ -65,7 +65,7 @@ export function buildHomePage(): { path: string; title: string; llmsSummary: str
     <div class="container">
       <div class="eyebrow">Open source, Apache-2.0</div>
       <h1 style="max-width:780px;">Ship docs like you ship code.</h1>
-      <p class="lead">Documentation, built like software.</p>
+      <p class="lead">Write Markdown in Git. MDX.new publishes a fast static site from it.</p>
       <div class="hero-actions">
         ${cliPill('npx @mdxnew/cli init my-docs')}
         <a class="btn btn-primary" href="/playground">Try it in the playground</a>
@@ -82,18 +82,18 @@ export function buildHomePage(): { path: string; title: string; llmsSummary: str
       <div class="demo-shell" data-tab-group>
         <div class="demo-bar">
           <div class="demo-tabs" role="tablist" aria-label="Product views">
-            <button class="demo-tab" role="tab" aria-selected="true" aria-controls="demo-docs" id="tab-docs" type="button">Published Docs</button>
-            <button class="demo-tab" role="tab" aria-selected="false" aria-controls="demo-editor" id="tab-editor" type="button">Visual Editor</button>
-            <button class="demo-tab" role="tab" aria-selected="false" aria-controls="demo-theme" id="tab-theme" type="button">Theme Editor</button>
-            <button class="demo-tab" role="tab" aria-selected="false" aria-controls="demo-ai" id="tab-ai" type="button">Ask-AI &amp; MCP</button>
+            <button class="demo-tab" role="tab" aria-selected="true" aria-controls="demo-docs" id="tab-docs" type="button">Published docs</button>
+            <button class="demo-tab" role="tab" aria-selected="false" aria-controls="demo-editor" id="tab-editor" type="button">Visual editor</button>
+            <button class="demo-tab" role="tab" aria-selected="false" aria-controls="demo-theme" id="tab-theme" type="button">Theme editor</button>
+            <button class="demo-tab" role="tab" aria-selected="false" aria-controls="demo-ai" id="tab-ai" type="button">Answers and MCP</button>
           </div>
-          <a class="subtle" href="/playground" style="font-weight:500;">Open the full playground &rarr;</a>
+          <a class="subtle" href="/playground" style="font-weight:500;">Open the playground &rarr;</a>
         </div>
 
         <div class="demo-panel is-active" role="tabpanel" id="demo-docs" aria-labelledby="tab-docs">
           <div class="mock-grid">
             <div class="mock-sidebar">
-              <div class="mock-sidebar-title">API Reference</div>
+              <div class="mock-sidebar-title">API reference</div>
               <div class="mock-nav-item">Overview</div>
               <div class="mock-nav-item active"><span>Send an event</span><span class="mock-badge">POST</span></div>
               <div class="mock-nav-item"><span>Get delivery</span><span class="mock-badge">GET</span></div>
@@ -112,9 +112,9 @@ export function buildHomePage(): { path: string; title: string; llmsSummary: str
   -d '{"type":"invoice.paid","data":{"id":"inv_42"}}'</code></pre>
             </div>
             <div class="mock-rail">
-              <h5>Try it &middot; POST /events</h5>
+              <h5>Try it: POST /v3/events</h5>
               <div class="subtle" style="margin-bottom:4px;">Endpoint URL</div>
-              <input class="mock-input" type="text" readonly value="https://api.kestrel.example/v3/events" aria-label="Sample endpoint URL">
+              <input class="mock-input" type="text" readonly value="api.kestrel.example/v3/events" aria-label="Sample endpoint URL">
               <div class="subtle" style="margin-bottom:4px;">Authorization</div>
               <input class="mock-input" type="text" readonly value="Bearer kst_live_••••" aria-label="Sample authorization header">
               <div style="display:flex;gap:6px;margin-top:6px;">
@@ -134,7 +134,7 @@ export function buildHomePage(): { path: string; title: string; llmsSummary: str
               <div class="mock-nav-item">Theme</div>
             </div>
             <div class="mock-article">
-              <h4>Review proposal &middot; Diff | Live Preview</h4>
+              <h4>Review a proposed change</h4>
               <p>Edit blocks visually, or reorder the sidebar in Navigation. Each edit becomes a small Git diff you can review, not a database overwrite.</p>
               <div style="display:grid;gap:6px;margin-bottom:12px;">
                 <span class="mock-diff-del">- title: Getting started</span>
@@ -148,7 +148,7 @@ export function buildHomePage(): { path: string; title: string; llmsSummary: str
               </div>
             </div>
             <div class="mock-rail">
-              <h5>Ask the agent &middot; ⌘J</h5>
+              <h5>Ask the agent, ⌘J</h5>
               <p class="subtle" style="margin:0 0 10px;">"Check the page descriptions and add a redirect from /old-guide to /quickstart."</p>
               <div style="display:grid;gap:6px;">
                 <span class="pill-badge">audit_seo &middot; ok</span>
@@ -162,12 +162,12 @@ export function buildHomePage(): { path: string; title: string; llmsSummary: str
         <div class="demo-panel" role="tabpanel" id="demo-theme" aria-labelledby="tab-theme">
           <div class="mock-grid">
             <div class="mock-sidebar">
-              <div class="mock-sidebar-title">5 WCAG Presets</div>
-              <div class="mock-nav-item active">Proof (Serif + Blue)</div>
-              <div class="mock-nav-item">Minimal (Monochrome)</div>
-              <div class="mock-nav-item">Editorial (Warm Paper)</div>
-              <div class="mock-nav-item">Graphite (Indigo)</div>
-              <div class="mock-nav-item">Meadow (Organic)</div>
+              <div class="mock-sidebar-title">Five presets</div>
+              <div class="mock-nav-item active">Proof, serif with blue</div>
+              <div class="mock-nav-item">Minimal, monochrome</div>
+              <div class="mock-nav-item">Editorial, warm paper</div>
+              <div class="mock-nav-item">Graphite, indigo</div>
+              <div class="mock-nav-item">Meadow, soft green</div>
             </div>
             <div class="mock-article">
               <h4>Change a little, or everything</h4>
@@ -175,7 +175,7 @@ export function buildHomePage(): { path: string; title: string; llmsSummary: str
               <div class="mock-callout">
                 <strong>Contrast check</strong> &middot; A hard-to-read colour like <code>#FFEE55</code> on white is named with its measured ratio, and <strong>Fix contrast</strong> moves it in OKLCH until it passes.
               </div>
-              <a class="btn btn-sm" href="/playground">Try the live Theme Editor &rarr;</a>
+              <a class="btn btn-sm" href="/playground">Try the theme editor &rarr;</a>
             </div>
             <div class="mock-rail">
               <h5>theme.json</h5>
@@ -205,7 +205,7 @@ export function buildHomePage(): { path: string; title: string; llmsSummary: str
 npx @mdxnew/cli mcp ./my-docs</code></pre>
             </div>
             <div class="mock-rail">
-              <h5>MCP Tools</h5>
+              <h5>MCP tools</h5>
               <p class="subtle" style="margin:0 0 6px;"><code>search_docs</code> — BM25 typo-tolerant</p>
               <p class="subtle" style="margin:0 0 6px;"><code>read_page</code> — exact Markdown</p>
               <p class="subtle" style="margin:0;"><code>list_pages</code> — versioned tree</p>
@@ -220,38 +220,38 @@ npx @mdxnew/cli mcp ./my-docs</code></pre>
   <section class="section">
     <div class="container">
       <div class="eyebrow">What you get</div>
-      <h2>Everything a docs site needs, in one repository.</h2>
+      <h2>Everything a docs site needs, in one repository</h2>
       <p class="lead">Each feature works on the files in your repository. Open any card to read how it works.</p>
       <div class="grid-3">
         <a class="card card-link" href="/features/visual-editor">
           <h3>Visual editor</h3>
           <p>Edit a page as blocks, or reorder the sidebar. Each change is a Git diff you can review. Ten templates give you a start.</p>
-          <span class="card-meta">Read more &rarr;</span>
+          <span class="card-meta">How the visual editor works &rarr;</span>
         </a>
         <a class="card card-link" href="/features/theme-customization">
           <h3>Themes you can change</h3>
           <p>Five presets that pass contrast checks. Change every colour, font and corner, in light and dark. One click fixes text that is hard to read.</p>
-          <span class="card-meta">Read more &rarr;</span>
+          <span class="card-meta">How themes work &rarr;</span>
         </a>
         <a class="card card-link" href="/features/api-reference">
           <h3>API reference from your OpenAPI file</h3>
           <p>Build API pages from your OpenAPI file. Send a request from the page to see the reply, then copy it as curl.</p>
-          <span class="card-meta">Read more &rarr;</span>
+          <span class="card-meta">How the API reference works &rarr;</span>
         </a>
         <a class="card card-link" href="/features/documentation-agent">
           <h3>A docs agent that asks first</h3>
           <p>Press ⌘J in Studio and ask for a change: a new page, a redirect, a tidier sidebar. The agent only proposes. You approve.</p>
-          <span class="card-meta">Read more &rarr;</span>
+          <span class="card-meta">How the docs agent works &rarr;</span>
         </a>
         <a class="card card-link" href="/features/reader-ai-mcp">
           <h3>Answers for readers and AI tools</h3>
           <p>Readers get answers with links to the source page, from your own model. Coding agents get an MCP server and /llms.txt.</p>
-          <span class="card-meta">Read more &rarr;</span>
+          <span class="card-meta">How answers and MCP work &rarr;</span>
         </a>
         <a class="card card-link" href="/features/private-docs">
           <h3>Private pages</h3>
           <p>Keep staff-only pages in the same repository. Search, answers and MCP tools all follow each folder's access rules. Sign-in works with OIDC.</p>
-          <span class="card-meta">Read more &rarr;</span>
+          <span class="card-meta">How private pages work &rarr;</span>
         </a>
       </div>
     </div>
@@ -261,11 +261,11 @@ npx @mdxnew/cli mcp ./my-docs</code></pre>
   <section class="section">
     <div class="container">
       <div class="eyebrow">Moving over</div>
-      <h2>Move from your current tool in one command.</h2>
+      <h2>Move from your current tool in one command</h2>
       <p class="lead">Each importer reads your project from disk and converts its settings, navigation, callouts, tabs and redirects. Material for MkDocs reaches the end of its life in May 2027, so its users have a direct path off it.</p>
       <div class="grid-3">
         <a class="card card-link" href="/migrate/mkdocs">
-          <span class="pill-badge pill-warn">May 2027 EOL path</span>
+          <span class="pill-badge pill-warn">Material for MkDocs ends May 2027</span>
           <h3>From MkDocs</h3>
           <p>Converts <code>mkdocs.yml</code>, admonitions, tabs and nested navigation.</p>
           <span class="card-meta"><code>docs import mkdocs</code> &rarr;</span>
@@ -303,7 +303,7 @@ npx @mdxnew/cli mcp ./my-docs</code></pre>
   <section class="section">
     <div class="container">
       <div class="eyebrow">What it costs</div>
-      <h2>Free to run yourself. We have not set a hosted price yet.</h2>
+      <h2>Free to run yourself. Hosting has no price yet</h2>
       <p class="lead">Every feature is in the open-source build. There are no seat fees, no AI credits and no feature walls. Managed hosting is planned, not open yet, so for now you run it yourself.</p>
       <div class="grid-2">
         <div class="card">
@@ -340,8 +340,8 @@ npx @mdxnew/cli mcp ./my-docs</code></pre>
   <section class="section">
     <div class="container">
       <div class="reading">
-        <div class="eyebrow">What it does not do</div>
-        <h2>What MDX.new does not do.</h2>
+        <div class="eyebrow">Limits</div>
+        <h2>What MDX.new does not do</h2>
         <p class="lead">Check these before you choose it.</p>
         <div class="prose">
           <ul>
@@ -387,7 +387,7 @@ npx @mdxnew/cli mcp ./my-docs</code></pre>
     path,
     title,
     llmsSummary:
-      'MDX.new home page: Apache-2.0 open-source documentation platform built on plain Markdown files in Git, sub-50KB JS static output, Visual Studio, WCAG-checked theme engine, OpenAPI Try-it, BYOM AI & MCP, and honest trade-offs.',
+      'MDX.new home page: an Apache-2.0 open-source documentation platform built on plain Markdown files in Git, with static output under 50 KB of JavaScript, a visual editor, a theme engine with WCAG contrast checks, OpenAPI Try-it, reader answers with your own model, an MCP server, and a list of what it does not do.',
     html: renderPage({ path, title, description, jsonLd }, body),
   };
 }

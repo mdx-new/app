@@ -122,7 +122,7 @@ export function buildTemplatesPage(): { path: string; title: string; llmsSummary
       <p class="lead">Every preset is checked for WCAG 2.2 AA contrast in light and dark. Switch between them below to see for yourself.</p>
       <div class="hero-actions">
         ${cliPill('npx @mdxnew/cli init my-docs')}
-        <a class="btn btn-primary" href="/playground">Customize in Playground</a>
+        <a class="btn btn-primary" href="/playground">Open in the playground</a>
       </div>
     </div>
   </section>
