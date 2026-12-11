@@ -9,12 +9,11 @@
     } catch {}
     if (toggle) {
       toggle.setAttribute('aria-label', mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
-      toggle.textContent = mode === 'dark' ? '☀' : '☾';
     }
   };
   if (toggle) {
     const initial = root.dataset.theme || 'light';
-    toggle.textContent = initial === 'dark' ? '☀' : '☾';
+    toggle.setAttribute('aria-label', initial === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
     toggle.addEventListener('click', () => {
       setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');
     });

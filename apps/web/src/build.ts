@@ -6,7 +6,7 @@
  * the site's own test reads `dist/` rather than the source, so what is checked is
  * exactly what would be published.
  */
-import { copyFileSync, cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { COMPARISONS } from './data/comparisons.ts';
@@ -55,6 +55,20 @@ export function collectPages(): BuiltPage[] {
  * Writes the whole site. The output folder is removed first so a route that was
  * renamed or deleted cannot survive as a stale page in the next deploy.
  */
+/**
+ * Removes comments and extra whitespace from plain CSS. It only handles what this
+ * stylesheet uses (no strings containing braces or comment markers), which keeps
+ * it short and predictable.
+ */
+export function minifyCss(css: string): string {
+  return css
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/\s+/g, ' ')
+    .replace(/ ?([{};,]) ?/g, '$1')
+    .replace(/;}/g, '}')
+    .trim();
+}
+
 export function buildMarketingSite(outDir = path.join(appRoot, 'dist')): {
   pages: BuiltPage[];
   outDir: string;
@@ -68,6 +82,10 @@ export function buildMarketingSite(outDir = path.join(appRoot, 'dist')): {
   const fontsOut = path.join(assetsOut, 'fonts');
   mkdirSync(fontsOut, { recursive: true });
   cpSync(path.join(appRoot, 'assets'), assetsOut, { recursive: true });
+  // The stylesheet is written with comments and spacing for people to read. The copy
+  // that ships has them removed, so visitors download only what the browser needs.
+  const cssOut = path.join(assetsOut, 'styles.css');
+  writeFileSync(cssOut, minifyCss(readFileSync(cssOut, 'utf8')));
 
   const themeFontsDir = path.join(repoRoot, 'packages/theme/assets/fonts');
   for (const fontFile of ['GeistSerif-Latin.woff2', 'Geist-Latin.woff2', 'GeistMono-Latin.woff2']) {
@@ -90,7 +108,7 @@ export function buildMarketingSite(outDir = path.join(appRoot, 'dist')): {
   const llmsLines = [
     '# MDX.new',
     '',
-    '> Open-source documentation platform (Apache-2.0) built on plain Markdown files in Git. Static HTML output (< 50 KB JS), Visual Studio, WCAG 2.2 AA theme engine, OpenAPI Try-it, BYOM Reader AI, self-hosted MCP, and safe proposal-only Cmd+J Agent.',
+    '> Open-source documentation platform (Apache-2.0) built on plain Markdown files in Git. Static HTML output (under 50 KB of JavaScript), a visual editor (Studio), a theme engine with WCAG 2.2 AA contrast checks, OpenAPI Try-it, reader answers with your own model, a self-hosted MCP server, and a Cmd+J docs agent that only proposes changes.',
     '',
     '## Pages',
     ...pages.map((p) => `- [${p.title}](${SITE_ORIGIN}${p.path}): ${p.llmsSummary}`),

@@ -67,6 +67,16 @@ export function renderPage(meta: PageMeta, bodyHtml: string): string {
   const navLink = (href: string, label: string, key: PageMeta['section']) =>
     `<a href="${href}"${meta.section === key ? ' aria-current="page"' : ''}>${label}</a>`;
 
+  // The same six links feed the desktop bar and the phone menu, so they cannot drift apart.
+  const links = [
+    navLink('/features', 'Features', 'features'),
+    navLink('/templates', 'Templates', 'templates'),
+    navLink('/compare', 'Compare', 'compare'),
+    navLink('/migrate', 'Migrate', 'migrate'),
+    navLink('/security', 'Security', 'security'),
+    navLink('/pricing', 'Pricing', 'pricing'),
+  ].join('\n        ');
+
   // "<" is escaped as < inside the JSON so a title containing "</script>"
   // cannot end the script element early.
   const ldScripts = (Array.isArray(meta.jsonLd) ? meta.jsonLd : meta.jsonLd ? [meta.jsonLd] : [])
@@ -106,16 +116,19 @@ export function renderPage(meta: PageMeta, bodyHtml: string): string {
         <span>MDX.new</span>
       </a>
       <div class="nav-links">
-        ${navLink('/features', 'Features', 'features')}
-        ${navLink('/templates', 'Templates', 'templates')}
-        ${navLink('/compare', 'Compare', 'compare')}
-        ${navLink('/migrate', 'Migrate', 'migrate')}
-        ${navLink('/security', 'Security', 'security')}
-        ${navLink('/pricing', 'Pricing', 'pricing')}
+        ${links}
       </div>
       <div class="nav-actions">
-        <button id="theme-toggle" class="btn btn-icon" type="button" aria-label="Toggle color mode">☾</button>
-        <a class="btn btn-primary btn-sm" href="/playground">Try playground</a>
+        <button id="theme-toggle" class="btn btn-icon" type="button" aria-label="Switch to dark mode"><span class="icon-moon"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.5 9.6A5.75 5.75 0 0 1 6.4 2.5a5.75 5.75 0 1 0 7.1 7.1Z"/></svg></span><span class="icon-sun"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="2.75"/><path d="M8 1.5v1.25M8 13.25v1.25M1.5 8h1.25M13.25 8h1.25M3.4 3.4l.9.9M11.7 11.7l.9.9M3.4 12.6l.9-.9M11.7 4.3l.9-.9"/></svg></span></button>
+        <a class="btn btn-primary btn-sm nav-cta" href="/playground">Try the playground</a>
+        <!-- On phones the links collapse into this menu. A <details> works without JavaScript. -->
+        <details class="nav-menu">
+          <summary class="btn btn-icon" aria-label="Menu"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/></svg></summary>
+          <div class="nav-menu-panel">
+            ${links}
+            <a href="/playground">Try the playground</a>
+          </div>
+        </details>
       </div>
     </nav>
   </header>
@@ -133,16 +146,16 @@ export function renderPage(meta: PageMeta, bodyHtml: string): string {
             <span>MDX.new</span>
           </a>
           <p class="muted" style="margin:0 0 12px;max-width:260px;">
-            Open-source documentation platform built on plain Markdown files in your Git repository. Apache-2.0 licensed.
+            Open-source documentation platform. Your pages stay plain Markdown files in your Git repository.
           </p>
-          <p class="subtle" style="margin:0;">Zero feature walls between self-hosted and Cloud.</p>
+          <p class="subtle" style="margin:0;">Every feature is in the open-source build.</p>
         </div>
         <div>
           <h4>Product</h4>
           <ul>
-            <li><a href="/playground">Live Playground</a></li>
-            <li><a href="/features">All Features</a></li>
-            <li><a href="/templates">Themes &amp; Templates</a></li>
+            <li><a href="/playground">Live playground</a></li>
+            <li><a href="/features">All features</a></li>
+            <li><a href="/templates">Themes and templates</a></li>
             <li><a href="/pricing">Pricing</a></li>
             <li><a href="/security">Security</a></li>
           </ul>
@@ -150,17 +163,17 @@ export function renderPage(meta: PageMeta, bodyHtml: string): string {
         <div>
           <h4>Capabilities</h4>
           <ul>
-            <li><a href="/features/visual-editor">Visual Editor</a></li>
-            <li><a href="/features/theme-customization">Theme Engine</a></li>
-            <li><a href="/features/reader-ai-mcp">Reader AI &amp; MCP</a></li>
-            <li><a href="/features/documentation-agent">Safe Docs Agent</a></li>
-            <li><a href="/features/api-reference">OpenAPI &amp; Try it</a></li>
+            <li><a href="/features/visual-editor">Visual editor</a></li>
+            <li><a href="/features/theme-customization">Theme engine</a></li>
+            <li><a href="/features/reader-ai-mcp">Reader answers and MCP</a></li>
+            <li><a href="/features/documentation-agent">Docs agent</a></li>
+            <li><a href="/features/api-reference">OpenAPI and Try it</a></li>
           </ul>
         </div>
         <div>
           <h4>Compare</h4>
           <ul>
-            <li><a href="/compare">Overview Matrix</a></li>
+            <li><a href="/compare">Comparison overview</a></li>
             <li><a href="/compare/mintlify">vs Mintlify</a></li>
             <li><a href="/compare/gitbook">vs GitBook</a></li>
             <li><a href="/compare/mkdocs">vs MkDocs</a></li>
@@ -178,13 +191,12 @@ export function renderPage(meta: PageMeta, bodyHtml: string): string {
             <li><a href="/migrate/docusaurus">From Docusaurus</a></li>
             <li><a href="/migrate/nextra">From Nextra</a></li>
             <li><a href="/migrate/readme">From ReadMe</a></li>
-            <li><a href="/llms.txt">llms.txt</a></li>
           </ul>
         </div>
       </div>
       <div class="footer-bottom">
-        <span>Apache-2.0 Open Source &middot; Plain files in Git &middot; WCAG 2.2 AA</span>
-        <span>Built with MDX.new design tokens &middot; <a href="/sitemap.xml">sitemap.xml</a></span>
+        <span>Apache-2.0 &middot; Plain files in Git &middot; Themes checked for WCAG 2.2 AA contrast</span>
+        <span><a href="/sitemap.xml">Sitemap</a> &middot; <a href="/llms.txt">llms.txt</a></span>
       </div>
     </div>
   </footer>
