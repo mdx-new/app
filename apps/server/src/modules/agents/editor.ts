@@ -659,7 +659,7 @@ export function createEditor(deps: { checkouts: Checkouts; changes: AgentChanges
       return await checkouts.refresh(projectId);
     } catch (error) {
       throw conflict(
-        `The page could not be read from the repository. Connect one under Repository, or check the connection. (${
+        `Studio could not read your repository. Connect one under Repository, or check the connection. (${
           error instanceof Error ? error.message : 'unknown problem'
         })`,
       );
