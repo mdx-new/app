@@ -9,10 +9,22 @@ import { fileURLToPath } from 'node:url';
 
 const PACKAGES = ['@mdxnew/content-model', '@mdxnew/compiler', '@mdxnew/renderer'];
 
-export const TOOL_FINGERPRINT = fingerprint([
-  import.meta.dirname,
-  ...PACKAGES.map((name) => path.dirname(fileURLToPath(import.meta.resolve(name)))),
-]);
+/**
+ * The folder a package lives in, or null when it is not installed. In the
+ * published bundle those packages are already compiled into the one file that
+ * is being hashed, so there is nothing extra to add.
+ */
+function packageFolder(name: string): string | null {
+  try {
+    return path.dirname(fileURLToPath(import.meta.resolve(name)));
+  } catch {
+    return null;
+  }
+}
+
+export const TOOL_FINGERPRINT = fingerprint(
+  [import.meta.dirname, ...PACKAGES.map(packageFolder)].filter((folder): folder is string => Boolean(folder)),
+);
 
 function fingerprint(folders: string[]): string {
   const hash = createHash('sha256');

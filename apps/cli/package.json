@@ -23,6 +23,7 @@
     "docs": "./bin/docs.js"
   },
   "devDependencies": {
-    "@modelcontextprotocol/client": "^2.4.0"
+    "@modelcontextprotocol/client": "^2.4.0",
+    "esbuild": "^0.28.2"
   }
 }
