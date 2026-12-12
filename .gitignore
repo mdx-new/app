@@ -37,3 +37,6 @@ HANDOFF.md
 
 # Per-developer Impeccable settings (the shared config.json is committed).
 .impeccable/config.local.json
+
+# The staged npm package, rebuilt from source.
+apps/cli/publish/

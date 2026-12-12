@@ -85,8 +85,7 @@ writeFileSync(
     {
       name: '@koryei/mdxnew',
       version,
-      description:
-        'Build, search and publish documentation from plain Markdown in your Git repository.',
+      description: 'Build, search and publish documentation from plain Markdown in your Git repository.',
       license: 'Apache-2.0',
       type: 'module',
       engines: { node: '>=24' },
