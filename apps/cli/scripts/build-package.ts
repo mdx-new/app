@@ -52,8 +52,10 @@ await build({
     js: '#!/usr/bin/env node\nimport { createRequire as __createRequire } from "node:module";\nconst require = __createRequire(import.meta.url);',
   },
   external: Object.keys(RUNTIME),
-  // Keep the output diffable: it is shipped as-is and may be read by users.
-  minify: false,
+  // Shrunk for install size, but names are kept so a stack trace from a user
+  // still points at something recognizable.
+  minify: true,
+  keepNames: true,
   legalComments: 'none',
   logLevel: 'warning',
 });
