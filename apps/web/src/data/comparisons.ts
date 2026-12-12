@@ -133,7 +133,7 @@ export const COMPARISONS: ComparisonItem[] = [
       'Your site is deeply tied to custom Python plugins (like mkdocstrings) and you plan to stay in the Python toolchain.',
     ],
     whenChooseUs: [
-      'You want a one-command migration (`npx @mdxnew/cli import mkdocs`) that converts `mkdocs.yml`, admonitions, content tabs, and nav automatically.',
+      'You want a one-command migration (`npx @koryei/mdxnew import mkdocs`) that converts `mkdocs.yml`, admonitions, content tabs, and nav automatically.',
       'You want a visual editor, theme editor, OpenAPI playground, built-in MCP server, and a docs agent that only proposes changes, all included.',
       'You want static HTML output without maintaining a Python virtualenv.',
     ],
