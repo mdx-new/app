@@ -73,7 +73,7 @@ export function buildHomePage(): { path: string; title: string; llmsSummary: str
             <a class="btn btn-primary" href="/playground">Try it in the playground</a>
             <a class="btn" href="/compare">Compare with other tools</a>
           </div>
-          <div class="hero-install">${cliPill('npx @mdxnew/cli init my-docs')}</div>
+          <div class="hero-install">${cliPill('npx @koryei/mdxnew init my-docs')}</div>
         </div>
         <pre class="mark-glyphs" aria-hidden="true">${esc(MARK_GLYPHS)}</pre>
       </div>
@@ -208,7 +208,7 @@ export function buildHomePage(): { path: string; title: string; llmsSummary: str
               <h4>Answers with your own model</h4>
               <p>Connect OpenAI, Anthropic or any compatible model, including one running on your machine. Answers cite the page they came from, say so when the documentation does not cover a question, and never show a page the reader may not open.</p>
               <pre><code># Run a local MCP server for Claude Code or Cursor
-npx @mdxnew/cli mcp ./my-docs</code></pre>
+npx @koryei/mdxnew mcp ./my-docs</code></pre>
             </div>
             <div class="mock-rail">
               <h5>MCP tools</h5>
@@ -402,7 +402,7 @@ npx @mdxnew/cli mcp ./my-docs</code></pre>
             <li><strong>It does not have real-time collaborative cursors.</strong> Editing goes through Git branches and pull requests, not a shared document database. That is what keeps your repository the single source of truth.</li>
             <li><strong>It does not include an AI model.</strong> Reader answers and the agent call the provider you configure, with your own key. Nothing is bundled into a metered plan.</li>
             <li><strong>It does not let AI publish.</strong> The agent cannot reach your live site. Every change waits in <em>Changes</em> for a person to approve it.</li>
-            <li><strong>It is not finished.</strong> The CLI is not on npm yet, and there is no container image. Our checks ran in Chromium. No screen reader or real phone has tested it.</li>
+            <li><strong>It is not finished.</strong> There is no container image yet. Our checks ran in Chromium. No screen reader or real phone has tested it.</li>
           </ul>
         </div>
       </div>
@@ -424,7 +424,7 @@ npx @mdxnew/cli mcp ./my-docs</code></pre>
         </details>
         <details class="faq-item">
           <summary>Do I need the server just to host public docs?</summary>
-          <p>No. <code>npx @mdxnew/cli build</code> writes plain HTML, CSS, JavaScript and a search index you can put on Cloudflare Pages, GitHub Pages, Netlify, Vercel or S3. Add the server when you want Studio, private docs and sign-in, reader answers, feedback or hosted MCP.</p>
+          <p>No. <code>npx @koryei/mdxnew build</code> writes plain HTML, CSS, JavaScript and a search index you can put on Cloudflare Pages, GitHub Pages, Netlify, Vercel or S3. Add the server when you want Studio, private docs and sign-in, reader answers, feedback or hosted MCP.</p>
         </details>
         <details class="faq-item">
           <summary>How are speed and accessibility kept?</summary>
