@@ -19,7 +19,7 @@ export function buildPlaygroundPage(): { path: string; title: string; llmsSummar
         Write Markdown on the left and see the page on the right. There is nothing to install and no account, and it runs in your browser. The <strong>Theme</strong> tab has all five presets, with contrast measured as you change a color.
       </p>
       <div class="hero-actions" style="margin-bottom:8px;">
-        ${cliPill('npx @mdxnew/cli init my-docs')}
+        ${cliPill('npx @koryei/mdxnew init my-docs')}
         <button id="pg-export-theme" class="btn btn-sm" type="button">Copy theme.json</button>
         <a class="btn btn-sm" href="/templates">Explore all templates &rarr;</a>
       </div>

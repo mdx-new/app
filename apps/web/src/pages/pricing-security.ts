@@ -37,7 +37,7 @@ export function buildPricingPage(): { path: string; title: string; llmsSummary: 
             <li>Six importers: MkDocs, Mintlify, GitBook, Docusaurus, Nextra and ReadMe</li>
           </ul>
           <div style="margin-top:auto;padding-top:10px;">
-            ${cliPill('npx @mdxnew/cli init my-docs')}
+            ${cliPill('npx @koryei/mdxnew init my-docs')}
           </div>
         </div>
 
