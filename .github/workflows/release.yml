@@ -1,5 +1,12 @@
 # Publishes a release when a maintainer pushes a version tag such as v0.1.0:
 # the same checks as every change, then a container image and a release page.
+#
+# The `publish` job signs in with the GHCR_TOKEN secret, a personal access token
+# with the `write:packages` and `repo` scopes, instead of the automatic
+# GITHUB_TOKEN. The mdx-new organization turns off write permissions for
+# workflows, which leaves GITHUB_TOKEN read-only in every job here. ghcr.io
+# rejects a read-only token for both the image push and the release page with
+# "Write permissions for workflows are disabled by the organization".
 name: release
 on:
   push:
@@ -27,12 +34,17 @@ jobs:
             || { echo "Use a tag like v1.2.3 or v1.2.3-rc.1"; exit 1; }
       - name: Build and upload the container image
         env:
-          TOKEN: ${{ github.token }}
+          TOKEN: ${{ secrets.GHCR_TOKEN }}
+          USERNAME: ${{ secrets.GHCR_USERNAME || 'koryei' }}
         run: |
+          if [ -z "$TOKEN" ]; then
+            echo "Set the GHCR_TOKEN repository secret to a personal access token with the write:packages and repo scopes."
+            exit 1
+          fi
           # Image names must be lower case.
           image="ghcr.io/$(echo "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')"
           version="${GITHUB_REF_NAME#v}"
-          echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          echo "$TOKEN" | docker login ghcr.io --username "$USERNAME" --password-stdin
           docker build --file deploy/Dockerfile --tag "$image:$version" \
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
             --label "org.opencontainers.image.version=$version" .
@@ -44,7 +56,7 @@ jobs:
           esac
       - name: Create the release page
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.GHCR_TOKEN }}
         run: |
           case "$GITHUB_REF_NAME" in
             *-*) kind=--prerelease ;;
