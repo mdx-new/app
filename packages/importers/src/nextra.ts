@@ -1308,7 +1308,7 @@ export function importNextra(options: NextraOptions): ImportResult {
       if (rest.length)
         note(report.warnings, file, `The settings on "${name}" (${rest.join(', ')}) were not kept.`);
     }
-    if (navbar.length) folderMetaLinks.push({ links: navbar });
+    if (key === '' && navbar.length) folderMetaLinks.push({ links: navbar });
   }
 
   const navTitle = (name: string): string | undefined => {
@@ -1635,7 +1635,14 @@ export function importNextra(options: NextraOptions): ImportResult {
   if (basePath) config.basePath = basePath.replace(/\/$/, '');
   if (math) config.math = true;
   if (footerText) config.footer = { text: footerText };
-  const navbarLinks = folderMetaLinks.flatMap((entry) => entry.links);
+  const seenNavbarHrefs = new Set<string>();
+  const navbarLinks = folderMetaLinks
+    .flatMap((entry) => entry.links)
+    .filter((link) => {
+      if (seenNavbarHrefs.has(link.href)) return false;
+      seenNavbarHrefs.add(link.href);
+      return true;
+    });
   if (navbarLinks.length) config.navbar = { links: navbarLinks };
   if (logoImage) {
     const clean = logoImage.replace(/^\.?\//, '');

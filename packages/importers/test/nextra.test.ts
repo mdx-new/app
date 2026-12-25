@@ -379,4 +379,19 @@ describe('importing a Nextra project', () => {
       rmSync(outside, { recursive: true, force: true });
     }
   });
+
+  it('collects navbar links only from the root _meta.json and deduplicates by href', () => {
+    const { out } = run({
+      'pages/_meta.json': JSON.stringify({
+        docs: { title: 'Docs', type: 'page', href: 'https://example.com' },
+        dup: { title: 'Docs Again', type: 'page', href: 'https://example.com' },
+      }),
+      'pages/guide/_meta.json': JSON.stringify({
+        back: { title: '← Go Back', type: 'page', href: '/' },
+      }),
+      'pages/guide/intro.mdx': '# Intro\n',
+    });
+    const config = JSON.parse(read(out, 'docs.config.json'));
+    expect(config.navbar.links).toEqual([{ label: 'Docs', href: 'https://example.com' }]);
+  });
 });

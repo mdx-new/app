@@ -43,7 +43,7 @@ export interface LinkFixer {
  * Heading ids for one page, as Python-Markdown makes them, mapped to the ids this project
  * will make. Read from the source page, so an explicit `{ #id }` is known too.
  */
-export function anchorMap(source: string): Map<string, string> {
+export function anchorMap(source: string, options: { keepExplicitIds?: boolean } = {}): Map<string, string> {
   const python = new Map<string, string>(); // id -> ours, filled below
   const usedPython = new Map<string, number>();
   const ours = createSlugger();
@@ -62,8 +62,10 @@ export function anchorMap(source: string): Map<string, string> {
     const heading = /^#{1,6}\s+(.+?)\s*$/.exec(line);
     if (!heading) continue;
     const explicit = /\{[^}]*#([^\s}.]+)[^}]*\}\s*$/.exec(heading[1]!)?.[1];
+    const validExplicit =
+      options.keepExplicitIds && explicit && /^[\p{L}\p{N}_.-]+$/u.test(explicit) ? explicit : undefined;
     const text = heading[1]!.replace(/\s*\{[^}]*\}\s*$/, '');
-    const our = ours(text);
+    const our = ours(text, validExplicit);
 
     // Python-Markdown's table of contents slug, then its uniqueness suffix (_1, _2).
     const base = text

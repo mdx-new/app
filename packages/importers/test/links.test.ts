@@ -74,6 +74,13 @@ describe('anchorMap', () => {
     expect(ids.get('custom')).toBe('install');
   });
 
+  it('keeps explicit heading ids when keepExplicitIds is enabled', () => {
+    const ids = anchorMap('### Country flag <small>optional</small> { #country-flag }', {
+      keepExplicitIds: true,
+    });
+    expect(ids.get('country-flag')).toBe('country-flag');
+  });
+
   it('ignores a heading-looking line inside a code fence', () => {
     const ids = anchorMap(['```md', '## Not a heading', '```', '## Real heading'].join('\n'));
     expect(ids.has('not-a-heading')).toBe(false);

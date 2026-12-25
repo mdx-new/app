@@ -1430,6 +1430,30 @@ export function importMintlify(options: MintlifyOptions): ImportResult {
   if (typeof settings.description === 'string' && settings.description)
     config.description = settings.description;
 
+  const BRAND_LABELS: Record<string, string> = {
+    github: 'GitHub',
+    gitlab: 'GitLab',
+    youtube: 'YouTube',
+    linkedin: 'LinkedIn',
+    x: 'X',
+    twitter: 'X',
+  };
+  const fallbackLabel = (entry: Record<string, unknown>, href: string): string => {
+    const raw =
+      (typeof entry.icon === 'string' && entry.icon.trim()) ||
+      (typeof entry.type === 'string' && entry.type.trim()) ||
+      '';
+    if (!raw) return href;
+    const lower = raw.toLowerCase();
+    return (
+      BRAND_LABELS[lower] ??
+      lower
+        .split(/[-_\s]+/)
+        .filter(Boolean)
+        .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+        .join(' ')
+    );
+  };
   const linkList = (value: unknown, labelKey: string, hrefKey: string): { label: string; href: string }[] => {
     if (!Array.isArray(value)) return [];
     const links: { label: string; href: string }[] = [];
@@ -1437,8 +1461,8 @@ export function importMintlify(options: MintlifyOptions): ImportResult {
       if (!isMapping(entry)) continue;
       const href = entry[hrefKey];
       if (typeof href !== 'string') continue;
-      const label = typeof entry[labelKey] === 'string' ? entry[labelKey] : href;
-      links.push({ label: label as string, href });
+      const rawLabel = typeof entry[labelKey] === 'string' ? entry[labelKey].trim() : '';
+      links.push({ label: rawLabel || fallbackLabel(entry, href), href });
     }
     return links;
   };
@@ -1451,8 +1475,10 @@ export function importMintlify(options: MintlifyOptions): ImportResult {
   let primary: { label: string; href: string } | undefined;
   if (isMapping(settings.navbar) && isMapping(settings.navbar.primary)) {
     const button = settings.navbar.primary;
-    if (typeof button.href === 'string')
-      primary = { label: typeof button.label === 'string' ? button.label : button.href, href: button.href };
+    if (typeof button.href === 'string') {
+      const rawLabel = typeof button.label === 'string' ? button.label.trim() : '';
+      primary = { label: rawLabel || fallbackLabel(button, button.href), href: button.href };
+    }
   }
   if (isMapping(settings.topbarCtaButton)) {
     const button = settings.topbarCtaButton;

@@ -581,10 +581,12 @@ function html(text: string): string {
 function tabGroup(tabs: { title: string; body: string[] }[], page: Page): string[] {
   count(page.report, 'tab groups');
   if (page.components === false) return tabs.flatMap((one) => [`**${one.title}**`, '', ...one.body, '']);
-  // A tab's label is plain text.
+  // A tab's label is plain text; pull footnote refs into the tab body so their definitions survive.
+  const footnotesOf = (title: string): string[] => title.match(/\[\^[^\]]+\]/g) ?? [];
   const label = (title: string) =>
     attribute(
       title
+        .replace(/\[\^[^\]]+\]/g, '')
         .replace(/:[a-z]+-[a-z0-9-]+:\s*/g, '')
         .replace(/<\/?[a-z][^>]*>/gi, '')
         .replace(/[`*]|\[([^\]]*)\]\([^)]*\)/g, '$1')
@@ -592,7 +594,12 @@ function tabGroup(tabs: { title: string; body: string[] }[], page: Page): string
     );
   return [
     '<Tabs>',
-    ...tabs.flatMap((one) => [`<Tab title="${label(one.title)}">`, '', ...trimBlank(one.body), '', '</Tab>']),
+    ...tabs.flatMap((one) => {
+      const refs = footnotesOf(one.title);
+      const body = trimBlank(one.body);
+      if (refs.length) body.push('', refs.join(' '));
+      return [`<Tab title="${label(one.title)}">`, '', ...body, '', '</Tab>'];
+    }),
     '</Tabs>',
   ];
 }
@@ -714,7 +721,9 @@ function element(lines: string[], at: number, page: Page): { out: string[]; next
     return { out: result, next };
   }
   // An empty line would end the element here, and an indented one would become code.
-  const flat = /<pre[\s>]/i.test(source)
+  // Keep blank lines when the block wraps <pre> or a fenced code block (e.g. `<div class="termy">`).
+  const hasCodeBlock = /<pre[\s>]/i.test(source) || /(?:^|\n)[ \t]*(?:`{3,}|~{3,})/.test(source);
+  const flat = hasCodeBlock
     ? source.split('\n')
     : source
         .split('\n')
@@ -922,7 +931,8 @@ function convertBlocks(lines: string[], page: Page): string[] {
       const kind = words.split(/\s+/)[0]!.toLowerCase();
       const { body, next } = indentedBlock(lines, at + 1);
       const content = convertBlocks(body, page);
-      const title = given?.replace(/\\(["'])/g, '$1').trim();
+      const rawTitle = given?.replace(/\\(["'])/g, '$1').trim();
+      const title = rawTitle ? inline(rawTitle, page).trim() : rawTitle;
       if (mark !== '!!!') place(fold(title || capital(kind), mark.endsWith('+'), content, page));
       // An explicit empty title ("") hides the box's title bar.
       else if (given !== undefined && title === '') place(callout(kind, undefined, content, page));

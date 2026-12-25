@@ -576,7 +576,7 @@ export function importMkdocs(options: MkdocsOptions): ImportResult {
     });
     const expandedLines = expandedBody.split('\n');
     const text = front ? [...frontLines, expandedBody].join('\n') : expandedBody;
-    anchors.set(file, anchorMap(text));
+    anchors.set(file, anchorMap(text, { keepExplicitIds: true }));
 
     const heading = firstHeading(expandedLines, 0);
     const navTitle = navTitles.get(file);

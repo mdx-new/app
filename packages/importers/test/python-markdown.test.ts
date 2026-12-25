@@ -321,4 +321,29 @@ describe('math, inline extensions, HTML and headings', () => {
     const separated = convert(['> [!NOTE]', '> Alert body.', '', '> Ordinary quote.'].join('\n')).text;
     expect(separated).toContain('> [!NOTE]\n> Alert body.\n\n> Ordinary quote.');
   });
+
+  it('keeps tab footnote refs, strips attribute lists in admonition titles, and preserves fenced blocks inside div', () => {
+    const source = [
+      '=== "C++[^ref1]"',
+      '    Code.',
+      '',
+      '!!! info "See [docs](https://example.com){target=\'_blank\'}."',
+      '    Body.',
+      '',
+      '<div class="termy">',
+      '',
+      '```console',
+      '$ echo hi',
+      '```',
+      '',
+      '</div>',
+      '',
+      '[^ref1]: Source note.',
+    ].join('\n');
+    const { text } = convert(source);
+    expect(text).toContain('<Tab title="C++">');
+    expect(text).toContain('[^ref1]\n\n</Tab>');
+    expect(text).not.toContain("{target='_blank'}");
+    expect(text).toContain('<div class="termy">\n\n```console\n$ echo hi\n```\n\n</div>');
+  });
 });
