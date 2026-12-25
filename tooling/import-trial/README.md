@@ -100,14 +100,15 @@ gives the score without them.
 One mistake of the scorer was corrected as well: a tab inside a code block counts as equal to the
 spaces the reference library turns it into.
 
-## State of the work (2026-12-25, unfinished)
+Two further scorer bugs were fixed during the trial and recorded here:
 
-No score is published yet: the first full "before" run was stopped partway.
+4. **Raw HTML anchors in GitBook `SUMMARY.md` headings** (`<a href=... id=...></a>`) were stripped
+   when `reference-mdx.mjs` built section labels. Re-scoring `gitbook-docs` and `honkit` against
+   the baseline left both unchanged (35/200 and 0/26).
+5. **Math inside table cells** (`<span class="arithmatex">` and `<span class="docs-math">`
+   containing `<math>`) is now read as TeX source on both sides in `score.py`, matching body text.
+   Only `oi-wiki` had math inside tables across all 25 sites (33 pages), and `oi-wiki` timed out in
+   the baseline.
 
-- **Done:** the definition, the 25 pinned sites, both reference renderers and the scorer.
-- **Done, without tests of their own yet:** a written-out sidebar (`nav` in the top `_meta.json`) and
-  formulas (`"math": true` in `docs.config.json`). No importer writes either one yet.
-- **Unfinished:** `packages/importers/src/python-markdown.ts`, the block-aware replacement for the
-  MkDocs line converter. Nothing uses it.
-- **Known gap in the scorer:** it does not yet read the formulas the new renderer draws.
-- **Not started:** checking the scorer by eye against the live sites.
+See [`RESULTS.md`](RESULTS.md) for the full before-and-after numbers, what was fixed, what still
+fails, and the visual check.

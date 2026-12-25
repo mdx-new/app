@@ -576,9 +576,9 @@ Status values: **Done** (works and is tested), **Partial** (works with the gaps 
 | AGT-11 | Offline/air-gapped bundle | Done | `docs bundle` writes the static site, every public page as Markdown with a search index, and a README |
 | STU-10 | Page-type templates (tutorial, how-to, reference, explanation) and starters | Done | |
 | IMP-01 | `docs init` | Done | |
-| IMP-02 | Mintlify importer (docs.json/mint.json, components, snippets, OpenAPI) | Done | `docs import mintlify`. Tried only on fixtures and the starter project, not on a real customer site |
-| IMP-04 | MkDocs / Material for MkDocs importer, ready before the 2027-05-05 end of life | Done | `docs import mkdocs`. Tried on six real public projects; no outside team has used it yet |
-| IMP-05 | GitBook importer (Git Sync repos and exports) | Done | `docs import gitbook`. HonKit's own documentation (27 pages) imports with only links to pages missing from that repository |
+| IMP-02 | Mintlify importer (docs.json/mint.json, components, snippets, OpenAPI) | Partial | `docs import mintlify`. 2026-12-25 import trial: `fastmcp` 258/402 (64.2%), `optimism` 150/211 (71.1%), `modelcontextprotocol` 81/165 (49.1%), holdout `openhands` 207/439 (47.2%) |
+| IMP-04 | MkDocs / Material for MkDocs importer, ready before the 2027-05-05 end of life | Partial | `docs import mkdocs`. 2026-12-25 import trial across 12 main + 3 holdout sites: `netbox` 259/274 (94.5%), `argo-cd` 407/431 (94.4%), `mealie` 39/42 (92.9%), `django-rest-framework` 63/69 (91.3%), `django-ninja` 52/59 (88.1%), `httpx` 20/23 (87.0%), `aws-load-balancer-controller` 44/60 (73.3%), `uv` 56/81 (69.1%), `mkdocs` 12/19 (63.2%), `oi-wiki` 290/465 (62.4%), `pydantic` 34/91 (37.4%), `mkdocs-material` 17/71 (23.9%), `powertools-python` 19/112 (17.0%), `traefik` 18/169 (10.7%), `fastapi` 4/159 (2.5%) |
+| IMP-05 | GitBook importer (Git Sync repos and exports) | Partial | `docs import gitbook`. 2026-12-25 import trial: `honkit` 20/26 (76.9%), `gitbook-docs` 149/200 (74.5%). See `tooling/import-trial/RESULTS.md` for all 25 sites (including Docusaurus and Nextra) |
 | IMP-06 | Import report | Done | `IMPORT-REPORT.md`: what was translated, what was left out, what needs a look |
 | IMP-08 | Redirect generation from old URLs during import | Done | From the redirects plugin and from `use_directory_urls: false` |
 | QLT-01 | Reliable broken link/anchor/image checker in dev, build and CI | Done | |
