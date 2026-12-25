@@ -75,12 +75,14 @@ function unwrapProbe(block: PageNode, hasSuffix: boolean): Fragment | null {
   return Fragment.from(parts);
 }
 
+export type InlineContext = 'paragraph' | 'heading' | 'cell';
+
 /** Checks edited inline source (expression, inline tag, heading ID, or footnote ref). */
 export function validateInlineSource(
   source: string,
   page: Opened,
   schema: Schema,
-  inTableCell = false,
+  context: InlineContext = 'paragraph',
 ): InlineSourceCheck {
   if (source.trim() === '') {
     return { ok: false, error: 'Inline source cannot be empty. Delete it if you want it removed.' };
@@ -88,7 +90,8 @@ export function validateInlineSource(
   if (/[\r\n]/.test(source)) {
     return { ok: false, error: 'Inline source must stay on one line.' };
   }
-  const isHeadingId = !inTableCell && /^\{#[\p{L}\p{N}_.-]+\}$/u.test(source.trim());
+  const inTableCell = context === 'cell';
+  const isHeadingId = context === 'heading' && /^\{#[\p{L}\p{N}_.-]+\}$/u.test(source.trim());
   const probe = isHeadingId ? `## x ${source}` : inTableCell ? `| x ${source} y |\n| --- |` : `x ${source} y`;
   try {
     const nodes = readSnippet(probe, page, schema);

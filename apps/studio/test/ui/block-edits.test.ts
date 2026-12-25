@@ -177,6 +177,7 @@ describe('readFrontMatter', () => {
 
   it('reads tags written as a block list or an inline list', () => {
     expect(readFrontMatter('---\ntags:\n  - one\n  - two\n---\n').tags).toBe('one, two');
+    expect(readFrontMatter('---\ntags:\n  - one\n\n  - two\n---\n').tags).toBe('one, two');
     expect(readFrontMatter('---\ntags: [one, two]\n---\n').tags).toBe('one, two');
   });
 

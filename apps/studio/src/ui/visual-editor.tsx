@@ -229,7 +229,7 @@ export function VisualEditor({
     clearPendingTimer();
     const opened = openedRef.current;
     if (!editor || editor.isDestroyed || !opened) return true;
-    if (!pendingRef.current) return refusal === null;
+    if (!pendingRef.current) return !refusalRef.current;
     pendingRef.current = false;
     const saved = savePage(opened, editor.state.doc);
     if (!saved.ok) {
@@ -260,6 +260,9 @@ export function VisualEditor({
       if (!editor || editor.isDestroyed) return;
       clearPendingTimer();
       pendingRef.current = false;
+      dismissedSlashRef.current = null;
+      setSlash(null);
+      setInsertOpen(false);
       try {
         const opened = openPage(body, format, editor.schema);
         openedRef.current = opened;
@@ -384,7 +387,7 @@ export function VisualEditor({
   }
 
   const updateMeta = (key: 'title' | 'description' | 'tags', value: string) => {
-    runSaveRef.current();
+    const saved = runSaveRef.current();
     const parts = splitHeadParts(lastEmittedRef.current);
     if (!parts.isYaml) return;
     const fields =
@@ -408,11 +411,13 @@ export function VisualEditor({
     } else {
       nextFull = parts.bom + setFrontMatter(parts.frontMatter, fields) + parts.body;
     }
+    const changed = nextFull !== lastEmittedRef.current;
     const nextParts = splitHeadParts(nextFull);
     headRef.current = nextParts.bom + nextParts.frontMatter;
     lastEmittedRef.current = nextFull;
-    // Clear Tiptap's local undo stack so Mod+Z walks cross-view PageHistory chronologically.
-    if (editor && !editor.isDestroyed) {
+    // Only reset Tiptap's local undo stack when the body is cleanly saved and metadata changed,
+    // so a refused visual edit keeps its undo step and no-op keystrokes keep local history.
+    if (saved && !refusalRef.current && changed && editor && !editor.isDestroyed) {
       suppressRef.current = true;
       try {
         const reset = EditorState.create({
@@ -431,8 +436,10 @@ export function VisualEditor({
   const handleShowInWrite = useCallback(
     (rawSource: string, pos: number | undefined) => {
       runSaveRef.current();
-      const base = headRef.current.length;
       const body = lastBodyRef.current;
+      const base = lastEmittedRef.current.endsWith(body)
+        ? lastEmittedRef.current.length - body.length
+        : headRef.current.length;
       // When the body matches the originally opened snapshot, prefer the exact parsed offset.
       const opened = openedRef.current;
       if (opened && pos !== undefined && body === opened.source && editor && !editor.isDestroyed) {
@@ -530,7 +537,14 @@ export function VisualEditor({
         <div className="st-ve-body">
           {insertOpen && !syntaxError && (
             <InsertListbox
-              onClose={() => setInsertOpen(false)}
+              onClose={() => {
+                setInsertOpen(false);
+                queueMicrotask(() =>
+                  containerRef.current
+                    ?.querySelector<HTMLButtonElement>('[aria-label="Insert block or component"]')
+                    ?.focus(),
+                );
+              }}
               onSelect={(item) => {
                 setInsertOpen(false);
                 insertSnippet(item);
@@ -606,6 +620,7 @@ export function VisualEditor({
                     small
                     onClick={() => {
                       editor?.chain().focus().undo().run();
+                      refusalRef.current = false;
                       setRefusal(null);
                     }}
                   >

@@ -252,15 +252,19 @@ function InlineSourceView(props: NodeViewProps) {
       return;
     }
     const pos = props.getPos();
-    let inTableCell = false;
+    let inlineContext: 'paragraph' | 'heading' | 'cell' = 'paragraph';
     if (pos !== undefined) {
       const $pos = props.editor.state.doc.resolve(pos);
-      for (let depth = $pos.depth; depth > 0; depth--) {
-        const name = $pos.node(depth).type.name;
-        if (name === 'tableCell' || name === 'tableHeader') inTableCell = true;
+      if ($pos.parent.type.name === 'heading') {
+        inlineContext = 'heading';
+      } else {
+        for (let depth = $pos.depth; depth > 0; depth--) {
+          const name = $pos.node(depth).type.name;
+          if (name === 'tableCell' || name === 'tableHeader') inlineContext = 'cell';
+        }
       }
     }
-    const check = validateInlineSource(draft, page, props.editor.schema, inTableCell);
+    const check = validateInlineSource(draft, page, props.editor.schema, inlineContext);
     if (!check.ok) {
       setError(check.error);
       return;

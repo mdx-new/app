@@ -212,6 +212,14 @@ function hasIndentedAhead(lines: string[], from: number): boolean {
   return false;
 }
 
+function hasListItemAhead(lines: string[], from: number): boolean {
+  for (let i = from; i < lines.length; i++) {
+    if (lines[i]!.trim() === '') continue;
+    return /^\s*-\s+/.test(lines[i]!);
+  }
+  return false;
+}
+
 /**
  * Reads the title, description and tags from the front matter, for the
  * metadata fields. Understands plain scalars, quoted strings, folded text
@@ -237,6 +245,9 @@ export function readFrontMatter(markdown: string): FrontMatterFields {
       const items = listed[open] ?? [];
       items.push(unquote(item[1]!));
       listed[open] = items;
+      continue;
+    }
+    if (open && !folded[open] && listed[open] && line.trim() === '' && hasListItemAhead(lines, i + 1)) {
       continue;
     }
     if (open && folded[open]) {

@@ -58,7 +58,6 @@ export function VisualToolbar({
 
   const onArrow = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (event.target instanceof HTMLSelectElement) return;
-    if (event.target instanceof Element && event.target.closest('.st-insert-menu')) return;
     const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
     if (!step && event.key !== 'Home' && event.key !== 'End') return;
     const buttons = Array.from(

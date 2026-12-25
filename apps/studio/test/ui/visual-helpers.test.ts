@@ -51,14 +51,15 @@ describe('validateSourceBlock and validateInlineSource', () => {
     const page = openPage('Hello {name}.\n', 'mdx', schema);
     const expr = validateInlineSource('{name}', page, schema);
     expect(expr.ok && expr.verbatim).toBe(true);
-    const id = validateInlineSource('{#setup}', page, schema);
+    const id = validateInlineSource('{#setup}', page, schema, 'heading');
     expect(id.ok && id.verbatim).toBe(true);
+    expect(validateInlineSource('{#setup}', page, schema, 'paragraph').ok).toBe(false);
     const plain = validateInlineSource('plain text', page, schema);
     expect(plain.ok && !plain.verbatim).toBe(true);
     expect(validateInlineSource('a\nb', page, schema).ok).toBe(false);
     expect(validateInlineSource('a\n\nb', page, schema).ok).toBe(false);
     expect(validateInlineSource('', page, schema).ok).toBe(false);
-    expect(validateInlineSource('a | b', page, schema, true).ok).toBe(false);
+    expect(validateInlineSource('a | b', page, schema, 'cell').ok).toBe(false);
   });
 
   it('converts insert templates into real nodes', () => {
