@@ -241,7 +241,7 @@ export function readFrontMatter(markdown: string): FrontMatterFields {
     }
     const key = pair[1]!;
     const value = pair[2]!.trim();
-    if (value === '|' || value === '>') {
+    if (/^[|>](?:[+-][1-9]?|[1-9][+-]?)?(?:[ \t]+#.*)?$/.test(value)) {
       folded[key] = [];
       open = key;
       continue;

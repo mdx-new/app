@@ -13,6 +13,7 @@ import { useAction } from '../ui/action.ts';
 import { Button } from '../ui/button.tsx';
 import { Dialog } from '../ui/dialog.tsx';
 import { TextField } from '../ui/field.tsx';
+import { appendBlockSafely, preserveLineEndings, rawOffsetToTextareaOffset } from '../ui/line-endings.ts';
 import { MarkdownToolbar } from '../ui/markdown.tsx';
 import type { Block } from '../ui/markdown-blocks.ts';
 import { Page } from '../ui/page.tsx';
@@ -186,9 +187,11 @@ function Editor({ source, creating }: { source: PageSource; creating: boolean })
     setJumpTo(null);
     const node = area.current;
     if (!node) return;
+    const normStart = rawOffsetToTextareaOffset(draft.text, start);
+    const normEnd = rawOffsetToTextareaOffset(draft.text, end);
     node.focus();
-    node.setSelectionRange(start, end);
-    const line = draft.text.slice(0, start).split('\n').length;
+    node.setSelectionRange(normStart, normEnd);
+    const line = node.value.slice(0, normStart).split('\n').length;
     const height = Number.parseFloat(getComputedStyle(node).lineHeight);
     node.scrollTop = Math.max(0, (line - 4) * height);
   }, [jumpTo, draft.text]);
@@ -282,7 +285,7 @@ function Editor({ source, creating }: { source: PageSource; creating: boolean })
             aria-label="Page source in Markdown"
             spellCheck
             value={draft.text}
-            onChange={(event) => draft.setText(event.target.value)}
+            onChange={(event) => draft.setText(preserveLineEndings(draft.text, event.target.value))}
           />
           <Checks problems={problems} area={area} />
         </section>
@@ -303,7 +306,7 @@ function Editor({ source, creating }: { source: PageSource; creating: boolean })
       )}
       {uploadingSvg && (
         <UploadSvgDialog
-          onInserted={(markdown) => draft.setText(`${draft.text.trimEnd()}\n\n${markdown}\n`)}
+          onInserted={(markdown) => draft.setText(appendBlockSafely(draft.text, markdown))}
           onClose={() => setUploadingSvg(false)}
         />
       )}

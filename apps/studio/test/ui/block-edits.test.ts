@@ -183,6 +183,10 @@ describe('readFrontMatter', () => {
   it('reads folded text', () => {
     const source = '---\ndescription: |\n  First line\n  second line\n---\n';
     expect(readFrontMatter(source).description).toBe('First line second line');
+    for (const indicator of ['>-', '>+', '|-', '|+', '>2-', '>- # summary']) {
+      const yaml = `---\ndescription: ${indicator}\n  First line\n  second line\n---\n`;
+      expect(readFrontMatter(yaml).description, indicator).toBe('First line second line');
+    }
   });
 
   it('ignores keys it does not show', () => {
