@@ -19,6 +19,7 @@
     "cli": "tsx apps/cli/src/main.ts",
     "benchmark": "tsx tooling/benchmark.ts",
     "benchmark:compare": "tsx tooling/compare.ts",
+    "roundtrip": "tsx tooling/roundtrip.ts",
     "sbom": "tsx tooling/sbom.ts"
   },
   "devDependencies": {

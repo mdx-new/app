@@ -513,6 +513,15 @@ function formatYamlValue(value: FrontMatterValue): string | null {
   return yamlScalar(value);
 }
 
+function hasContinuationAhead(lines: { body: string }[], from: number): boolean {
+  for (let i = from; i < lines.length; i++) {
+    const body = lines[i]!.body;
+    if (body.trim() === '') continue;
+    return /^[ \t]+\S/.test(body) || /^[ \t]*-[ \t]+/.test(body);
+  }
+  return false;
+}
+
 /** Updates keys in place and appends the rest, keeping every other front matter line as it was. */
 function mergeFields(inner: Line[], fields: [string, FrontMatterValue][], eol: string): string[] {
   const out = inner.map((line) => ({ body: line.body, text: line.text }));
@@ -525,14 +534,18 @@ function mergeFields(inner: Line[], fields: [string, FrontMatterValue][], eol: s
       const body = `${key}: ${formatted}`;
       out.push({ body, text: body + eol });
     } else {
-      // A block list or folded value continues on the lines below, and those
-      // belong to the key: they go with it rather than being left orphaned.
+      // A block list or folded value continues on the lines below (possibly across blank
+      // lines), and those belong to the key: they go with it rather than being left orphaned.
       let end = at + 1;
-      while (
-        end < out.length &&
-        (/^[ \t]+\S/.test(out[end]!.body) || /^[ \t]*-[ \t]+/.test(out[end]!.body))
-      ) {
-        end += 1;
+      while (end < out.length) {
+        const body = out[end]!.body;
+        if (/^[ \t]+\S/.test(body) || /^[ \t]*-[ \t]+/.test(body)) {
+          end += 1;
+        } else if (body.trim() === '' && hasContinuationAhead(out, end + 1)) {
+          end += 1;
+        } else {
+          break;
+        }
       }
       if (formatted === null) {
         out.splice(at, end - at);

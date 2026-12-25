@@ -377,6 +377,38 @@ Found by a read-only audit of the server modules and fixed the same day:
   front matter edits (fixing YAML list serialization for `tags` and no-trailing-newline
   block swaps) across every Markdown/MDX file in the repository plus 1,000 generated pages.
   Undo and caret placement still need a person in a real browser.
+* **Document layer and Tiptap visual editor (2026-12-25).** `packages/editor` turns a
+  Markdown or MDX page into a Tiptap 3 document and back, copying every byte nobody edited
+  from the original file. Unknown syntax, imports, exports, expressions, and raw HTML stay as
+  protected source blocks (and inline source chips) editable behind a syntax check. Every
+  save is re-parsed and refused when it disagrees with what is on screen. The dashboard's
+  Visual pane now uses this layer behind `React.lazy` (splitting the editor into a separate
+  chunk) with `injectCSS: false` so `style-src 'self'` stays strict, and keeps the plain
+  source textarea for Write view (preserving untouched CRLF/CR endings). Includes a toolbar
+  with formatting, block-order controls, contextual table controls (`Enter` moves between
+  cells), slash menu (`/`), built-in component containers with a settings dialog that patches
+  opening tags in place, non-fetching picture cards, task checkboxes, cross-view undo/redo
+  snapshots, and phone-width scrolling toolbar. `@mdxnew/content-model` now exports
+  `./components` directly so the visual editor bundle does not pull in Zod v4 (fixing a
+  `Function("")` CSP probe and saving ~100 KB). Also fixed SVG upload trimming the end of
+  pages and folded YAML indicators (`>-`, `|-`, etc.) including blank lines inside folded
+  scalars and block lists. Two Neon review passes found 21 edge cases; all were fixed with
+  regression tests. `pnpm check` passed (74/74 test files, 1,026 passed, 11 skipped).
+  Headless Chromium checks (`tooling/dashboard.test.ts`) passed at 1440×900 and 390×844 with
+  zero CSP violations, zero console/page errors, zero horizontal overflow, and zero
+  unexpected inline styles. A full `pnpm roundtrip --limit 2` run over 7,987 public docs
+  pages (12 sites: Astro, Cloudflare, Docusaurus, Expo, GitBook, Kubernetes, Mintlify,
+  Material for MkDocs, Next.js, React, Supabase, Tauri) ran 69,189 edits across 260,641
+  blocks (43,710 protected): 7,970/7,977 readable pages were clean, all 10 unreadable
+  Supabase pages were also flagged as syntax errors by the compiler, 166 edits (0.24%) were
+  safely refused, 4 Kubernetes pages escaped `<` in Hugo `{{<` shortcodes when typing
+  directly after `<` (1 also differed in the compiler), and 3 other compiler differences
+  were test-harness artifacts (typing directly before `<Badge>`, splitting a UTF-16 emoji
+  surrogate pair, and typing directly before a bare URL). A follow-up change protects
+  single-line Hugo `{{< ... >}}` shortcodes as inline source and widens edits around `<`
+  so soft line breaks stay intact; re-checking those 4 Kubernetes pages with `--limit 12`
+  passed 133 edits with 0 refused, 0 damaged, and 0 compiler differences. Screen readers,
+  Safari, Firefox, and real phones have not been tested yet.
 * **Visual theme editor (2026-12-09).** A **Theme** screen in the dashboard edits
   `theme.json` visually (preset, brand palette, temperature, surface, light/dark accent
   overrides with live WCAG contrast warnings, font voice, body size, heading weight, reading

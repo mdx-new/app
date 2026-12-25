@@ -6,19 +6,38 @@
 import type { PagePreview, PageSource, PageTemplateKind } from '@mdxnew/api-contract';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
-import { type RefObject, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import {
+  lazy,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type RefObject,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { api } from '../api.ts';
 import { keys } from '../data.ts';
 import { useAction } from '../ui/action.ts';
 import { Button } from '../ui/button.tsx';
 import { Dialog } from '../ui/dialog.tsx';
 import { TextField } from '../ui/field.tsx';
+import { appendBlockSafely, preserveLineEndings, rawOffsetToTextareaOffset } from '../ui/line-endings.ts';
 import { MarkdownToolbar } from '../ui/markdown.tsx';
-import type { Block } from '../ui/markdown-blocks.ts';
 import { Page } from '../ui/page.tsx';
+import {
+  createHistory,
+  type EditOrigin,
+  recordHistory,
+  redoHistory,
+  undoHistory,
+} from '../ui/page-history.ts';
 import { Callout, Empty, Loaded } from '../ui/states.tsx';
-import { VisualEditor } from '../ui/visual-editor.tsx';
+import type { VisualEditorHandle } from '../ui/visual-editor.tsx';
 import { NeedsRole, useProject } from './project.tsx';
+
+const LazyVisualEditor = lazy(() => import('../ui/visual-editor.tsx'));
 
 /**
  * The page editor, reached from Pages or from a "New page" dialog. Everything
@@ -115,7 +134,7 @@ export function EditorScreen() {
   );
 }
 
-/** What is typed is kept on this device, so closing the tab loses nothing. */
+/** What is typed is kept on this device, with exact snapshots for undo and redo across views. */
 function useDraft(key: string, original: string) {
   const [stored] = useState(() => {
     try {
@@ -124,7 +143,10 @@ function useDraft(key: string, original: string) {
       return null;
     }
   });
-  const [text, setText] = useState(stored && stored.text !== original ? stored.text : original);
+  const [history, setHistory] = useState(() =>
+    createHistory(stored && stored.text !== original ? stored.text : original),
+  );
+  const text = history.present;
 
   useEffect(() => {
     try {
@@ -135,9 +157,25 @@ function useDraft(key: string, original: string) {
     }
   }, [key, original, text]);
 
+  const setText = useCallback((next: string, origin: EditOrigin = 'other') => {
+    setHistory((prev) => recordHistory(prev, next, origin));
+  }, []);
+
+  const undo = useCallback(() => {
+    setHistory((prev) => undoHistory(prev) ?? prev);
+  }, []);
+
+  const redo = useCallback(() => {
+    setHistory((prev) => redoHistory(prev) ?? prev);
+  }, []);
+
   return {
     text,
     setText,
+    undo,
+    redo,
+    canUndo: history.past.length > 0,
+    canRedo: history.future.length > 0,
     restored: Boolean(stored && stored.text !== original),
     /** True when the file moved on in the repository after the draft was started. */
     outdated: Boolean(stored && stored.base !== original),
@@ -176,26 +214,58 @@ function Editor({ source, creating }: { source: PageSource; creating: boolean })
   const [proposing, setProposing] = useState(false);
   const [uploadingSvg, setUploadingSvg] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
-  /** The block the Write pane should select, once it has been shown. */
-  const [jumpTo, setJumpTo] = useState<[number, number] | null>(null);
+  const visual = useRef<VisualEditorHandle>(null);
+  /** The block or line the Write pane should select, once it has been shown. */
+  const [jumpTo, setJumpTo] = useState<{ start: number; end: number; line?: number } | null>(null);
+  const format = /\.mdx$/i.test(source.path) ? 'mdx' : 'md';
 
-  // A locked block in the Visual pane asks for the Write pane: show it, then select the block.
+  // A protected block or syntax error asks for the Write pane: show it, then select it.
   useEffect(() => {
     if (!jumpTo) return;
-    const [start, end] = jumpTo;
+    const { start, end, line } = jumpTo;
     setJumpTo(null);
     const node = area.current;
     if (!node) return;
+    if (line) {
+      goToLine(node, line);
+      return;
+    }
+    const normStart = rawOffsetToTextareaOffset(draft.text, start);
+    const normEnd = rawOffsetToTextareaOffset(draft.text, end);
     node.focus();
-    node.setSelectionRange(start, end);
-    const line = draft.text.slice(0, start).split('\n').length;
+    node.setSelectionRange(normStart, normEnd);
+    const atLine = node.value.slice(0, normStart).split('\n').length;
     const height = Number.parseFloat(getComputedStyle(node).lineHeight);
-    node.scrollTop = Math.max(0, (line - 4) * height);
+    node.scrollTop = Math.max(0, (atLine - 4) * height);
   }, [jumpTo, draft.text]);
 
-  const editAsText = (block: Block) => {
+  const flushVisual = () => visual.current?.flush() ?? true;
+
+  const switchPane = (next: 'write' | 'visual' | 'preview') => {
+    if (next !== pane) flushVisual();
+    setPane(next);
+  };
+
+  const openPropose = () => {
+    if (!flushVisual()) return;
+    setProposing(true);
+  };
+
+  const editAsText = useCallback((start: number, end: number, line?: number) => {
     setPane('write');
-    setJumpTo([block.start, block.end]);
+    setJumpTo({ start, end, line });
+  }, []);
+
+  const onWriteKeyDown = (event: ReactKeyboardEvent<HTMLTextAreaElement>) => {
+    if (!(event.metaKey || event.ctrlKey) || event.altKey) return;
+    const key = event.key.toLowerCase();
+    if (key === 'z' && !event.shiftKey && draft.canUndo) {
+      event.preventDefault();
+      draft.undo();
+    } else if (((key === 'z' && event.shiftKey) || (key === 'y' && !event.shiftKey)) && draft.canRedo) {
+      event.preventDefault();
+      draft.redo();
+    }
   };
 
   const settled = useSettled(draft.text, 400);
@@ -214,6 +284,7 @@ function Editor({ source, creating }: { source: PageSource; creating: boolean })
     // While the propose dialog is open the key belongs to it, not to a second dialog.
     if (proposing) return;
     event.preventDefault();
+    if (!flushVisual()) return;
     if (canPropose) setProposing(true);
   };
 
@@ -245,20 +316,27 @@ function Editor({ source, creating }: { source: PageSource; creating: boolean })
           <legend className="ds-sr-only">Show</legend>
           {(['write', 'visual', 'preview'] as const).map((name) => (
             <label key={name}>
-              <input type="radio" name="pane" checked={pane === name} onChange={() => setPane(name)} />
+              <input type="radio" name="pane" checked={pane === name} onChange={() => switchPane(name)} />
               <span>{name === 'write' ? 'Write' : name === 'visual' ? 'Visual' : 'Preview'}</span>
             </label>
           ))}
         </fieldset>
-        <Button variant="ghost" small onClick={() => setUploadingSvg(true)}>
+        <Button
+          variant="ghost"
+          small
+          onClick={() => {
+            flushVisual();
+            setUploadingSvg(true);
+          }}
+        >
           Upload SVG
         </Button>
         {modified && (
-          <Button variant="ghost" small onClick={() => draft.setText(source.content)}>
+          <Button variant="ghost" small onClick={() => draft.setText(source.content, 'other')}>
             Discard
           </Button>
         )}
-        <Button variant="primary" small disabled={!canPropose} onClick={() => setProposing(true)}>
+        <Button variant="primary" small disabled={!canPropose} onClick={openPropose}>
           {creating ? 'Propose page' : 'Propose change'}
         </Button>
       </div>
@@ -282,12 +360,25 @@ function Editor({ source, creating }: { source: PageSource; creating: boolean })
             aria-label="Page source in Markdown"
             spellCheck
             value={draft.text}
-            onChange={(event) => draft.setText(event.target.value)}
+            onKeyDown={onWriteKeyDown}
+            onChange={(event) => draft.setText(preserveLineEndings(draft.text, event.target.value), 'write')}
           />
           <Checks problems={problems} area={area} />
         </section>
         <section className="st-editor-visual" aria-label="Visual">
-          <VisualEditor text={draft.text} onChange={draft.setText} onEditAsText={editAsText} source={area} />
+          <Suspense fallback={<p className="ds-muted t-small st-editor-drawing">Opening visual editor…</p>}>
+            <LazyVisualEditor
+              ref={visual}
+              text={draft.text}
+              format={format}
+              canUndo={draft.canUndo}
+              canRedo={draft.canRedo}
+              onCommit={draft.setText}
+              onUndo={draft.undo}
+              onRedo={draft.redo}
+              onEditAsText={editAsText}
+            />
+          </Suspense>
         </section>
         <section className="st-editor-preview" aria-label="Preview">
           {preview.error ? (
@@ -303,7 +394,7 @@ function Editor({ source, creating }: { source: PageSource; creating: boolean })
       )}
       {uploadingSvg && (
         <UploadSvgDialog
-          onInserted={(markdown) => draft.setText(`${draft.text.trimEnd()}\n\n${markdown}\n`)}
+          onInserted={(markdown) => draft.setText(appendBlockSafely(draft.text, markdown), 'other')}
           onClose={() => setUploadingSvg(false)}
         />
       )}

@@ -177,12 +177,22 @@ describe('readFrontMatter', () => {
 
   it('reads tags written as a block list or an inline list', () => {
     expect(readFrontMatter('---\ntags:\n  - one\n  - two\n---\n').tags).toBe('one, two');
+    expect(readFrontMatter('---\ntags:\n  - one\n\n  - two\n---\n').tags).toBe('one, two');
     expect(readFrontMatter('---\ntags: [one, two]\n---\n').tags).toBe('one, two');
   });
 
   it('reads folded text', () => {
     const source = '---\ndescription: |\n  First line\n  second line\n---\n';
     expect(readFrontMatter(source).description).toBe('First line second line');
+    for (const indicator of ['>-', '>+', '|-', '|+', '>2-', '>- # summary']) {
+      const yaml = `---\ndescription: ${indicator}\n  First line\n  second line\n---\n`;
+      expect(readFrontMatter(yaml).description, indicator).toBe('First line second line');
+    }
+    const multi = '---\ntitle: Kestrel\ndescription: >-\n  Para 1\n\n  Para 2\n---\nBody\n';
+    expect(readFrontMatter(multi).description).toBe('Para 1 Para 2');
+    expect(setFrontMatter(multi, { description: 'Updated' })).toBe(
+      '---\ntitle: Kestrel\ndescription: Updated\n---\nBody\n',
+    );
   });
 
   it('ignores keys it does not show', () => {

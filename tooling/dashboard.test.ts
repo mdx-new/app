@@ -3,10 +3,11 @@
  *
  * A real server runs in this process on a free port, with a temporary data folder and a
  * small git repository connected to a project. The browser signs in, opens the page
- * editor, and the test checks what a writer would: the Visual pane shows the blocks,
- * editing a paragraph changes only that line, moving a block loses nothing, the toolbar
- * formats the selection, and Propose change asks before it saves. Then it opens Changes
- * and expects the empty state.
+ * editor, and checks what a writer expects from the Tiptap visual editor: zero CSP or
+ * console errors, byte-identical open with no edits, surgical edits leaving untouched
+ * bytes identical, protected source blocks with syntax validation, component settings,
+ * Enter moving between table cells, slash menu insertion, cross-view undo, metadata
+ * folded descriptions (`>-`), and phone-width layout.
  *
  * The browser is not part of the repository. Install it once with:
  *   pnpm exec playwright install chromium
@@ -38,6 +39,15 @@ const NEW_PARAGRAPH = 'A paragraph rewritten by the test.';
 
 /** The sample page: a heading, a paragraph, a list and a code block. */
 const markdown = [
+  '---',
+  'title: Kestrel',
+  'description: >-',
+  '  Docs built straight',
+  '  from Markdown.',
+  '---',
+  '',
+  'import { Chart } from "./chart"',
+  '',
   '# Kestrel',
   '',
   PARAGRAPH,
@@ -45,11 +55,21 @@ const markdown = [
   '- First item',
   '- Second item',
   '',
+  '<Callout type="warning" title="Rate limits">',
+  '  Slow down.',
+  '</Callout>',
+  '',
+  '| Name | Role |',
+  '| --- | --- |',
+  '| Maya | Owner |',
+  '',
   '```ts',
   'const answer = 42;',
   '```',
   '',
 ].join('\n');
+
+const SHOT_DIR = process.env.MDXNEW_SHOT_DIR ?? '';
 
 let skip = '';
 let origin = '';
@@ -130,6 +150,21 @@ async function showPane(page: Page, name: 'Write' | 'Visual'): Promise<void> {
 async function checkDashboard(instance: Browser, viewport: { width: number; height: number }): Promise<void> {
   const context = await instance.newContext({ viewport });
   const page = await context.newPage();
+  const errors: string[] = [];
+  const cspViolations: string[] = [];
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') errors.push(msg.text());
+  });
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.addInitScript(() => {
+    document.addEventListener('securitypolicyviolation', (event) => {
+      (window as unknown as { __csp: string[] }).__csp ??= [];
+      (window as unknown as { __csp: string[] }).__csp.push(
+        `${event.violatedDirective}: ${event.blockedURI}`,
+      );
+    });
+  });
+  const isPhone = viewport.width < 720;
   try {
     // A fresh sign-in link for each browser context: the earlier ones have been used.
     await page.goto(await services!.identity.createSignInLink(OWNER.email, '/_studio/', origin), {
@@ -143,80 +178,118 @@ async function checkDashboard(instance: Browser, viewport: { width: number; heig
     });
 
     await page.goto(`${origin}/_studio/projects/${projectId}/edit?route=%2F`, { waitUntil: 'load' });
-    // A CSS locator, not a role one: on a narrow screen the Write pane is hidden while the
-    // Visual pane is shown, and role locators leave hidden elements out.
     const write = page.locator('textarea.st-editor-text');
     await write.waitFor({ state: 'visible', timeout: TIME });
     await expect.poll(() => write.inputValue(), { timeout: TIME }).toBe(markdown);
 
-    // The Visual pane shows each block as a unit, and the code block is read-only.
+    // Open Visual pane: folded `>-` description reads cleanly, and opening with no edit is byte-identical.
     await showPane(page, 'Visual');
-    const blocks = page.locator('.st-visual-block');
-    await blocks.first().waitFor({ state: 'attached', timeout: TIME });
-    expect(await blocks.evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-kind')))).toEqual([
-      'heading',
-      'paragraph',
-      'list',
-      'code',
-    ]);
-    expect(await page.locator('.st-visual-locked').count()).toBe(1);
+    const visual = page.locator('.st-ve-content');
+    await visual.waitFor({ state: 'visible', timeout: TIME });
+    await expect
+      .poll(() => page.getByRole('textbox', { name: 'Description' }).inputValue(), { timeout: TIME })
+      .toBe('Docs built straight from Markdown.');
+    await expect.poll(() => page.locator('.st-ve-protected').count(), { timeout: TIME }).toBe(1);
+    expect(await page.locator('.st-ve-protected').textContent()).toContain('Import');
+    await expect
+      .poll(() => page.locator('.st-ve-component[data-component-name="Callout"]').count(), { timeout: TIME })
+      .toBe(1);
+    await expect.poll(() => page.locator('.st-ve-code').count(), { timeout: TIME }).toBe(1);
+    expect(await write.inputValue()).toBe(markdown);
 
-    // Moving a block changes the order and keeps every line. This comes before any
-    // typing on purpose: on a narrow screen the Write pane is hidden, and after a text
-    // edit a move corrupts the page, because the browser applies the edit to the block
-    // textarea that still holds the selection rather than to the hidden source.
-    await page.getByRole('button', { name: 'Move paragraph block up' }).click();
-    await expect.poll(() => write.inputValue(), { timeout: TIME }).not.toBe(markdown);
-    const moved = await write.inputValue();
-    expect([...moved.split('\n')].sort()).toEqual([...markdown.split('\n')].sort());
-    expect(moved.indexOf(PARAGRAPH)).toBeLessThan(moved.indexOf('# Kestrel'));
+    // Ensure no horizontal overflow and no inline style attributes beyond Tiptap's own white-space CSSOM.
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow, 'visual editor horizontal scroll').toBeLessThanOrEqual(1);
+    const unexpectedStyles = await page
+      .locator('.st-ve [style]')
+      .evaluateAll((nodes) =>
+        nodes
+          .map((node) => `${node.tagName}.${node.className}: ${node.getAttribute('style')}`)
+          .filter((entry) => !/: white-space: (?:normal|pre-wrap|inherit);$/.test(entry)),
+      );
+    expect(unexpectedStyles, 'unexpected inline style attributes').toEqual([]);
 
-    // Start the editing checks again from the saved version.
-    await page.evaluate(() => localStorage.clear());
-    await page.reload({ waitUntil: 'load' });
-    await write.waitFor({ state: 'visible', timeout: TIME });
-    await expect.poll(() => write.inputValue(), { timeout: TIME }).toBe(markdown);
+    if (SHOT_DIR) {
+      mkdirSync(SHOT_DIR, { recursive: true });
+      await page.screenshot({ path: path.join(SHOT_DIR, `editor-${isPhone ? 'phone' : 'desktop'}.png`) });
+    }
 
-    // Editing a paragraph changes exactly its line of the Write source.
-    await showPane(page, 'Visual');
-    const paragraph = page.getByRole('textbox', { name: 'Paragraph block' });
-    await paragraph.waitFor({ state: 'visible', timeout: TIME });
-    const block = await paragraph.inputValue();
-    expect(block).toContain(PARAGRAPH);
-    await paragraph.fill(block.replace(PARAGRAPH, NEW_PARAGRAPH));
+    // 1. Editing one paragraph changes only that single line of the file.
+    const targetParagraph = visual.locator('p', { hasText: PARAGRAPH });
+    await targetParagraph.click();
+    await page.evaluate((text) => {
+      const sel = window.getSelection()!;
+      const p = Array.from(document.querySelectorAll('.st-ve-content p')).find((node) =>
+        node.textContent?.includes(text),
+      )!;
+      const range = document.createRange();
+      range.selectNodeContents(p);
+      sel.removeAllRanges();
+      sel.addRange(range);
+    }, PARAGRAPH);
+    await page.keyboard.type(NEW_PARAGRAPH);
     await expect.poll(() => write.inputValue(), { timeout: TIME }).toContain(NEW_PARAGRAPH);
-
-    const edited = await write.inputValue();
     const before = markdown.split('\n');
-    const after = edited.split('\n');
+    const after = (await write.inputValue()).split('\n');
     expect(after.length).toBe(before.length);
     expect(after.map((line, at) => (line === before[at] ? -1 : at)).filter((at) => at !== -1)).toEqual([
       before.indexOf(PARAGRAPH),
     ]);
 
-    // Moving a block after typing is safe too: the hidden source pane cannot take focus,
-    // so the edit is written directly. This used to corrupt the page with the paragraph
-    // written twice.
-    await page.getByRole('button', { name: 'Move paragraph block down' }).click();
-    const afterMove = await write.inputValue();
-    expect([...afterMove.split('\n')].sort()).toEqual([...after].sort());
-    expect(afterMove.split(NEW_PARAGRAPH)).toHaveLength(2);
-    expect(afterMove.indexOf(NEW_PARAGRAPH)).toBeGreaterThan(afterMove.indexOf('- First item'));
-
-    // The toolbar's bold wraps just the selection.
+    // 2. Cross-view undo: switch to Write and press Mod+Z to revert Visual's edit byte-for-byte.
     await showPane(page, 'Write');
-    const at = await write.evaluate((node) => {
-      const area = node as HTMLTextAreaElement;
-      const start = area.value.indexOf('rewritten');
-      area.focus();
-      area.setSelectionRange(start, start + 'rewritten'.length);
-      return start;
-    });
-    expect(at).toBeGreaterThan(-1);
-    await page.getByRole('button', { name: 'Bold', exact: true }).click();
-    await expect.poll(() => write.inputValue(), { timeout: TIME }).toContain('**rewritten**');
+    await write.focus();
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect.poll(() => write.inputValue(), { timeout: TIME }).toBe(markdown);
 
-    // Propose change asks first; the test closes the dialog without saving.
+    // 3. Component settings: change Callout title without touching its body.
+    await showPane(page, 'Visual');
+    await page.getByRole('button', { name: 'Callout settings' }).click();
+    const settingsDialog = page.getByRole('dialog');
+    await settingsDialog.waitFor({ state: 'visible', timeout: TIME });
+    await settingsDialog.getByRole('textbox', { name: 'title' }).fill('Quota limits');
+    await settingsDialog.getByRole('button', { name: 'Apply' }).click();
+    await expect.poll(() => write.inputValue(), { timeout: TIME }).toContain('title="Quota limits"');
+    expect(await write.inputValue()).toContain('  Slow down.');
+
+    // 4. Protected source block: reject broken MDX syntax, then cancel cleanly without changes.
+    await page.getByRole('button', { name: 'Edit import source' }).click();
+    const sourceBox = page.getByRole('textbox', { name: 'Source for import' });
+    await sourceBox.fill('<Tab title="unclosed"');
+    await page.getByRole('button', { name: 'Apply', exact: true }).click();
+    await page.locator('.st-ve-protected [role="alert"]').waitFor({ state: 'visible', timeout: TIME });
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+    expect(await write.inputValue()).toContain('import { Chart } from "./chart"');
+
+    // 5. Enter inside a table cell moves to the next cell (selecting its text) instead of splitting it.
+    const firstHeader = visual.locator('th').first();
+    await firstHeader.click();
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('X');
+    await expect.poll(() => write.inputValue(), { timeout: TIME }).toMatch(/\|\s*Name\s*\|\s*X\s*\|/);
+    // Confirm cross-view undo stayed reverted when Callout settings saved.
+    expect(await write.inputValue()).toContain(PARAGRAPH);
+    expect(await write.inputValue()).not.toContain(NEW_PARAGRAPH);
+    const rowCount = await visual.locator('tr').count();
+    expect(rowCount).toBe(2);
+
+    // 6. Slash menu inserts a real editable Callout component.
+    await visual.locator('p', { hasText: PARAGRAPH }).click();
+    await page.keyboard.press('End');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('/callout');
+    const slashMenu = page.locator('.st-ve-slash-menu');
+    await slashMenu.waitFor({ state: 'visible', timeout: TIME });
+    await slashMenu
+      .getByRole('option', { name: /Callout/ })
+      .first()
+      .click();
+    await expect.poll(() => visual.locator('.st-ve-alert').count(), { timeout: TIME }).toBe(1);
+    await expect.poll(() => write.inputValue(), { timeout: TIME }).toContain('> [!NOTE]');
+
+    // 7. Propose change asks first; closing with Escape leaves Changes empty.
     await page.getByRole('button', { name: 'Propose change' }).click();
     const dialog = page.getByRole('dialog');
     await dialog.waitFor({ state: 'visible', timeout: TIME });
@@ -226,6 +299,20 @@ async function checkDashboard(instance: Browser, viewport: { width: number; heig
     });
     await page.keyboard.press('Escape');
     await dialog.waitFor({ state: 'detached', timeout: TIME });
+
+    if (SHOT_DIR && !isPhone) {
+      await showPane(page, 'Visual');
+      await page.getByRole('button', { name: 'Edit import source' }).click();
+      await page.screenshot({ path: path.join(SHOT_DIR, 'editor-protected-edit.png') });
+      await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+    }
+
+    // Check zero CSP violations and zero console/page errors.
+    cspViolations.push(
+      ...(await page.evaluate(() => (window as unknown as { __csp?: string[] }).__csp ?? [])),
+    );
+    expect(cspViolations, 'CSP violations').toEqual([]);
+    expect(errors, 'console/page errors').toEqual([]);
 
     // Nothing was proposed, so Changes shows its empty state.
     await page.goto(`${origin}/_studio/projects/${projectId}/changes`, { waitUntil: 'load' });

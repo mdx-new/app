@@ -7,7 +7,7 @@
  * documents. The studio does not depend on that package yet, so it is read by
  * path; when the dependency is added this is the only line that changes.
  */
-import { BUILT_IN_COMPONENTS } from '@mdxnew/content-model';
+import { BUILT_IN_COMPONENTS } from '@mdxnew/content-model/components';
 
 export type InsertGroup = 'Blocks' | 'Components';
 
