@@ -1,11 +1,11 @@
 {
   "mkdocs-material": {
     "pages": 71,
-    "passed": 17,
+    "passed": 20,
     "failedBy": {
-      "links": 44,
-      "text": 40,
-      "tabs": 16,
+      "links": 40,
+      "text": 39,
+      "tabs": 14,
       "code": 11,
       "callouts": 4,
       "redirects": 2,
@@ -14,11 +14,11 @@
       "headings": 1
     },
     "onlyFailure": {
-      "links": 11,
-      "text": 1,
+      "links": 9,
+      "text": 3,
       "redirects": 1
     },
-    "passedWithoutAllowances": 17,
+    "passedWithoutAllowances": 20,
     "allowances": {},
     "siteErrors": [],
     "headingAddresses": 1091,
@@ -45,21 +45,20 @@
   },
   "fastapi": {
     "pages": 159,
-    "passed": 4,
+    "passed": 5,
     "failedBy": {
       "navigation": 151,
-      "text": 36,
       "left behind": 25,
-      "code": 23,
-      "links": 4,
+      "text": 24,
       "builds": 2,
-      "images": 2
+      "images": 2,
+      "links": 2
     },
     "onlyFailure": {
-      "navigation": 104,
+      "navigation": 127,
       "builds": 2
     },
-    "passedWithoutAllowances": 3,
+    "passedWithoutAllowances": 4,
     "allowances": {
       "a written-out address became clickable": 1
     },
@@ -87,25 +86,25 @@
   },
   "pydantic": {
     "pages": 91,
-    "passed": 34,
+    "passed": 35,
     "failedBy": {
       "text": 49,
       "left behind": 36,
-      "links": 10,
       "callouts": 10,
+      "links": 7,
       "code": 3,
       "math": 1,
       "tabs": 1,
       "title": 1
     },
     "onlyFailure": {
-      "links": 3,
       "code": 3,
+      "links": 2,
+      "text": 2,
       "tabs": 1,
-      "title": 1,
-      "text": 1
+      "title": 1
     },
-    "passedWithoutAllowances": 32,
+    "passedWithoutAllowances": 33,
     "allowances": {
       "the page's own description under its title": 2
     },
@@ -136,11 +135,11 @@
   },
   "argo-cd": {
     "pages": 431,
-    "passed": 407,
+    "passed": 408,
     "failedBy": {
       "text": 15,
       "code": 8,
-      "links": 5,
+      "links": 4,
       "headings": 4,
       "callouts": 2,
       "builds": 2,
@@ -150,11 +149,11 @@
     },
     "onlyFailure": {
       "text": 5,
-      "links": 3,
       "code": 3,
+      "links": 2,
       "title": 1
     },
-    "passedWithoutAllowances": 390,
+    "passedWithoutAllowances": 391,
     "allowances": {
       "a list the original did not draw": 17
     },
@@ -193,28 +192,28 @@
   },
   "powertools-python": {
     "pages": 112,
-    "passed": 19,
+    "passed": 32,
     "failedBy": {
-      "text": 77,
+      "text": 63,
       "left behind": 51,
-      "callouts": 15,
-      "tabs": 10,
       "title": 8,
       "builds": 8,
+      "tabs": 5,
       "tables": 4,
       "code": 2,
       "images": 2,
+      "callouts": 1,
       "links": 1
     },
     "onlyFailure": {
       "title": 8,
       "builds": 7,
-      "text": 3,
+      "text": 4,
       "tables": 1
     },
-    "passedWithoutAllowances": 1,
+    "passedWithoutAllowances": 2,
     "allowances": {
-      "the page's own description under its title": 17,
+      "the page's own description under its title": 29,
       "a list the original did not draw": 1,
       "a written-out address became clickable": 1
     },
@@ -224,28 +223,27 @@
   },
   "oi-wiki": {
     "pages": 465,
-    "passed": 290,
+    "passed": 325,
     "failedBy": {
-      "links": 138,
-      "text": 81,
-      "math": 81,
+      "links": 95,
+      "math": 40,
+      "text": 32,
       "code": 26,
       "tabs": 8,
       "builds": 6,
+      "callouts": 6,
       "images": 5,
-      "callouts": 4,
-      "headings": 3,
       "tables": 3,
       "title": 1
     },
     "onlyFailure": {
-      "links": 46,
-      "code": 14,
-      "math": 6,
+      "links": 50,
+      "code": 16,
+      "math": 11,
       "text": 5,
       "title": 1
     },
-    "passedWithoutAllowances": 289,
+    "passedWithoutAllowances": 324,
     "allowances": {
       "a list the original did not draw": 1
     },
@@ -276,18 +274,17 @@
   },
   "django-rest-framework": {
     "pages": 69,
-    "passed": 63,
+    "passed": 64,
     "failedBy": {
-      "text": 6,
+      "text": 5,
       "headings": 5,
-      "images": 2,
-      "title": 2,
-      "builds": 1,
+      "images": 1,
       "code": 1,
-      "links": 1
+      "links": 1,
+      "title": 1
     },
     "onlyFailure": {},
-    "passedWithoutAllowances": 61,
+    "passedWithoutAllowances": 62,
     "allowances": {
       "a list the original did not draw": 1,
       "a written-out address became clickable": 1
@@ -352,11 +349,11 @@
     "pages": 211,
     "passed": 150,
     "failedBy": {
-      "text": 35,
-      "headings": 22,
+      "text": 33,
+      "headings": 20,
       "builds": 17,
       "tabs": 9,
-      "links": 9,
+      "links": 8,
       "left behind": 6,
       "callouts": 3,
       "tables": 3,
@@ -365,7 +362,7 @@
       "navigation": 1
     },
     "onlyFailure": {
-      "builds": 12,
+      "builds": 13,
       "headings": 6,
       "left behind": 4,
       "tabs": 2,
@@ -578,10 +575,10 @@
   },
   "openhands": {
     "pages": 439,
-    "passed": 207,
+    "passed": 213,
     "failedBy": {
-      "text": 214,
-      "links": 109,
+      "text": 207,
+      "links": 108,
       "headings": 85,
       "code": 62,
       "callouts": 49,
@@ -594,14 +591,14 @@
       "title": 2
     },
     "onlyFailure": {
-      "text": 13,
-      "code": 9,
+      "code": 10,
+      "text": 7,
       "navigation": 3,
       "left behind": 2,
       "builds": 2,
       "title": 1
     },
-    "passedWithoutAllowances": 206,
+    "passedWithoutAllowances": 212,
     "allowances": {
       "a written-out address became clickable": 1
     },

@@ -147,7 +147,7 @@ The targets are our own proposals, not industry standards.
 | Rebuild after editing one page, 10,000 pages | Under 0.3 s | 2.7 s: **missed** |
 | Accessibility (WCAG 2.2 AA) | Passes, including by hand | Automated checks pass; no screen reader testing |
 | Browsers and devices | Chrome, Safari, Firefox, real phones | Chrome only |
-| Pages that import cleanly | At least 95% | 63.9% on 20 main sites, 38.1% on 5 holdout sites, 58.9% overall (5.2% baseline; 2026-12-25): **missed** |
+| Pages that import cleanly | At least 95% | 65.4% on 20 main sites, 38.8% on 5 holdout sites, 60.3% overall (5.2% baseline; 2026-12-25): **missed** |
 | Private words reaching a reader without access | None, ever | None found by the leak test |
 
 ## 6. What we will not do
