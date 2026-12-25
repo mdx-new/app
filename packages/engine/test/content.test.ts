@@ -55,6 +55,36 @@ describe('navigation', () => {
     });
     expect(broken.diagnostics[0]).toMatchObject({ code: 'unknown-nav-entry', hint: 'Did you mean "setup"?' });
   });
+
+  it('follows a written-out nav in the top _meta.json and warns if nested', () => {
+    const custom = load({
+      'docs/_meta.json': {
+        nav: [
+          { title: 'Start', page: 'index' },
+          {
+            title: 'Cross folder',
+            items: [
+              { title: 'First guide', page: 'a/one' },
+              { title: 'Ref page', page: 'b/two' },
+            ],
+          },
+        ],
+      },
+      'docs/index.md': '# Home',
+      'docs/a/one.md': '# One',
+      'docs/b/two.md': '# Two',
+      'docs/b/unlisted.md': '# Unlisted',
+      'docs/b/_meta.json': { nav: ['two'] },
+    });
+    expect(outline(custom.nav.latest!)).toEqual(['Start', ['Cross folder', ['First guide', 'Ref page']]]);
+    expect(custom.diagnostics).toContainEqual(
+      expect.objectContaining({
+        code: 'unknown-nav-entry',
+        file: 'b/_meta.json',
+        message: expect.stringContaining('top folder'),
+      }),
+    );
+  });
 });
 
 describe('versions written once', () => {

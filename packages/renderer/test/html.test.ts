@@ -129,4 +129,18 @@ describe('pages', () => {
     expect(html).toContain('ds-code--long');
     expect(html).toContain('Show all 40 lines');
   });
+
+  it('renders math as MathML with its TeX annotation, and falls back to code on invalid TeX', async () => {
+    const tree = parsePage('Inline $x^2$.\n\n$$\n\\frac{a}{b}\n$$\n\n$\\badcommand{$', {
+      file: 'p.md',
+      format: 'md',
+      math: true,
+    }).tree;
+    const { html } = await renderBody(tree);
+    expect(html).toContain('<span class="docs-math"><math>');
+    expect(html).toContain('<div class="docs-math" tabindex="0" role="group" aria-label="Formula"><math');
+    expect(html).toContain('<annotation encoding="application/x-tex">x^2</annotation>');
+    expect(html).toContain('<annotation encoding="application/x-tex">\\frac{a}{b}</annotation>');
+    expect(html).toContain('<code>\\badcommand{</code>');
+  });
 });

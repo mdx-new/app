@@ -131,4 +131,18 @@ describe('pages', () => {
     expect(find(page.tree.children, 'link')[0]).toMatchObject({ url: '/guide' });
     expect(find(page.tree.children, 'image')[0]).toMatchObject({ darkUrl: 'a-dark.png', alt: 'Flow' });
   });
+
+  it('parses math only when math is switched on', () => {
+    const off = parsePage('Cost $5 and $10.\n\n$$\nx^2\n$$', { file: 'p.md', format: 'md' });
+    expect(find(off.tree.children, 'inlineMath')).toHaveLength(0);
+    expect(find(off.tree.children, 'math')).toHaveLength(0);
+
+    const on = parsePage('Inline $x^2$.\n\n$$\n\\frac{a}{b}\n$$', {
+      file: 'p.md',
+      format: 'md',
+      math: true,
+    });
+    expect(find(on.tree.children, 'inlineMath')).toMatchObject([{ value: 'x^2' }]);
+    expect(find(on.tree.children, 'math')).toMatchObject([{ value: '\\frac{a}{b}' }]);
+  });
 });
