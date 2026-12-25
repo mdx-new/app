@@ -120,7 +120,7 @@ describe('importing a GitBook space', () => {
     expect(files).toContain('docs/guide/index.md');
     expect(files).toContain('docs/guide/start.mdx');
     expect(files).toContain('docs/api.md');
-    expect(files).toContain('docs/.gitbook/assets/logo.png');
+    expect(files).toContain('docs/gitbook/assets/logo.png');
     // The summary and the includes are navigation and snippets, not pages or assets.
     expect(files).not.toContain('docs/SUMMARY.md');
     expect(files).not.toContain('docs/.gitbook/includes/note.md');
@@ -136,14 +136,20 @@ describe('importing a GitBook space', () => {
     expect(config.description).toBe('Send webhooks that arrive.');
   });
 
-  it('turns the summary into _meta.json, with folder titles and order', () => {
+  it('turns the summary into a written-out sidebar in the top _meta.json', () => {
     const root = project(SAMPLE);
     const out = path.join(root, 'imported');
     importGitbook({ root, out });
-    expect(JSON.parse(read(out, 'docs/_meta.json')).order).toEqual(['guide', 'api']);
-    expect(JSON.parse(read(out, 'docs/guide/_meta.json'))).toEqual({
-      title: 'Guide',
-      order: ['start'],
+    expect(JSON.parse(read(out, 'docs/_meta.json'))).toEqual({
+      nav: [
+        { title: 'Home', page: 'index' },
+        {
+          title: 'Guide',
+          page: 'guide/index',
+          items: [{ title: 'Start', page: 'guide/start' }],
+        },
+        { title: 'API', page: 'api' },
+      ],
     });
   });
 
@@ -159,7 +165,7 @@ describe('importing a GitBook space', () => {
     expect(start).toContain('<Tabs>');
     expect(start).toContain('<Tab title="npm">');
     expect(start).toContain('<Tab title="pnpm">');
-    expect(start).toContain('**index.js**');
+    expect(start).toContain('```js title="index.js"');
     expect(start).toContain('run();');
     expect(start).toContain('A shared note.');
     // An unknown block is reported, and its content is kept.
@@ -167,9 +173,35 @@ describe('importing a GitBook space', () => {
     expect(skipped(result)).toMatch(/stepper/);
   });
 
-  it('points asset links at the copied file, from the space root', () => {
+  it('points asset links at the copied file without a leading dot', () => {
     const { out } = run(SAMPLE);
-    expect(read(out, 'docs/guide/start.mdx')).toContain('![Logo](/.gitbook/assets/logo.png)');
+    expect(read(out, 'docs/guide/start.mdx')).toContain('![Logo](/gitbook/assets/logo.png)');
+  });
+
+  it('adds .html redirects when book.js or book.json marks a HonKit site, and keeps raw blocks', () => {
+    const root = project({
+      'book.js': 'module.exports = {};',
+      'docs/README.md': '# HonKit Home\n',
+      'docs/SUMMARY.md': '## Start\n\n* [Intro](README.md)\n* [Setup](setup.md)\n',
+      'docs/setup.md': '# Setup Guide\n\n{% raw %}{{ keep }}{% endraw %}\n',
+    });
+    const out = path.join(root, 'imported');
+    importGitbook({ root: path.join(root, 'docs'), out, repoRoot: root });
+    expect(read(out, 'docs/setup.md')).toContain('title: Setup Guide');
+    expect(read(out, 'docs/setup.md')).toContain('{{ keep }}');
+    expect(read(out, 'docs/setup.md')).not.toContain('{% raw %}');
+    expect(read(out, 'redirects.txt')).toContain('/setup.html /setup');
+    expect(JSON.parse(read(out, 'docs/_meta.json'))).toEqual({
+      nav: [
+        {
+          title: 'Start',
+          items: [
+            { title: 'Intro', page: 'index' },
+            { title: 'Setup', page: 'setup' },
+          ],
+        },
+      ],
+    });
   });
 
   it('points a README link at its folder, which is the folder index', () => {

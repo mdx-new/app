@@ -23,7 +23,7 @@ import {
 } from 'node:fs';
 import path from 'node:path';
 import { parsePage } from '@mdxnew/compiler';
-import { frontMatterSchema } from '@mdxnew/content-model';
+import { frontMatterSchema, type NavEntry } from '@mdxnew/content-model';
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
 import { anchorMap, type LinkFixer, rewriteLinks, routeOf } from './links.ts';
 import { closesFence, fenceOf, toMdx } from './markdown.ts';
@@ -38,6 +38,11 @@ export interface DocusaurusOptions {
   out: string;
   /** Write into a folder that already has files in it. */
   force?: boolean;
+  /**
+   * Optional enclosing repository root when a monorepo places `docs/` beside the site
+   * folder (for example `website/` with `docs.path: "../docs"`). Defaults to `root`.
+   */
+  repoRoot?: string;
 }
 
 const PAGE = /\.(md|mdx|markdown)$/i;
@@ -476,7 +481,13 @@ function firstHeading(lines: string[], start = 0): { text: string; at: number } 
       continue;
     }
     const heading = /^#\s+(.+?)\s*#*\s*$/.exec(line);
-    if (heading) return { text: heading[1]!, at };
+    if (heading) {
+      const cleaned = heading[1]!
+        .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+        .replace(/[`*]|<[^>]+>/g, '')
+        .trim();
+      return { text: cleaned || heading[1]!, at };
+    }
   }
   return null;
 }
@@ -719,8 +730,10 @@ function admonition(
   count(report, 'admonitions');
   let title = rest.trim();
   if (title.startsWith('[') && title.endsWith(']')) title = title.slice(1, -1).trim();
+  const lowered = type.toLowerCase();
   const callout: string[] = [`> [!${kind ?? 'NOTE'}]`];
-  if (title) callout.push(`> **${title}**`, '>');
+  const label = title || (lowered === 'info' ? 'Info' : lowered === 'danger' ? 'Danger' : '');
+  if (label) callout.push(`> **${label}**`, '>');
   for (const line of convertBody(body, context)) callout.push(line ? `> ${line}` : '>');
   return callout.map((line) => `${indent}${line}`);
 }
@@ -964,6 +977,7 @@ interface CategoryInfo {
 
 export function importDocusaurus(options: DocusaurusOptions): ImportResult {
   const root = path.resolve(options.root);
+  const allowedRoot = options.repoRoot ? path.resolve(options.repoRoot) : root;
   const out = path.resolve(options.out);
   const configFile = CONFIG_FILES.map((name) => path.join(root, name)).find((file) => existsSync(file));
   if (!configFile) throw new Error(`There is no docusaurus.config.js (or .ts, .mjs) in ${root}.`);
@@ -1030,7 +1044,7 @@ export function importDocusaurus(options: DocusaurusOptions): ImportResult {
   }
   const docsDir = path.resolve(root, docsPath);
   // The path comes from the repository's own config, so it is not trusted to stay inside.
-  if (!inside(root, docsDir))
+  if (!inside(allowedRoot, docsDir))
     throw new Error(`The docs path "${docsPath}" is outside the project, so it was not read.`);
   if (!existsSync(docsDir) || !statSync(docsDir).isDirectory())
     throw new Error(`There is no documentation folder at ${docsDir} (docs.path).`);
@@ -1259,6 +1273,18 @@ export function importDocusaurus(options: DocusaurusOptions): ImportResult {
   if (sidebarText) sidebarValue = exportedLiteral(sidebarText);
   else if (isMapping(settings)) sidebarValue = settings.sidebar ?? settings.sidebars;
 
+  const navToEntry = (node: NavNode): NavEntry | null => {
+    if (node.kind === 'page') {
+      const key = plannedNames.get(node.file)!.replace(PAGE, '');
+      return node.label ? { title: node.label, page: key } : key;
+    }
+    if (node.kind === 'category') {
+      const items = node.items.map(navToEntry).filter((item): item is NavEntry => item !== null);
+      return items.length ? { title: node.label, items } : null;
+    }
+    return null;
+  };
+  const navEntries: NavEntry[] = [];
   let usedSidebar = false;
   if (sidebarValue !== undefined) {
     const entries = Array.isArray(sidebarValue)
@@ -1275,7 +1301,13 @@ export function importDocusaurus(options: DocusaurusOptions): ImportResult {
           `The project has ${names.length} sidebars (${names.join(', ')}); their pages were merged in this order.`,
         );
       usedSidebar = true;
-      for (const entry of entries) for (const node of buildNodes(entry)) walkNode(node);
+      for (const entry of entries) {
+        for (const node of buildNodes(entry)) {
+          walkNode(node);
+          const built = navToEntry(node);
+          if (built) navEntries.push(built);
+        }
+      }
     }
   }
   if (!usedSidebar)
@@ -1452,7 +1484,8 @@ export function importDocusaurus(options: DocusaurusOptions): ImportResult {
     const keepsFrontMatter = Boolean(front && (front.error !== undefined || !isMapping(front.value)));
     const navTitle = navTitles.get(file);
     const existing = typeof fields.title === 'string' ? fields.title : undefined;
-    const title = existing ?? navTitle ?? page.label ?? heading?.text ?? path.posix.basename(page.id);
+    const title =
+      existing ?? (heading?.text || undefined) ?? navTitle ?? page.label ?? path.posix.basename(page.id);
     if (navTitle && existing && navTitle !== existing)
       note(
         report.warnings,
@@ -1532,6 +1565,10 @@ export function importDocusaurus(options: DocusaurusOptions): ImportResult {
         converted = mdx;
         name = name.replace(PAGE, '.mdx');
       }
+    }
+    if (name.toLowerCase().endsWith('.md')) {
+      // MDX comments ({/* ... */}) are invisible in MDX, but plain Markdown prints them as text.
+      converted = outsideFences(converted, (line) => line.replace(/\{\/\*[\s\S]*?\*\/\}/g, ''));
     }
     anchors.set(file, anchorMap(text));
     convertedPages.push({ file, name, text: converted });
@@ -1614,15 +1651,23 @@ export function importDocusaurus(options: DocusaurusOptions): ImportResult {
     filesWritten.push(output);
   }
 
-  for (const [key, meta] of folders) {
-    if (!meta.title && !meta.order.length) continue;
-    const data: Record<string, unknown> = {};
-    if (key && meta.title) data.title = meta.title;
-    if (meta.order.length) data.order = meta.order;
-    const output = path.posix.join('docs', key, '_meta.json');
-    if (!claim(output, `${sidebarName} (sidebar)`)) continue;
-    write(path.join(outDocs, key, '_meta.json'), `${JSON.stringify(data, null, 2)}\n`);
-    filesWritten.push(output);
+  if (usedSidebar && navEntries.length) {
+    const output = path.posix.join('docs', '_meta.json');
+    if (claim(output, `${sidebarName} (sidebar)`)) {
+      write(path.join(outDocs, '_meta.json'), `${JSON.stringify({ nav: navEntries }, null, 2)}\n`);
+      filesWritten.push(output);
+    }
+  } else {
+    for (const [key, meta] of folders) {
+      if (!meta.title && !meta.order.length) continue;
+      const data: Record<string, unknown> = {};
+      if (key && meta.title) data.title = meta.title;
+      if (meta.order.length) data.order = meta.order;
+      const output = path.posix.join('docs', key, '_meta.json');
+      if (!claim(output, `${sidebarName} (sidebar)`)) continue;
+      write(path.join(outDocs, key, '_meta.json'), `${JSON.stringify(data, null, 2)}\n`);
+      filesWritten.push(output);
+    }
   }
 
   for (const file of docsAssets) {
@@ -1681,12 +1726,35 @@ export function importDocusaurus(options: DocusaurusOptions): ImportResult {
         'The redirects could not be read as a plain list, so none were written.',
       );
   }
+  const segmentOf = (name: string): string =>
+    name
+      .replace(/^\d+[-_.](?=.)/, '')
+      .replace(/\s+/g, '-')
+      .replace(/[?#%]/g, '')
+      .toLowerCase();
+  const engineAddress = (file: string): string => {
+    const parts = file.replace(PAGE, '').split('/').filter(Boolean).map(segmentOf);
+    const last = parts.at(-1);
+    if (last === 'index' || last === 'readme') parts.pop();
+    return parts.length ? `/${parts.join('/')}` : '/';
+  };
+  const seenRedirects = new Set<string>();
+  const pushRedirect = (from: string, to: string) => {
+    if (from === to || seenRedirects.has(from)) return;
+    seenRedirects.add(from);
+    redirects.push(`${from} ${to}`);
+  };
+  for (const page of convertedPages) {
+    const oldRoute = routeOf(page.name.replace(/\.mdx$/i, '.md')).replace(/\/$/, '') || '/';
+    const newRoute = engineAddress(page.name);
+    if (oldRoute !== newRoute) pushRedirect(oldRoute, newRoute);
+  }
   const addressTo = (value: string): string => {
     if (EXTERNAL.test(value)) return value;
     const cut = /^([^#?]*)(.*)$/.exec(value)!;
     const file = findAddress('index.md', cut[1]!);
     const route = file
-      ? routeOf((nameOf.get(file) ?? file).replace(/\.mdx$/i, '.md')).replace(/\/$/, '') || '/'
+      ? engineAddress(nameOf.get(file) ?? file)
       : `/${cut[1]!.replace(/^\.?\//, '').replace(/\/$/, '')}`;
     return `${route}${cut[2]!}`;
   };
@@ -1699,7 +1767,7 @@ export function importDocusaurus(options: DocusaurusOptions): ImportResult {
         note(report.warnings, configName, 'A redirect without both a source and a target was not written.');
         continue;
       }
-      redirects.push(`${EXTERNAL.test(from) ? from : `/${from.replace(/^\.?\//, '')}`} ${addressTo(to)}`);
+      pushRedirect(`${EXTERNAL.test(from) ? from : `/${from.replace(/^\.?\//, '')}`}`, addressTo(to));
     }
     if (/\bcreateRedirects\b/.test(configText))
       note(

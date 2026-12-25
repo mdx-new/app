@@ -132,14 +132,12 @@ describe('importing a Mintlify project', () => {
     expect(JSON.parse(read(out, 'theme.json'))).toEqual({ brand: '#0896D4' });
   });
 
-  it('turns the navigation into _meta.json, with the section title', () => {
+  it('turns the navigation into a written-out sidebar in the top _meta.json', () => {
     const root = project(SAMPLE);
     const out = path.join(root, 'imported');
     importMintlify({ root, out });
-    expect(JSON.parse(read(out, 'docs/_meta.json')).order).toEqual(['guide']);
-    expect(JSON.parse(read(out, 'docs/guide/_meta.json'))).toEqual({
-      title: 'Guide',
-      order: ['start', 'more'],
+    expect(JSON.parse(read(out, 'docs/_meta.json'))).toEqual({
+      nav: ['index', { title: 'Guide', items: ['guide/start', 'guide/more'] }],
     });
   });
 
@@ -210,16 +208,26 @@ describe('importing a Mintlify project', () => {
     expect(skipped(result)).toMatch(/snippet include of "snippets\/gone.mdx" was left out/);
   });
 
-  it('turns an accordion into an open callout, and says it no longer folds', () => {
-    const { out, result } = run({
+  it('converts an accordion into a folding Accordion component', () => {
+    const { out } = run({
       'docs.json': JSON.stringify({ name: 'Docs', navigation: { pages: ['index'] } }),
-      'index.mdx': '<Accordion title="Why?">\nBecause.\n</Accordion>',
+      'index.mdx': '<Accordion title="Why?" defaultOpen>\nBecause.\n</Accordion>',
     });
     const page = read(out, 'docs/index.mdx');
-    expect(page).toContain('> [!NOTE]');
-    expect(page).toContain('> **Why?**');
-    expect(page).toContain('> Because.');
-    expect(warnings(result)).toMatch(/no longer folds/);
+    expect(page).toContain('<Accordion title="Why?" open>');
+    expect(page).toContain('Because.');
+    expect(page).toContain('</Accordion>');
+  });
+
+  it('keeps Steps and Step as native components without leaking placeholders', () => {
+    const { out } = run({
+      'docs.json': JSON.stringify({ name: 'Docs', navigation: { pages: ['index'] } }),
+      'index.mdx': '<Steps>\n  <Step title="First">\n    Do it.\n  </Step>\n</Steps>',
+    });
+    const page = read(out, 'docs/index.mdx');
+    expect(page).toContain('<Steps>');
+    expect(page).toContain('<Step title="First">');
+    expect(page).not.toContain('\uE000');
   });
 
   it('refuses a folder that already has something in it, unless forced', () => {
@@ -278,18 +286,38 @@ describe('importing a Mintlify project', () => {
     expect(warnings(result)).toMatch(/holds code/);
   });
 
-  it('reads redirects from the file a $ref points at', () => {
+  it('reads redirects from the file a $ref points at, resolves chains, and drops missing targets', () => {
     const { out, result } = run({
       'docs.json': JSON.stringify({
         name: 'Docs',
-        navigation: { pages: ['index'] },
+        navigation: { pages: ['index', 'new'] },
         redirects: { $ref: './redirects.json' },
       }),
-      'redirects.json': JSON.stringify([{ source: '/old', destination: '/new' }]),
+      'redirects.json': JSON.stringify([
+        { source: '/old', destination: '/mid' },
+        { source: '/mid', destination: '/new' },
+        { source: '/dead', destination: '/missing' },
+      ]),
       'index.mdx': '# Home\n\nBody.',
+      'new.mdx': '# New\n\nBody.',
     });
-    expect(read(out, 'redirects.txt')).toBe('/old /new\n');
-    expect(warnings(result)).not.toMatch(/redirects/);
+    expect(read(out, 'redirects.txt')).toBe('/old /new\n/mid /new\n');
+    expect(warnings(result)).toMatch(/no page at "\/missing"/);
+  });
+
+  it('fills empty navbar labels and redirects date-prefixed routes', () => {
+    const { out } = run({
+      'docs.json': JSON.stringify({
+        name: 'Docs',
+        navbar: { links: [{ label: '', href: 'https://example.com' }] },
+        navigation: { pages: ['2026-07-28/guide'] },
+      }),
+      '2026-07-28/guide.mdx': '# Guide\n',
+    });
+    expect(JSON.parse(read(out, 'docs.config.json')).navbar.links).toEqual([
+      { label: 'https://example.com', href: 'https://example.com' },
+    ]);
+    expect(read(out, 'redirects.txt')).toContain('/2026-07-28/guide /07-28/guide');
   });
 
   it('does not turn a card whose link is code into a broken link', () => {

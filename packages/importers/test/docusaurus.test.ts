@@ -165,15 +165,51 @@ describe('importing a Docusaurus site', () => {
     expect(config.navbar.links).toEqual([{ label: 'GitHub', href: 'https://github.com/kestrel' }]);
   });
 
-  it('turns the sidebar into _meta.json, with folder titles and order', () => {
+  it('turns the sidebar into a written-out sidebar in the top _meta.json', () => {
     const root = project(SAMPLE);
     const out = path.join(root, 'imported');
     importDocusaurus({ root, out });
-    expect(JSON.parse(read(out, 'docs/_meta.json')).order).toEqual(['intro', 'guide']);
-    expect(JSON.parse(read(out, 'docs/guide/_meta.json'))).toEqual({
-      title: 'Guide',
-      order: ['quick-start', 'tabs'],
+    expect(JSON.parse(read(out, 'docs/_meta.json'))).toEqual({
+      nav: ['intro', { title: 'Guide', items: ['guide/quick-start', 'guide/tabs'] }],
     });
+  });
+
+  it('preserves Info/Danger labels, strips backticks from H1 titles, drops JSX comments in .md, and redirects uppercase paths', () => {
+    const root = project({
+      'docusaurus.config.js': "module.exports = { title: 'Docs' };",
+      'docs/0001-My-Doc.md': [
+        '# Use `TryAdd` now',
+        '',
+        '{/* cspell:ignore TryAdd */}',
+        '',
+        ':::info',
+        'Details.',
+        ':::',
+        '',
+        ':::danger',
+        'Careful.',
+        ':::',
+      ].join('\n'),
+    });
+    const out = path.join(root, 'imported');
+    importDocusaurus({ root, out });
+    const page = read(out, 'docs/0001-My-Doc.md');
+    expect(page).toContain('title: Use TryAdd now');
+    expect(page).not.toContain('cspell:ignore');
+    expect(page).toContain('> **Info**');
+    expect(page).toContain('> **Danger**');
+    expect(read(out, 'redirects.txt')).toContain('/0001-My-Doc /my-doc');
+  });
+
+  it('allows a monorepo docs path inside repoRoot when explicitly given', () => {
+    const outer = project({
+      'docs/index.md': '# Mono\n\nHello.',
+      'website/docusaurus.config.js': "module.exports = { title: 'Mono', docs: { path: '../docs' } };",
+    });
+    const out = path.join(outer, 'imported');
+    expect(() => importDocusaurus({ root: path.join(outer, 'website'), out })).toThrow(/outside the project/);
+    const { report } = importDocusaurus({ root: path.join(outer, 'website'), out, repoRoot: outer });
+    expect(report.pages).toBe(1);
   });
 
   it('converts admonitions to callouts, with and without a title', () => {

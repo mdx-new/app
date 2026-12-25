@@ -301,4 +301,44 @@ describe('importing a Nextra project', () => {
     const root = project({ 'notes.txt': 'Nothing here.' });
     expect(() => importNextra({ root, out: path.join(root, 'out') })).toThrow(/pages folder/);
   });
+
+  it('keeps card attributes after JSX icon props, reads imported redirects.json, enables latex, copies assets, and prefers H1 titles', () => {
+    const { out } = run({
+      'next.config.js': [
+        "const redirections = require('./redirects.json');",
+        'module.exports = {',
+        '  latex: true,',
+        '  async redirects() { return redirections; },',
+        '};',
+      ].join('\n'),
+      'redirects.json': JSON.stringify([
+        { source: '/old', destination: '/guide/Setup' },
+        { source: '/gone', destination: '/nowhere' },
+      ]),
+      'assets/diagram.png': 'PNG',
+      'pages/_meta.json': JSON.stringify({ guide: 'Guide' }),
+      'pages/guide/_meta.json': JSON.stringify({ Setup: 'Short Label' }),
+      'pages/guide/Setup.mdx': [
+        '# Full Page Heading',
+        '',
+        '![Diagram](../../assets/diagram.png)',
+        '',
+        '<Cards>',
+        '  <Card icon={<DemoIcon />} title="Install" href="./Setup" />',
+        '</Cards>',
+      ].join('\n'),
+    });
+    const page = read(out, 'docs/guide/Setup.mdx');
+    expect(page).toContain('title: Full Page Heading');
+    expect(page).toContain('title="Install"');
+    expect(page).not.toContain('DemoIcon');
+    expect(page).not.toContain('} title=');
+    expect(page).toContain('![Diagram](/assets/diagram.png)');
+    expect(existsSync(path.join(out, 'docs/assets/diagram.png'))).toBe(true);
+    expect(JSON.parse(read(out, 'docs.config.json')).math).toBe(true);
+    const redirects = read(out, 'redirects.txt');
+    expect(redirects).toContain('/old /guide/setup');
+    expect(redirects).toContain('/guide/Setup /guide/setup');
+    expect(redirects).not.toContain('/gone');
+  });
 });

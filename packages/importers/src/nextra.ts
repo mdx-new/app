@@ -577,16 +577,58 @@ const NATIVE = new Set([
 
 /** A JSX tag name: `Tabs`, or Nextra's dotted `Tabs.Tab`. */
 const TAG = String.raw`[A-Z][A-Za-z0-9]*(?:\.[A-Za-z0-9]+)*`;
-const ATTRS = String.raw`((?:\s+(?:[^>"']|"[^"]*"|'[^']*')*)?)`;
-const OPEN_SELF = new RegExp(`^([ \\t]*)<(${TAG})${ATTRS}\\/>\\s*$`);
-const OPEN = new RegExp(`^([ \\t]*)<(${TAG})${ATTRS}>\\s*$`);
+const ATTRS = String.raw`((?:\s+(?:[^\s/>"'{]|\/(?!>)|"[^"]*"|'[^']*'|\{(?:[^{}]|\{[^{}]*\})*\})+)*)`;
+const OPEN_SELF = new RegExp(`^([ \\t]*)<(${TAG})${ATTRS}\\s*\\/>\\s*$`);
+const OPEN = new RegExp(`^([ \\t]*)<(${TAG})${ATTRS}\\s*>\\s*$`);
 const CLOSE = new RegExp(`^([ \\t]*)<\\/(${TAG})>\\s*$`);
-const PAIRED = new RegExp(`^([ \\t]*)<(${TAG})${ATTRS}>(.*)<\\/\\2>\\s*$`);
-const INLINE = new RegExp(String.raw`<(${TAG})${ATTRS}\/>|<(${TAG})${ATTRS}>([\s\S]*?)<\/\3>`, 'g');
+const PAIRED = new RegExp(`^([ \\t]*)<(${TAG})${ATTRS}\\s*>(.*)<\\/\\2>\\s*$`);
+const INLINE = new RegExp(String.raw`<(${TAG})${ATTRS}\s*\/>|<(${TAG})${ATTRS}\s*>([\s\S]*?)<\/\3>`, 'g');
 
 /** An `import` line, with the module it imports from. */
 const IMPORT = /^\s*import\s+(?:(?:[\w$*{}\s,]+)\s+from\s+)?['"]([^'"]+)['"]\s*;?\s*$/;
 
+/** Removes JSX attributes whose value holds a nested JSX element (`icon={<Foo />}`). */
+function dropJsxAttributes(attrs: string, report: ImportReport, file: string): string {
+  let out = '';
+  let at = 0;
+  const pattern = /\s+[A-Za-z][\w-]*=\{/g;
+  while (at < attrs.length) {
+    pattern.lastIndex = at;
+    const match = pattern.exec(attrs);
+    if (!match) {
+      out += attrs.slice(at);
+      break;
+    }
+    const open = match.index + match[0].length - 1;
+    let depth = 0;
+    let quote: string | null = null;
+    let end = -1;
+    for (let i = open; i < attrs.length; i += 1) {
+      const ch = attrs[i]!;
+      if (quote) {
+        if (ch === '\\') i += 1;
+        else if (ch === quote) quote = null;
+      } else if (ch === '"' || ch === "'" || ch === '`') quote = ch;
+      else if (ch === '{') depth += 1;
+      else if (ch === '}') {
+        depth -= 1;
+        if (depth === 0) {
+          end = i;
+          break;
+        }
+      }
+    }
+    if (end !== -1 && /<[A-Za-z/]/.test(attrs.slice(open + 1, end))) {
+      note(report.warnings, file, 'An attribute holding JSX code was removed.');
+      out += attrs.slice(at, match.index);
+      at = end + 1;
+    } else {
+      out += attrs.slice(at, open + 1);
+      at = open + 1;
+    }
+  }
+  return out;
+}
 /** The value of one attribute, written as `name="text"`, `name='text'` or `name={literal}`. */
 function attribute(attrs: string, name: string): string | undefined {
   const found = new RegExp(String.raw`(?:^|\s)${name}\s*=\s*(?:"([^"]*)"|'([^']*)'|\{([^{}]*)\})`).exec(
@@ -754,7 +796,11 @@ function render(tag: string, attrs: string, body: string[], context: ConvertCont
         title = attribute(attrs, 'href') ?? 'Card';
         note(report.warnings, file, `A card without a title was called "${title}".`);
       }
-      const rest = attrs.replace(/\s*\btitle\s*=\s*(?:"[^"]*"|'[^']*'|\{[^{}]*\})/, '');
+      const rest = dropJsxAttributes(
+        attrs.replace(/\s*\btitle\s*=\s*(?:"[^"]*"|'[^']*'|\{[^{}]*\})/, ''),
+        report,
+        file,
+      );
       content = trimBlank(content);
       return [`<Card${rest} title="${escapeAttribute(title)}">`, '', ...content, '', '</Card>'];
     }
@@ -1085,6 +1131,7 @@ export function importNextra(options: NextraOptions): ImportResult {
 
   const basePath = nextText ? (quotedSetting(nextText, 'basePath') ?? '') : '';
   const routeBasePath = nextText ? (quotedSetting(nextText, 'contentDirBasePath') ?? '') : '';
+  const math = Boolean(nextText && /\blatex\s*:\s*true\b/.test(nextText));
   if (nextText && /\bassetPrefix\s*:/.test(nextText))
     note(report.warnings, nextName, 'The assetPrefix setting was not carried over.');
 
@@ -1279,7 +1326,7 @@ export function importNextra(options: NextraOptions): ImportResult {
     const heading = firstHeading(lines, front ? front.end + 1 : 0);
     const nav = navTitle(page.name);
     const existing = typeof fields.title === 'string' ? fields.title : undefined;
-    const title = existing ?? nav ?? heading?.text ?? fallbackTitle(page.name);
+    const title = existing ?? (heading?.text || undefined) ?? nav ?? fallbackTitle(page.name);
 
     let body = text;
     // A leading H1 is the page's title, and this project draws the title from the front
@@ -1330,8 +1377,8 @@ export function importNextra(options: NextraOptions): ImportResult {
     let converted = convert(true);
     let name = page.name;
     if (/\.mdx$/i.test(page.file) || hasComponents(converted)) {
-      const mdx = toMdx(converted);
-      const parsed = parsePage(mdx, { file: page.file, format: 'mdx' });
+      const mdx = toMdx(converted, { math });
+      const parsed = parsePage(mdx, { file: page.file, format: 'mdx', math });
       if (parsed.diagnostics.some((entry) => entry.severity === 'error')) {
         if (hasComponents(converted)) {
           // The page is not valid MDX even after cleaning (unusual HTML, a stray <…>), so
@@ -1370,8 +1417,21 @@ export function importNextra(options: NextraOptions): ImportResult {
   if (existsSync(publicDir) && statSync(publicDir).isDirectory())
     for (const file of walk(publicDir, out, report))
       publicAssets.push({ source: path.join(publicDir, file), target: file });
+  // Also copy image/media files referenced from a sibling assets/ directory outside pages/.
+  const extraAssetsDir = path.join(root, 'assets');
+  const extraAssets: { source: string; target: string }[] = [];
+  if (existsSync(extraAssetsDir) && statSync(extraAssetsDir).isDirectory()) {
+    for (const file of walk(extraAssetsDir, out, report)) {
+      if (/\.(png|jpe?g|webp|gif|avif|svg|pdf|mp4|webm)$/i.test(file))
+        extraAssets.push({ source: path.join(extraAssetsDir, file), target: `assets/${file}` });
+    }
+  }
 
-  const assetSet = new Set([...docsAssets, ...publicAssets.map((asset) => asset.target)]);
+  const assetSet = new Set([
+    ...docsAssets,
+    ...publicAssets.map((asset) => asset.target),
+    ...extraAssets.map((asset) => asset.target),
+  ]);
 
   // ---- addresses, for links and redirects
   const addresses = new Map<string, string>();
@@ -1433,7 +1493,10 @@ export function importNextra(options: NextraOptions): ImportResult {
           if (EXTERNAL.test(target) || target.startsWith('#')) return whole;
           const cut = /^([^#?]*)(.*)$/.exec(target)!;
           const found = findAddress(from, cut[1]!);
-          return found ? `](/${found}${cut[2]!})` : whole;
+          if (found) return `](/${found}${cut[2]!})`;
+          const asAsset = cut[1]!.replace(/^(?:\.\.?\/)+/, '');
+          if (asAsset.startsWith('assets/') && assetSet.has(asAsset)) return `](/${asAsset}${cut[2]!})`;
+          return whole;
         })
         .replace(
           /((?:href|src)=)(["'])([^"']*)\2/g,
@@ -1442,7 +1505,11 @@ export function importNextra(options: NextraOptions): ImportResult {
             const cut = /^([^#?]*)(.*)$/.exec(target)!;
             const found = findAddress(from, cut[1]!);
             // `start` already holds the opening quote.
-            return found ? `${start}${quote}/${found}${cut[2]!}${quote}` : whole;
+            if (found) return `${start}${quote}/${found}${cut[2]!}${quote}`;
+            const asAsset = cut[1]!.replace(/^(?:\.\.?\/)+/, '');
+            if (asAsset.startsWith('assets/') && assetSet.has(asAsset))
+              return `${start}${quote}/${asAsset}${cut[2]!}${quote}`;
+            return whole;
           },
         ),
     );
@@ -1524,6 +1591,13 @@ export function importNextra(options: NextraOptions): ImportResult {
     report.assets += 1;
     filesWritten.push(output);
   }
+  for (const asset of extraAssets) {
+    const output = path.posix.join('docs', asset.target);
+    if (!claim(output, asset.source)) continue;
+    write(path.join(outDocs, asset.target), readFileSync(asset.source));
+    report.assets += 1;
+    filesWritten.push(output);
+  }
 
   // ---- settings
   const logoText = wordsOf(property(themeText ?? '', 'logo'));
@@ -1552,6 +1626,7 @@ export function importNextra(options: NextraOptions): ImportResult {
   if (typeof indexFields.description === 'string' && indexFields.description)
     config.description = indexFields.description;
   if (basePath) config.basePath = basePath.replace(/\/$/, '');
+  if (math) config.math = true;
   if (footerText) config.footer = { text: footerText };
   const navbarLinks = folderMetaLinks.flatMap((entry) => entry.links);
   if (navbarLinks.length) config.navbar = { links: navbarLinks };
@@ -1586,15 +1661,79 @@ export function importNextra(options: NextraOptions): ImportResult {
   write(path.join(out, 'docs.config.json'), `${JSON.stringify(config, null, 2)}\n`);
   filesWritten.push('docs.config.json');
 
-  // ---- redirects from next.config.js
+  // ---- redirects from next.config.js (plus any JSON file it imports)
   const redirects: string[] = [];
+  const seenRedirects = new Set<string>();
+  const segmentOf = (name: string): string =>
+    name
+      .replace(/^\d+[-_.](?=.)/, '')
+      .replace(/\s+/g, '-')
+      .replace(/[?#%]/g, '')
+      .toLowerCase();
+  const engineAddress = (file: string): string => {
+    const parts = file.replace(PAGE, '').split('/').filter(Boolean).map(segmentOf);
+    const last = parts.at(-1);
+    if (last === 'index' || last === 'readme') parts.pop();
+    return parts.length ? `/${parts.join('/')}` : '/';
+  };
+  const pushRedirect = (from: string, to: string) => {
+    if (from === to || seenRedirects.has(from)) return;
+    seenRedirects.add(from);
+    redirects.push(`${from} ${to}`);
+  };
+  for (const page of convertedPages) {
+    const oldRoute = routeOf(page.name.replace(/\.mdx$/i, '.md')).replace(/\/$/, '') || '/';
+    const newRoute = engineAddress(page.name);
+    if (oldRoute !== newRoute) pushRedirect(oldRoute, newRoute);
+  }
+  const addressTo = (value: string): string => {
+    if (EXTERNAL.test(value)) return value;
+    const cut = /^([^#?]*)(.*)$/.exec(value)!;
+    const file = findAddress('index.md', cut[1]!);
+    const route = file
+      ? engineAddress(nameOf.get(file) ?? file)
+      : `/${cut[1]!.replace(/^\.?\//, '').replace(/\/$/, '')}`;
+    return `${route}${cut[2]!}`;
+  };
+  const knownRoutes = new Set(convertedPages.map((page) => engineAddress(page.name)));
+  const rawRedirects = new Map<string, string>();
+  const addRedirectPair = (source: string, destination: string) => {
+    const from = EXTERNAL.test(source) ? source : `/${source.replace(/^\.?\//, '').replace(/\/$/, '')}`;
+    rawRedirects.set(from, addressTo(destination));
+  };
   if (nextText) {
-    const at =
+    const inlineAt =
       /\bredirects\s*\(\)\s*(?::[^{]+)?\{\s*return\s*\[/.exec(nextText) ??
       /\bredirects\s*:\s*\[/.exec(nextText);
-    const bracket = at ? nextText.indexOf('[', at.index) : -1;
+    const refMatch =
+      !inlineAt && /\bredirects\s*\(\)\s*(?::[^{]+)?\{\s*return\s+([A-Za-z_$][\w$]*)/.exec(nextText);
+    const bracket = inlineAt ? nextText.indexOf('[', inlineAt.index) : -1;
     const slice = bracket === -1 ? undefined : sliceBalanced(nextText, bracket, '[', ']');
-    if (!slice) {
+    if (refMatch) {
+      const varName = refMatch[1]!;
+      const importMatch = new RegExp(
+        String.raw`(?:const|let|var)\s+${varName}\s*=\s*require\s*\(\s*['"]([^'"]+\.json)['"]\s*\)|import\s+${varName}\s+from\s+['"]([^'"]+\.json)['"]`,
+      ).exec(nextText);
+      const jsonRel = importMatch?.[1] ?? importMatch?.[2];
+      const jsonPath = jsonRel ? path.resolve(root, jsonRel) : undefined;
+      if (jsonPath && inside(root, jsonPath) && existsSync(jsonPath)) {
+        try {
+          const list: unknown = JSON.parse(readFileSync(jsonPath, 'utf8'));
+          if (Array.isArray(list)) {
+            for (const entry of list) {
+              if (
+                isMapping(entry) &&
+                typeof entry.source === 'string' &&
+                typeof entry.destination === 'string'
+              )
+                addRedirectPair(entry.source, entry.destination);
+            }
+          }
+        } catch {
+          note(report.warnings, nextName, `The redirects file "${jsonRel}" could not be read.`);
+        }
+      }
+    } else if (!slice) {
       if (/\bredirects\b/.test(nextText))
         note(
           report.warnings,
@@ -1602,15 +1741,6 @@ export function importNextra(options: NextraOptions): ImportResult {
           'The redirects could not be read as a plain list, so none were written.',
         );
     } else {
-      const addressTo = (value: string): string => {
-        if (EXTERNAL.test(value)) return value;
-        const cut = /^([^#?]*)(.*)$/.exec(value)!;
-        const file = findAddress('index.md', cut[1]!);
-        const route = file
-          ? fixer.route(file).replace(/\/$/, '') || '/'
-          : `/${cut[1]!.replace(/^\.?\//, '').replace(/\/$/, '')}`;
-        return `${route}${cut[2]!}`;
-      };
       let entries = 0;
       const bodies: string[] = [];
       for (let at = slice.indexOf('{'); at !== -1; at = slice.indexOf('{', at)) {
@@ -1638,13 +1768,28 @@ export function importNextra(options: NextraOptions): ImportResult {
             `The redirect from "${source}" depends on a header, cookie or query, which was not kept.`,
           );
         entries += 1;
-        redirects.push(
-          `${EXTERNAL.test(source) ? source : `/${source.replace(/^\.?\//, '')}`} ${addressTo(destination)}`,
-        );
+        addRedirectPair(source, destination);
       }
       if (!entries && /\bredirects\b/.test(nextText))
         note(report.warnings, nextName, 'The redirects list was found, but no redirect in it could be read.');
     }
+  }
+  for (const [from, initial] of rawRedirects) {
+    let to = initial;
+    const seen = new Set([from]);
+    while (!EXTERNAL.test(to) && !to.endsWith('/*') && rawRedirects.has(to.split(/[?#]/)[0]!)) {
+      const next = rawRedirects.get(to.split(/[?#]/)[0]!)!;
+      if (seen.has(next)) {
+        to = '';
+        break;
+      }
+      seen.add(next);
+      to = next;
+    }
+    if (!to || from === to) continue;
+    const base = to.split(/[?#]/)[0]!;
+    if (!EXTERNAL.test(to) && !base.endsWith('*') && !knownRoutes.has(base)) continue;
+    pushRedirect(from, to);
   }
   if (redirects.length) {
     write(path.join(out, 'redirects.txt'), `${redirects.join('\n')}\n`);
