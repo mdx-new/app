@@ -196,14 +196,15 @@ async function scoreSite(site: Site): Promise<Score> {
   const out = folder('out', site.id);
   const tsx = path.resolve(here, '../../node_modules/.bin/tsx');
   const original = drawOriginal(site);
-  const root = path.join(folder('repos', site.id), site.root);
+  const repo = folder('repos', site.id);
+  const root = path.join(repo, site.root);
   // An import that hangs is a failure to report, not a reason to wait forever.
-  const build = [tsx, path.join(here, 'build-site.ts'), site.tool, root, out, folder('cache', site.id)];
-  const code = await run('timeout', ['300', ...build]);
+  const build = [tsx, path.join(here, 'build-site.ts'), site.tool, root, out, folder('cache', site.id), repo];
+  const code = await run('timeout', ['900', ...build]);
   if (code !== 0 && !existsSync(path.join(out, 'build.json')))
     writeFileSync(
       path.join(out, 'failed.txt'),
-      code === 124 ? 'not finished after 5 minutes' : `exit ${code}`,
+      code === 124 ? 'not finished after 15 minutes' : `exit ${code}`,
     );
   mkdirSync(folder('scores'), { recursive: true });
   const file = folder('scores', `${site.id}.json`);

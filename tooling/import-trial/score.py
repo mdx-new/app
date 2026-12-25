@@ -134,7 +134,16 @@ class Facts:
         if tag == "a" and get("href") is not None:
             return self.read_link(node, classes)
         if "arithmatex" in classes or tag == "math" or "docs-math" in classes:
-            source = get("data-tex") if get("data-tex") is not None else "".join(node.itertext())
+            if self.imported and "docs-math" in classes and not node.xpath('.//*[local-name()="math"]'):
+                # temml fell back to <code> instead of rendering a formula.
+                return False
+            annotation = node.xpath('.//*[local-name()="annotation" and @encoding="application/x-tex"]')
+            if annotation:
+                source = "".join(annotation[0].itertext())
+            elif get("data-tex") is not None:
+                source = get("data-tex")
+            else:
+                source = "".join(node.itertext())
             self.math.append(re.sub(r"\s+", "", re.sub(r"^\s*(\\\(|\\\[|\$+)|(\\\)|\\\]|\$+)\s*$", "", source)))
             self.mark("math")
             return True

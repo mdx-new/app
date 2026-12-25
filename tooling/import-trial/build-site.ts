@@ -25,11 +25,12 @@ const IMPORTERS = {
 };
 
 async function main() {
-  const [tool, root, out, cacheDir] = process.argv.slice(2) as [
+  const [tool, root, out, cacheDir, repoRoot] = process.argv.slice(2) as [
     keyof typeof IMPORTERS,
     string,
     string,
     string,
+    string | undefined,
   ];
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
@@ -40,7 +41,11 @@ async function main() {
     if (name !== 'images') rmSync(path.join(cacheDir, name), { recursive: true, force: true });
   try {
     const started = performance.now();
-    IMPORTERS[tool]({ root, out: path.join(out, 'project') });
+    IMPORTERS[tool]({
+      root,
+      out: path.join(out, 'project'),
+      ...(repoRoot && (tool === 'docusaurus' || tool === 'gitbook') ? { repoRoot } : {}),
+    });
     const imported = performance.now();
     const result = await build({
       root: path.join(out, 'project'),
