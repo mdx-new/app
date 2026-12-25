@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readOpeningTag, setTagText, tagText } from '../src/index.ts';
+import { readOpeningTag, setTagBool, setTagText, tagBool, tagText } from '../src/index.ts';
 
 describe('opening tags', () => {
   it('changes one setting and leaves the rest as typed', () => {
@@ -10,6 +10,17 @@ describe('opening tags', () => {
       `<Tab  title='npm "x"' sync={a > b ? "}" : 1}\n  open icon="a &quot;b&quot; & c">`,
     );
     expect(setTagText(tag, 'title', '')).toBe(`<Tab sync={a > b ? "}" : 1}\n  open>`);
+  });
+
+  it('toggles boolean settings without touching code values', () => {
+    expect(tagBool('<Accordion title="Why" open>', 'open')).toBe(true);
+    expect(tagBool('<Accordion title="Why">', 'open')).toBe(false);
+    expect(tagBool('<Accordion title="Why" open={isOpen}>', 'open')).toBeNull();
+    expect(setTagBool('<Accordion title="Why">', 'open', true)).toBe('<Accordion title="Why" open>');
+    expect(setTagBool('<Accordion title="Why" open>', 'open', false)).toBe('<Accordion title="Why">');
+    expect(setTagBool('<Accordion title="Why" open={isOpen}>', 'open', false)).toBe(
+      '<Accordion title="Why" open={isOpen}>',
+    );
   });
 
   it('never replaces a setting that holds code', () => {

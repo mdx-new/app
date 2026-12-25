@@ -133,3 +133,24 @@ export function tagText(tag: string, name: string): string | null {
   if (!found) return '';
   return found.value === true ? '' : found.value;
 }
+
+/** One boolean setting of a tag: true/false when plain, or null when it holds code. */
+export function tagBool(tag: string, name: string): boolean | null {
+  const found = readOpeningTag(tag)?.settings.find((setting) => setting.name === name);
+  if (!found) return false;
+  return found.value === true ? true : null;
+}
+
+/**
+ * The tag with one boolean setting turned on (bare attribute name) or removed.
+ * Returns the tag unchanged when the setting holds code or a string value.
+ */
+export function setTagBool(tag: string, name: string, value: boolean): string {
+  const read = readOpeningTag(tag);
+  if (!read) return tag;
+  const found = read.settings.find((setting) => setting.name === name);
+  if (found && found.value !== true) return tag;
+  if (found) return value ? tag : tag.slice(0, found.from).trimEnd() + tag.slice(found.to);
+  if (!value) return tag;
+  return `${tag.slice(0, read.insertAt)} ${name}${tag.slice(read.insertAt)}`;
+}

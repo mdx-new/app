@@ -125,7 +125,32 @@ const cellAttributes = () => ({
   rowspan: { default: 1, rendered: false, parseHTML: () => 1 },
   colwidth: { default: null, rendered: false, parseHTML: () => null },
 });
-export const PlainTable = Table.extend({ renderHTML: () => ['table', {}, ['tbody', {}, 0]] });
+/** Moves to the next cell on Enter instead of splitting a one-line Markdown cell. */
+const inTableCell = (editor: {
+  state: { selection: { $from: { depth: number; node(depth: number): { type: { name: string } } } } };
+}) => {
+  const { $from } = editor.state.selection;
+  for (let depth = $from.depth; depth > 0; depth--) {
+    const name = $from.node(depth).type.name;
+    if (name === 'tableCell' || name === 'tableHeader') return true;
+  }
+  return false;
+};
+
+export const PlainTable = Table.extend({
+  renderHTML: () => ['table', {}, ['tbody', {}, 0]],
+  addKeyboardShortcuts() {
+    return {
+      ...this.parent?.(),
+      Enter: () => {
+        if (!inTableCell(this.editor)) return false;
+        this.editor.commands.goToNextCell();
+        return true;
+      },
+      'Shift-Enter': () => inTableCell(this.editor),
+    };
+  },
+});
 export const PlainTableCell = TableCell.extend({ content: cellContent, addAttributes: cellAttributes });
 export const PlainTableHeader = TableHeader.extend({ content: cellContent, addAttributes: cellAttributes });
 
