@@ -117,6 +117,11 @@ export const configSchema = z.strictObject({
   assistant: z.boolean().default(false),
   /** Write /print.html: every public page in one document, for paper or a PDF. */
   print: z.boolean().default(false),
+  /**
+   * Read `$…$` and `$$…$$` as formulas (TeX), drawn during the build. Off unless asked for,
+   * because an ordinary page may write prices such as $5 and $10.
+   */
+  math: z.boolean().default(false),
   plugins: z.array(z.string()).default([]),
   /** Whether code examples marked with "run" are run during the build. Off unless asked for. */
   code: z.strictObject({ run: z.boolean().default(false) }).default({ run: false }),
@@ -188,6 +193,24 @@ export const frontMatterSchema = z.strictObject({
 });
 export type FrontMatter = z.output<typeof frontMatterSchema>;
 
+/** One entry of a written-out sidebar: a page or folder by its path, or a titled section. */
+export type NavEntry =
+  | string
+  | { title: string; page?: string; icon?: string; collapsed?: boolean; items?: NavEntry[] };
+
+const navEntry: z.ZodType<NavEntry> = z.lazy(() =>
+  z.union([
+    z.string().min(1),
+    z.strictObject({
+      title: z.string().min(1),
+      page: z.string().min(1).optional(),
+      icon: z.string().optional(),
+      collapsed: z.boolean().optional(),
+      items: z.array(navEntry).optional(),
+    }),
+  ]),
+);
+
 export const metaSchema = z.strictObject({
   $schema: z.string().optional(),
   title: z.string().optional(),
@@ -200,6 +223,11 @@ export const metaSchema = z.strictObject({
   labels: z.record(z.string(), z.string()).optional(),
   collapsed: z.boolean().optional(),
   audience: audienceList.optional(),
+  /**
+   * The whole sidebar, written out. Only in the top folder's file. Sections can then group
+   * pages from different folders, and a page that is not listed is left out of the sidebar.
+   */
+  nav: z.array(navEntry).optional(),
 });
 export type Meta = z.output<typeof metaSchema>;
 
