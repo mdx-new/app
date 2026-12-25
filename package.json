@@ -20,6 +20,7 @@
     "benchmark": "tsx tooling/benchmark.ts",
     "benchmark:compare": "tsx tooling/compare.ts",
     "roundtrip": "tsx tooling/roundtrip.ts",
+    "import-trial": "tsx tooling/import-trial/trial.ts",
     "sbom": "tsx tooling/sbom.ts"
   },
   "devDependencies": {
