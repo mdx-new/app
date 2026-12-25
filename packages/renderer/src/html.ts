@@ -3,6 +3,7 @@ import { type ComponentNode, type Node, plainText, type Root, walk } from '@mdxn
 import { codeBlock, loadLanguages } from './code.ts';
 import { renderComponent } from './components.ts';
 import { attributes, escapeHtml, safeUrl } from './escape.ts';
+import { formula } from './math.ts';
 import { RawHtml } from './raw-html.ts';
 
 export interface ImageInfo {
@@ -162,6 +163,9 @@ function renderNode(node: Node, context: Context): string {
       return `<del>${context.render(node.children)}</del>`;
     case 'inlineCode':
       return `<code>${escapeHtml(node.value)}</code>`;
+    case 'math':
+    case 'inlineMath':
+      return formula(node.value, node.type === 'math');
     case 'break':
       return '<br>';
     case 'thematicBreak':

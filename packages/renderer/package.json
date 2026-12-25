@@ -13,7 +13,8 @@
     "lucide-static": "^1.88.0",
     "mdast-util-gfm": "^3.1.0",
     "mdast-util-to-markdown": "^2.2.6",
-    "shiki": "^4.6.0"
+    "shiki": "^4.6.0",
+    "temml": "0.14.1"
   },
   "devDependencies": {
     "@mdxnew/compiler": "workspace:*",

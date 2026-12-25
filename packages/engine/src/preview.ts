@@ -33,6 +33,7 @@ export async function previewPage(
     file: page.path,
     format: page.path.endsWith('.md') ? 'md' : 'mdx',
     customComponents: [...project.components.keys()],
+    math: project.config.math,
   });
   const { tree, linkProblems } = await resolveAmongOtherPages(
     project,
