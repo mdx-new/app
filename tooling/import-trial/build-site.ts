@@ -44,7 +44,7 @@ async function main() {
     IMPORTERS[tool]({
       root,
       out: path.join(out, 'project'),
-      ...(repoRoot && (tool === 'docusaurus' || tool === 'gitbook') ? { repoRoot } : {}),
+      ...(repoRoot && (tool === 'docusaurus' || tool === 'gitbook' || tool === 'mkdocs') ? { repoRoot } : {}),
     });
     const imported = performance.now();
     const result = await build({

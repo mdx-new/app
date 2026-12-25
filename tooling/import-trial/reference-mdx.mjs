@@ -1205,7 +1205,8 @@ function gitbook() {
       for (const one of nested) walk(one, next);
     }
   };
-  const plain = (node) => node.value ?? (node.children ?? []).map(plain).join('');
+  const plain = (node) =>
+    node.type === 'html' ? '' : (node.value ?? (node.children ?? []).map(plain).join(''));
   let trail = [];
   for (const node of tree.children) {
     if (node.type === 'heading' && node.depth > 1) trail = [plain(node).trim()];
