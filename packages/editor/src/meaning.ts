@@ -138,7 +138,7 @@ function work(node: PageNode): string {
     case 'tableHeader':
       return `cell(${meaningOfUnits(fromContent(node))})`;
     case 'codeBlock':
-      return `code[${node.attrs.info}](${node.textContent})`;
+      return `code[${String(node.attrs.info).trim()}](${node.textContent})`;
     case 'sourceBlock':
       return `source(${trimLines(node.attrs.source)})`;
     case 'component':

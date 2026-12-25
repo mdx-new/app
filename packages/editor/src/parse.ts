@@ -42,13 +42,17 @@ function maskHeadingIds(source: string): string {
   if (!source.includes('{#')) return source;
   let fence: string | null = null;
   return source.replace(/[^\n]*(?:\n|$)/g, (line) => {
-    const marker = /^\s*(`{3,}|~{3,})/.exec(line)?.[1];
-    if (marker) {
-      if (!fence) fence = marker;
-      else if (marker.startsWith(fence)) fence = null;
+    if (fence) {
+      const close = /^ {0,3}(`{3,}|~{3,})[ \t]*\r?\n?$/.exec(line)?.[1];
+      if (close && close[0] === fence[0] && close.length >= fence.length) fence = null;
       return line;
     }
-    if (fence || !/^#{1,6}\s/.test(line)) return line;
+    const open = /^ {0,3}(`{3,}|~{3,})([^\r\n]*)/.exec(line);
+    if (open && (open[1]![0] === '~' || !open[2]!.includes('`'))) {
+      fence = open[1]!;
+      return line;
+    }
+    if (!/^#{1,6}\s/.test(line)) return line;
     return line.replace(/(?<!\\)\{(#[\p{L}\p{N}_.-]+)\}(\s*)$/u, `${OPEN}$1${CLOSE}$2`);
   });
 }

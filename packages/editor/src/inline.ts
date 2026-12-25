@@ -213,9 +213,10 @@ function emit(input: Unit[], options: WriteOptions): string {
         out += spellOut(char);
         return;
       }
-      if (marker && marker[1]!.length === 1) {
+      if (marker && units.slice(index, index + marker[1]!.length + 1).every((u) => !u.atom)) {
+        const dotAt = index + marker[1]!.length;
         out += char;
-        units[index + 1] = { ...units[index + 1]!, char: `\\${marker[2]}` };
+        units[dotAt] = { ...units[dotAt]!, char: `\\${marker[2]}` };
         return;
       }
     }
@@ -281,7 +282,7 @@ function writeAtom(atom: PageNode, context: TextContext): string {
       return kind === 'paragraph' ? `\\${style.eol}${prefix}` : ' ';
     case 'image': {
       const alt = String(atom.attrs.alt)
-        .replace(/[\\[\]`*_<{&|]/g, '\\$&')
+        .replace(/[\\[\]`*_<{&|~]/g, '\\$&')
         .replace(/\s*[\r\n]+\s*/g, ' ');
       const text = `![${alt}](${destination(String(atom.attrs.src))}${title(atom.attrs.title)})`;
       return kind === 'cell' ? text.replace(/(?<!\\)\|/g, '\\|') : text;

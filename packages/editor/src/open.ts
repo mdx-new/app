@@ -242,7 +242,7 @@ class Reader {
   private code(value: string, place: Place): PageNode {
     const lines = dedent(this.source.slice(place.from, place.to), place.prefix).split('\n');
     const open = /^(`{3,}|~{3,})[ \t]*(.*?)[ \t]*$/.exec(lines[0]!);
-    const flat = value.replace(/\r\n|\r/g, '\n');
+    const flat = unmask(value).replace(/\r\n|\r/g, '\n');
     const content = flat ? [this.schema.text(flat)] : [];
     // Code marked by indentation alone has no first line to hold a language.
     const info = open ? open[2]! : '';

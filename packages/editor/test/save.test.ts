@@ -200,6 +200,45 @@ describe('protected blocks', () => {
     expect(() => openPage('<Callout>never closed\n', 'mdx', schema)).toThrow();
   });
 
+  it('keeps heading ids inside code blocks unmasked even after inner backticks', () => {
+    const source = '````txt\n```not-a-close\n## Heading {#id}\n````\n';
+    expect(edit(source, replace('Heading', 'Title'))).toBe(source.replace('Heading', 'Title'));
+  });
+
+  it('preserves container prefixes when line 0 of nested code or source shifts', () => {
+    const tab = '<Tab title="npm">\n  ```bash\n  npm i\n  ```\n</Tab>\n';
+    expect(edit(tab, replace('npm i', '# install\nnpm i'))).toBe(
+      '<Tab title="npm">\n  ```bash\n  # install\n  npm i\n  ```\n</Tab>\n',
+    );
+    const quote = '> <section>\n> <div>hi</div>\n> </section>\n';
+    const page = openPage(quote, 'md', schema);
+    const updated = savePage(
+      page,
+      EditorState.create({ doc: page.doc }).tr.setNodeAttribute(1, 'source', '<div>hi</div>\n</section>').doc,
+    );
+    expect(updated).toEqual({ ok: true, text: '> <div>hi</div>\n> </section>\n' });
+  });
+
+  it('accepts trailing spaces in code info, multi-digit markers, and tildes in alt text', () => {
+    const code = '```ts\nconst a = 1;\n```\n';
+    const codePage = openPage(code, 'mdx', schema);
+    expect(
+      savePage(codePage, EditorState.create({ doc: codePage.doc }).tr.setNodeAttribute(0, 'info', 'ts ').doc),
+    ).toEqual({ ok: true, text: code });
+
+    expect(edit('Hello.\n', replace('Hello', '2026. Happy'))).toBe('2026\\. Happy.\n');
+    expect(edit('Hello.\n', replace('Hello', '10) Next'))).toBe('10\\) Next.\n');
+
+    const img = '![pic](a.png)\n';
+    const imgPage = openPage(img, 'mdx', schema);
+    expect(
+      savePage(
+        imgPage,
+        EditorState.create({ doc: imgPage.doc }).tr.setNodeAttribute(1, 'alt', '~~old~~').doc,
+      ),
+    ).toEqual({ ok: true, text: '![\\~\\~old\\~\\~](a.png)\n' });
+  });
+
   it('reads edited source back in the context of the page', () => {
     const page = openPage('See [docs].\n\n[docs]: /docs\n', 'mdx', schema);
     const [block] = readSnippet('Now [docs] **bold**', page, schema);

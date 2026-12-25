@@ -139,18 +139,25 @@ export class Writer {
     const old = dedent(raw, prefix).split('\n');
     const lines = now.replace(/\r\n|\r/g, '\n').split('\n');
     if (pieces.length !== old.length) return this.nest(lines.join('\n'), prefix);
-    const kept = new Map<number, string>();
+    const kept = new Map<number, { oldIndex: number; text: string }>();
     let [i, j] = [0, 0];
     for (const hunk of [...diff(old, lines, (a, b) => a === b), null]) {
       const until = hunk ? hunk.oldFrom : old.length;
-      for (; i < until; i++, j++) kept.set(j, pieces[i]!.replace(/[\r\n]+$/, ''));
+      for (; i < until; i++, j++) kept.set(j, { oldIndex: i, text: pieces[i]!.replace(/[\r\n]+$/, '') });
       if (hunk) [i, j] = [hunk.oldTo, hunk.newTo];
     }
     return lines
-      .map(
-        (line, index) =>
-          kept.get(index) ?? (index === 0 ? line : (prefix + line).replace(line ? /$^/ : /[ \t]+$/, '')),
-      )
+      .map((line, index) => {
+        const hit = kept.get(index);
+        if (hit) {
+          // Only line 0 omits the container prefix; moving a line across index 0 adjusts it.
+          if ((hit.oldIndex === 0) === (index === 0)) return hit.text;
+          if (hit.oldIndex === 0) return hit.text ? prefix + hit.text : prefix.trimEnd();
+          if (hit.text.startsWith(prefix)) return hit.text.slice(prefix.length);
+          if (hit.text.trim() === '') return '';
+        }
+        return index === 0 ? line : (prefix + line).replace(line ? /$^/ : /[ \t]+$/, '');
+      })
       .join(this.style.eol);
   }
 
@@ -161,13 +168,12 @@ export class Writer {
     if (!fence || !close || close.index + 1 < fence[0].length - 1) return null;
     const text = now.textContent;
     const sign = fence[1]![0]!;
+    const oldInfo = String(old.attrs.info).trim();
+    const newInfo = String(now.attrs.info).trim();
     // Code that holds a fence as long as this one needs a longer one around it.
     const inside = new RegExp(`^ {0,3}\\${sign}{${fence[1]!.length},}`, 'm');
-    if (inside.test(text) || (sign === '`' && String(now.attrs.info).includes('`'))) return null;
-    const first =
-      old.attrs.info === now.attrs.info
-        ? fence[0]
-        : fence[1]! + now.attrs.info + /[\r\n]+$/.exec(fence[0])![0];
+    if (inside.test(text) || (sign === '`' && newInfo.includes('`'))) return null;
+    const first = oldInfo === newInfo ? fence[0] : fence[1]! + newInfo + /[\r\n]+$/.exec(fence[0])![0];
     const last = raw.slice(raw.length - (close[0].length - /^[\r\n]*/.exec(close[0])![0].length));
     // The closing fence sits at the same depth as the lines of code do.
     const depth = close[1]!.length > place.prefix.length ? close[1]! : place.prefix;
@@ -369,10 +375,11 @@ export class Writer {
         return String(block.attrs.source);
       case 'codeBlock': {
         const text = block.textContent;
-        const sign = String(block.attrs.info).includes('`') ? '~' : '`';
+        const info = String(block.attrs.info).trim();
+        const sign = info.includes('`') ? '~' : '`';
         const runs = text.match(sign === '`' ? /`{3,}/g : /~{3,}/g) ?? [];
         const fence = sign.repeat(Math.max(3, ...runs.map((run) => run.length + 1)));
-        return `${fence}${block.attrs.info}\n${text === '' ? '' : `${text}\n`}${fence}`;
+        return `${fence}${info}\n${text === '' ? '' : `${text}\n`}${fence}`;
       }
       case 'blockquote':
         return quote(this.bodyText(block) || '');
