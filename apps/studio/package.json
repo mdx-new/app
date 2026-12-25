@@ -10,7 +10,7 @@
     "@mdxnew/content-model": "workspace:*",
     "@mdxnew/editor": "workspace:*",
     "@mdxnew/theme": "workspace:*",
-    "@tanstack/react-query": "^5.108.6",
+    "@tanstack/react-query": "^5.108.9",
     "@tanstack/react-router": "^1.171.0",
     "@tiptap/core": "3.35.3",
     "@tiptap/pm": "3.35.3",
@@ -19,10 +19,10 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.1",
-    "vite": "^8.4.1"
+    "@vitejs/plugin-react": "^6.4.0",
+    "vite": "^8.4.5"
   },
   "scripts": {
     "build": "vite build",
