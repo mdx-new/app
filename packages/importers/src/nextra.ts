@@ -27,7 +27,7 @@ import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
 import { anchorMap, type LinkFixer, rewriteLinks, routeOf } from './links.ts';
 import { closesFence, fenceOf, toMdx } from './markdown.ts';
 import type { ImportResult } from './mkdocs.ts';
-import { inside } from './paths.ts';
+import { inside, insideReal } from './paths.ts';
 import { type ImportReport, note, reportMarkdown } from './report.ts';
 
 export interface NextraOptions {
@@ -1717,13 +1717,13 @@ export function importNextra(options: NextraOptions): ImportResult {
     const bracket = inlineAt ? nextText.indexOf('[', inlineAt.index) : -1;
     const slice = bracket === -1 ? undefined : sliceBalanced(nextText, bracket, '[', ']');
     if (refMatch) {
-      const varName = refMatch[1]!;
+      const varName = refMatch[1]!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const importMatch = new RegExp(
         String.raw`(?:const|let|var)\s+${varName}\s*=\s*require\s*\(\s*['"]([^'"]+\.json)['"]\s*\)|import\s+${varName}\s+from\s+['"]([^'"]+\.json)['"]`,
       ).exec(nextText);
       const jsonRel = importMatch?.[1] ?? importMatch?.[2];
       const jsonPath = jsonRel ? path.resolve(root, jsonRel) : undefined;
-      if (jsonPath && inside(root, jsonPath) && existsSync(jsonPath)) {
+      if (jsonPath && insideReal(root, jsonPath) && statSync(jsonPath).isFile()) {
         try {
           const list: unknown = JSON.parse(readFileSync(jsonPath, 'utf8'));
           if (Array.isArray(list)) {

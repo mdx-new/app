@@ -1,5 +1,13 @@
 /** A whole Mintlify project in, an MDX.new project out. */
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -456,5 +464,39 @@ describe('staying inside the project', () => {
     });
     expect(warnings(escaped.result)).toMatch(/outside the project/);
     expect(result.report.warnings).toHaveLength(0);
+  });
+
+  it('picks the first version even when it uses $ref and refuses symlinked OpenAPI or redirects outside', () => {
+    const outside = mkdtempSync(path.join(tmpdir(), 'mintlify-symlink-'));
+    try {
+      writeFileSync(path.join(outside, 'spec.json'), '{"openapi":"3.1.0"}');
+      writeFileSync(
+        path.join(outside, 'redirects.json'),
+        JSON.stringify([{ source: '/a', destination: '/v2' }]),
+      );
+      const root = project({
+        'docs.json': JSON.stringify({
+          name: 'Docs',
+          openapi: ['linked-spec.json'],
+          redirects: { $ref: './linked-redirects.json' },
+          navigation: {
+            versions: [{ $ref: './v2.json' }, { version: 'v1', pages: ['v1'] }],
+          },
+        }),
+        'v2.json': JSON.stringify({ version: 'v2', pages: ['v2'] }),
+        'v2.mdx': '# V2\n',
+        'v1.mdx': '# V1\n',
+      });
+      symlinkSync(path.join(outside, 'spec.json'), path.join(root, 'linked-spec.json'));
+      symlinkSync(path.join(outside, 'redirects.json'), path.join(root, 'linked-redirects.json'));
+      const out = path.join(root, 'out');
+      const result = importMintlify({ root, out });
+      expect(JSON.parse(read(out, 'docs/_meta.json')).nav).toEqual(['v2']);
+      expect(existsSync(path.join(out, 'openapi'))).toBe(false);
+      expect(existsSync(path.join(out, 'redirects.txt'))).toBe(false);
+      expect(result.report.warnings.map((one) => one.message).join()).toMatch(/outside the project/);
+    } finally {
+      rmSync(outside, { recursive: true, force: true });
+    }
   });
 });

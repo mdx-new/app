@@ -581,9 +581,8 @@ export function toMdx(text: string, options: { math?: boolean } = {}): string {
           rest = rest.slice(end + 3);
           jsxComment = false;
         }
-        rest = escapeBraces(rest);
-        // Existing JSX comments (`{/* <!-- vale off --> */}`) are left intact so HTML comments
-        // inside them do not turn into nested JSX comments that break the outer comment.
+        // Handle existing and newly opened JSX comments before escapeBraces so `{/*` stays
+        // intact across multiple lines and HTML comments inside `{/* ... */}` are not nested.
         const pieces = rest.split(/(\{\/\*[\s\S]*?\*\/\})/g);
         const rebuilt: string[] = [];
         for (let i = 0; i < pieces.length; i += 1) {
@@ -592,23 +591,27 @@ export function toMdx(text: string, options: { math?: boolean } = {}): string {
             rebuilt.push(piece);
             continue;
           }
+          let openTail = '';
           if (i === pieces.length - 1) {
             const lastJsxOpen = piece.lastIndexOf('{/*');
-            if (lastJsxOpen !== -1 && piece.indexOf('*/}', lastJsxOpen + 3) === -1) {
+            const lastHtmlOpen = piece.lastIndexOf('<!--');
+            const htmlUnclosedBeforeJsx =
+              lastHtmlOpen !== -1 &&
+              lastHtmlOpen < lastJsxOpen &&
+              piece.indexOf('-->', lastHtmlOpen + 4) === -1;
+            if (
+              lastJsxOpen !== -1 &&
+              piece.indexOf('*/}', lastJsxOpen + 3) === -1 &&
+              !htmlUnclosedBeforeJsx
+            ) {
               jsxComment = true;
-              const tail = piece.slice(lastJsxOpen);
-              const head = piece
-                .slice(0, lastJsxOpen)
-                .replace(/<!--([\s\S]*?)-->/g, (_, body: string) => `{/*${body}*/}`)
-                .replace(VOID_TAG, (whole, tag: string, attributes: string) =>
-                  attributes.trimEnd().endsWith('/') ? whole : `<${tag}${attributes} />`,
-                );
-              rebuilt.push(head + tail);
-              continue;
+              openTail = piece.slice(lastJsxOpen);
+              piece = piece.slice(0, lastJsxOpen);
             }
           }
+          piece = escapeBraces(piece);
           piece = piece.replace(/<!--([\s\S]*?)-->/g, (_, body: string) => `{/*${body}*/}`);
-          if (i === pieces.length - 1) {
+          if (i === pieces.length - 1 && !jsxComment) {
             const open = piece.lastIndexOf('<!--');
             if (open !== -1) {
               comment = true;
@@ -618,7 +621,7 @@ export function toMdx(text: string, options: { math?: boolean } = {}): string {
           piece = piece.replace(VOID_TAG, (whole, tag: string, attributes: string) =>
             attributes.trimEnd().endsWith('/') ? whole : `<${tag}${attributes} />`,
           );
-          rebuilt.push(piece);
+          rebuilt.push(piece + openTail);
         }
         return out + rebuilt.join('');
       };

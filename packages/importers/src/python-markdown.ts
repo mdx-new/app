@@ -114,9 +114,23 @@ function part(text: string, range: string, dedent = false): string | null {
   if (/^[\d:,-]+$/.test(range)) {
     const picked: string[] = [];
     for (const one of range.split(',')) {
+      if (!one || one === '-') continue;
       const [first, last] = one.split(':');
-      const from = first ? Number(first) : 1;
-      picked.push(...lines.slice(from - 1, last === undefined ? from : last ? Number(last) : undefined));
+      const resolve = (raw: string): number | null => {
+        const num = Number(raw);
+        if (!Number.isInteger(num) || num === 0) return null;
+        return num < 0 ? lines.length + num : num - 1;
+      };
+      const from = first ? resolve(first) : 0;
+      if (from === null) continue;
+      if (last === undefined) {
+        if (from >= 0 && from < lines.length) picked.push(lines[from]!);
+      } else {
+        const to = last ? resolve(last) : lines.length - 1;
+        if (to === null) continue;
+        const start = Math.max(0, from);
+        if (to >= start) picked.push(...lines.slice(start, to + 1));
+      }
     }
     return picked.join('\n');
   }
@@ -669,17 +683,23 @@ function element(lines: string[], at: number, page: Page): { out: string[]; next
   if (name.toLowerCase() === 'center') {
     const opening = /^<[a-z][\w-]*(?:[^>"']|"[^"]*"|'[^']*')*>/i.exec(source)?.[0] ?? '';
     const close = source.toLowerCase().lastIndexOf('</center');
+    const closeEnd = close === -1 ? -1 : source.indexOf('>', close);
+    const trailing = closeEnd === -1 ? '' : source.slice(closeEnd + 1).trim();
     const inner = source.slice(opening.length, close === -1 ? undefined : close).split('\n');
     const shared = Math.min(...inner.filter((line) => !blank(line)).map(indentOf));
     const content = convertBlocks(
       inner.map((line) => stripIndent(line, Number.isFinite(shared) ? shared : 0)),
       page,
     );
-    return { out: trimBlank(content), next };
+    const out = trimBlank(content);
+    if (trailing) out.push(inline(trailing, page));
+    return { out, next };
   }
   const opening = /^<[a-z][\w-]*(?:[^>"']|"[^"]*"|'[^']*')*>/i.exec(source)?.[0];
   if (opening && /\smarkdown(?=[\s>=])/i.test(opening)) {
     const close = source.toLowerCase().lastIndexOf(`</${name.toLowerCase()}`);
+    const closeEnd = close === -1 ? -1 : source.indexOf('>', close);
+    const trailing = closeEnd === -1 ? '' : source.slice(closeEnd + 1).trim();
     const inner = source.slice(opening.length, close === -1 ? undefined : close).split('\n');
     const shared = Math.min(...inner.filter((line) => !blank(line)).map(indentOf));
     const content = convertBlocks(
@@ -687,8 +707,11 @@ function element(lines: string[], at: number, page: Page): { out: string[]; next
       page,
     );
     const tag = opening.replace(/\s+markdown(?:=(?:"[^"]*"|'[^']*'|[^\s>]+))?/gi, '');
-    if (!SAFE_HTML_TAGS.has(name.toLowerCase())) return { out: content, next };
-    return { out: [tag, '', ...trimBlank(content), '', `</${name}>`], next };
+    const result = !SAFE_HTML_TAGS.has(name.toLowerCase())
+      ? trimBlank(content)
+      : [tag, '', ...trimBlank(content), '', `</${name}>`];
+    if (trailing) result.push(inline(trailing, page));
+    return { out: result, next };
   }
   // An empty line would end the element here, and an indented one would become code.
   const flat = /<pre[\s>]/i.test(source)
@@ -971,8 +994,9 @@ function convertBlocks(lines: string[], page: Page): string[] {
         inner.push(lines[next]!.replace(/^[ \t]*>[ \t]?/, ''));
         next += 1;
         if (blank(lines[next]) && /^[ \t]*>/.test(lines[next + 1] ?? '')) {
-          // A new GitHub-style alert starts its own callout instead of joining the previous one.
-          if (/^[ \t]*>[ \t]*\[!\w+\]/.test(lines[next + 1] ?? '')) break;
+          // Keep alerts separated from a following alert or ordinary quote across a blank line.
+          if (/^\[!(\w+)\]/.test(inner[0] ?? '') || /^[ \t]*>[ \t]*\[!\w+\]/.test(lines[next + 1] ?? ''))
+            break;
           inner.push('');
           next += 1;
         }

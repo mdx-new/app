@@ -302,4 +302,23 @@ describe('math, inline extensions, HTML and headings', () => {
     expect(convert('## 简介\n\n## 简介', { unicodeSlugs: true }).text).toBe('## 简介\n\n## 简介 {#简介_1}\n');
     expect(convert('## 简介 - Overview', { unicodeSlugs: true }).text).toContain('{#简介-overview}');
   });
+
+  it('handles negative snippet bounds, trailing text after </center>, and quotes after alerts', () => {
+    const files: Record<string, string> = { 'lines.txt': 'a\nb\nc\nd\n' };
+    expect(
+      convert('--8<-- "lines.txt:1:-2"', {
+        read: (name) => files[name] ?? null,
+        extensions: ['pymdownx.snippets'],
+      }).text,
+    ).toBe('a\nb\nc');
+    expect(
+      convert('--8<-- "lines.txt:-"', {
+        read: (name) => files[name] ?? null,
+        extensions: ['pymdownx.snippets'],
+      }).text,
+    ).toBe('');
+    expect(convert('<center>middle</center> trailing').text).toContain('middle\ntrailing');
+    const separated = convert(['> [!NOTE]', '> Alert body.', '', '> Ordinary quote.'].join('\n')).text;
+    expect(separated).toContain('> [!NOTE]\n> Alert body.\n\n> Ordinary quote.');
+  });
 });

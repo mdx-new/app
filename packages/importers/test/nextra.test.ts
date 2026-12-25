@@ -1,5 +1,13 @@
 /** A whole Nextra project in, an MDX.new project out. */
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -347,5 +355,28 @@ describe('importing a Nextra project', () => {
       'pages/core.mdx': '# Safe\\{Core\\} `setup`\n\nBody.\n',
     });
     expect(read(out, 'docs/core.mdx')).toContain('title: Safe{Core} setup');
+  });
+
+  it('refuses a symlinked redirects.json pointing outside the project', () => {
+    const outside = mkdtempSync(path.join(tmpdir(), 'nextra-symlink-'));
+    try {
+      writeFileSync(
+        path.join(outside, 'redirects.json'),
+        JSON.stringify([{ source: '/secret', destination: '/core' }]),
+      );
+      const root = project({
+        'next.config.js': [
+          "const $redirects = require('./redirects.json');",
+          'module.exports = { async redirects() { return $redirects; } };',
+        ].join('\n'),
+        'pages/core.mdx': '# Core\n',
+      });
+      symlinkSync(path.join(outside, 'redirects.json'), path.join(root, 'redirects.json'));
+      const out = path.join(root, 'out');
+      importNextra({ root, out });
+      expect(existsSync(path.join(out, 'redirects.txt'))).toBe(false);
+    } finally {
+      rmSync(outside, { recursive: true, force: true });
+    }
   });
 });

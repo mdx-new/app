@@ -284,4 +284,9 @@ describe('shapes from real projects', () => {
       ].join('\n'),
     );
   });
+
+  it('keeps multi-line JSX comments intact without escaping their opener', () => {
+    const source = ['{/* multi', '<!-- vale off -->', 'line */}\nAfter {x}.'].join('\n');
+    expect(toMdx(source)).toBe(['{/* multi', '<!-- vale off -->', 'line */}\nAfter \\{x\\}.'].join('\n'));
+  });
 });

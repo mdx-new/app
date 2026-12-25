@@ -26,7 +26,7 @@ import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
 import { anchorMap, type LinkFixer, rewriteLinks, routeOf } from './links.ts';
 import { closesFence, fenceOf, toMdx } from './markdown.ts';
 import type { ImportResult } from './mkdocs.ts';
-import { inside } from './paths.ts';
+import { inside, insideReal } from './paths.ts';
 import { type ImportReport, note, reportMarkdown } from './report.ts';
 
 export interface GitbookOptions {
@@ -560,6 +560,10 @@ export function importGitbook(options: GitbookOptions): ImportResult {
     if (isMapping(parsed)) settings = parsed;
   }
   const contentRoot = path.resolve(root, typeof settings.root === 'string' ? settings.root : '.');
+  if (!inside(root, contentRoot) || (existsSync(contentRoot) && !insideReal(root, contentRoot)))
+    throw new Error(
+      `The root path "${settings.root}" in .gitbook.yaml is outside the project, so it was not read.`,
+    );
   if (!existsSync(contentRoot) || !statSync(contentRoot).isDirectory())
     throw new Error(`There is no documentation folder at ${contentRoot} (root in .gitbook.yaml).`);
 
@@ -572,7 +576,9 @@ export function importGitbook(options: GitbookOptions): ImportResult {
   const readmeFile = path.resolve(contentRoot, readmeName);
   const summaryFile = path.resolve(contentRoot, summaryName);
   const summaryRel = path.relative(contentRoot, summaryFile).split(path.sep).join('/');
-  if (!existsSync(settingsFile) && !existsSync(readmeFile) && !existsSync(summaryFile))
+  const hasReadme = insideReal(contentRoot, readmeFile) && statSync(readmeFile).isFile();
+  const hasSummary = insideReal(contentRoot, summaryFile) && statSync(summaryFile).isFile();
+  if (!existsSync(settingsFile) && !hasReadme && !hasSummary)
     throw new Error(`There is no .gitbook.yaml, README.md or SUMMARY.md in ${root}.`);
 
   const report: ImportReport = {
@@ -647,7 +653,7 @@ export function importGitbook(options: GitbookOptions): ImportResult {
     return title ? { title, page: pageKey } : pageKey;
   };
 
-  if (existsSync(summaryFile)) {
+  if (hasSummary) {
     let sectionItems: NavEntry[] = navEntries;
     const stack: { indent: number; entry: { title: string; page?: string; items: NavEntry[] } }[] = [];
     for (const line of readFileSync(summaryFile, 'utf8').split(/\r?\n/)) {
@@ -703,12 +709,28 @@ export function importGitbook(options: GitbookOptions): ImportResult {
     files.filter((file) => !pageSet.has(file) && !INCLUDE.test(file) && !settingsFiles.has(file)),
   );
   const mappedAssets = new Set([...assets].map(assetPath));
-  let usesMath = false;
+  // Pre-scan all pages outside fenced code blocks so math parsing is consistent regardless of page order.
+  const hasDisplayMath = (raw: string): boolean => {
+    let fence: string | null = null;
+    for (const line of raw.split(/\r?\n/)) {
+      const marker = fenceOf(line);
+      if (fence) {
+        if (closesFence(marker, fence)) fence = null;
+        continue;
+      }
+      if (marker) {
+        fence = marker;
+        continue;
+      }
+      if (/\$\$[^$\n]+\$\$|^[ \t]*\$\$[ \t]*$/.test(line)) return true;
+    }
+    return false;
+  };
+  const pageTexts = new Map(pages.map((file) => [file, readFileSync(path.join(contentRoot, file), 'utf8')]));
+  const usesMath = [...pageTexts.values()].some(hasDisplayMath);
 
   for (const file of pages) {
-    const source = path.join(contentRoot, file);
-    const text = readFileSync(source, 'utf8');
-    if (/\$\$[^$\n]+\$\$|^[ \t]*\$\$[ \t]*$/m.test(text)) usesMath = true;
+    const text = pageTexts.get(file)!;
     const lines = text.split(/\r?\n/);
     // The front matter is not page content: its `#` lines are YAML comments, not headings.
     const front = readFrontMatter(text);
@@ -743,7 +765,8 @@ export function importGitbook(options: GitbookOptions): ImportResult {
       const clean = relativePath.replace(/^\.?\//, '');
       for (const base of [contentRoot, path.join(contentRoot, '.gitbook')]) {
         const candidate = path.resolve(base, clean);
-        if (existsSync(candidate) && statSync(candidate).isFile()) return readFileSync(candidate, 'utf8');
+        if (insideReal(contentRoot, candidate) && statSync(candidate).isFile())
+          return readFileSync(candidate, 'utf8');
       }
       return null;
     };
@@ -861,7 +884,7 @@ export function importGitbook(options: GitbookOptions): ImportResult {
   }
 
   // ---- settings
-  const readme = existsSync(readmeFile) ? readFileSync(readmeFile, 'utf8') : '';
+  const readme = hasReadme ? readFileSync(readmeFile, 'utf8') : '';
   const readmeFront = readme ? readFrontMatter(readme) : null;
   const readmeLines = readme.split(/\r?\n/);
   const readmeHeading = readme ? firstHeading(readmeLines, readmeFront ? readmeFront.end + 1 : 0) : null;

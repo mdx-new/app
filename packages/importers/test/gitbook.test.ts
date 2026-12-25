@@ -1,5 +1,13 @@
 /** A whole GitBook space in, an MDX.new project out. */
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -278,5 +286,53 @@ describe('importing a GitBook space', () => {
   it('says plainly when there is no GitBook content', () => {
     const root = project({ 'notes.txt': 'Nothing here.' });
     expect(() => importGitbook({ root, out: path.join(root, 'out') })).toThrow(/\.gitbook\.yaml/);
+  });
+
+  it('refuses .gitbook.yaml root and include symlinks outside the project', () => {
+    const outside = mkdtempSync(path.join(tmpdir(), 'gitbook-outside-'));
+    try {
+      mkdirSync(path.join(outside, 'docs'));
+      writeFileSync(path.join(outside, 'secret.md'), 'SECRET');
+      const traversal = project({ '.gitbook.yaml': `root: ../${path.basename(outside)}\n` });
+      expect(() => importGitbook({ root: traversal, out: path.join(traversal, 'out') })).toThrow(
+        /outside the project/,
+      );
+
+      const incRoot = project({
+        'README.md': '# Home\n\n{% include "escape.md" %}\n',
+        'SUMMARY.md': '* [Home](README.md)',
+      });
+      symlinkSync(path.join(outside, 'secret.md'), path.join(incRoot, 'escape.md'));
+      const out = path.join(incRoot, 'out');
+      importGitbook({ root: incRoot, out });
+      expect(read(out, 'docs/index.md')).not.toContain('SECRET');
+    } finally {
+      rmSync(outside, { recursive: true, force: true });
+    }
+  });
+
+  it('ignores $$ inside code fences and pre-scans math before converting earlier MDX pages', () => {
+    const shell = run({
+      'README.md': '# Home\n\n```sh\necho $$\n```\n',
+      'SUMMARY.md': '* [Home](README.md)',
+    });
+    expect(JSON.parse(read(shell.out, 'docs.config.json')).math).toBeUndefined();
+
+    const ordered = run({
+      'a-first.md': [
+        '# First',
+        '',
+        '{% tabs %}',
+        '{% tab title="Math" %}',
+        'Formula $x^{2}$ and {text}.',
+        '{% endtab %}',
+        '{% endtabs %}',
+      ].join('\n'),
+      'z-math.md': '# Math\n\n$$\na^2 + b^2 = c^2\n$$\n',
+      'SUMMARY.md': '* [First](a-first.md)\n* [Math](z-math.md)',
+    });
+    expect(JSON.parse(read(ordered.out, 'docs.config.json')).math).toBe(true);
+    expect(read(ordered.out, 'docs/a-first.mdx')).toContain('$x^{2}$');
+    expect(read(ordered.out, 'docs/a-first.mdx')).toContain('\\{text\\}');
   });
 });

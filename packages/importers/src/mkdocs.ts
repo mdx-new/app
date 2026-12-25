@@ -21,7 +21,7 @@ import { frontMatterSchema, type NavEntry } from '@mdxnew/content-model';
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
 import { anchorMap, type LinkFixer, rewriteLinks, routeOf } from './links.ts';
 import { closesFence, fenceOf, needsMdx, toMdx } from './markdown.ts';
-import { inside } from './paths.ts';
+import { inside, insideReal } from './paths.ts';
 import { convertPythonMarkdown, expandIncludes } from './python-markdown.ts';
 import { type ImportReport, note, reportMarkdown } from './report.ts';
 
@@ -112,21 +112,30 @@ function mergeSettings(
   return out;
 }
 
-/** Reads mkdocs.yml without executing custom tags, resolving INHERIT inside the project. */
-function readSettings(file: string, root: string, seen = new Set<string>()): Record<string, unknown> {
+/** Reads mkdocs.yml without executing custom tags, resolving INHERIT inside `allowedRoot`. */
+function readSettings(
+  file: string,
+  allowedRoot: string,
+  seen = new Set<string>(),
+): { data: Record<string, unknown>; rawText: string } {
   const resolved = path.resolve(file);
-  if (seen.has(resolved)) return {};
+  if (seen.has(resolved)) return { data: {}, rawText: '' };
   seen.add(resolved);
-  const parsed = parseYaml(readFileSync(resolved, 'utf8'), { logLevel: 'silent' });
+  const rawText = readFileSync(resolved, 'utf8');
+  const parsed = parseYaml(rawText, { logLevel: 'silent' });
   const data = isMapping(parsed) ? { ...parsed } : {};
   if (typeof data.INHERIT === 'string') {
     const parent = path.resolve(path.dirname(resolved), data.INHERIT);
     delete data.INHERIT;
-    if (inside(root, parent) && existsSync(parent) && statSync(parent).isFile()) {
-      return mergeSettings(readSettings(parent, root, seen), data);
+    if (insideReal(allowedRoot, parent) && statSync(parent).isFile()) {
+      const inherited = readSettings(parent, allowedRoot, seen);
+      return {
+        data: mergeSettings(inherited.data, data),
+        rawText: `${inherited.rawText}\n${rawText}`,
+      };
     }
   }
-  return data;
+  return { data, rawText };
 }
 
 /** A plugin or extension list in either MkDocs spelling, as [name, options] pairs. */
@@ -335,10 +344,11 @@ export function importMkdocs(options: MkdocsOptions): ImportResult {
   if (existsSync(out) && readdirSync(out).length && !options.force)
     throw new Error(`The folder ${out} is not empty. Choose an empty folder, or pass --force.`);
 
-  const settings = readSettings(configFile, root);
-  const rawConfigText = readFileSync(configFile, 'utf8');
+  const { data: settings, rawText: rawConfigText } = readSettings(configFile, allowedRoot);
   const unicodeSlugs = /slugify:\s*!!python\/name:[^\n]*(?:uslugify|unicode)/.test(rawConfigText);
   const docsDir = path.resolve(root, typeof settings.docs_dir === 'string' ? settings.docs_dir : 'docs');
+  if (!inside(allowedRoot, docsDir) || (existsSync(docsDir) && !insideReal(allowedRoot, docsDir)))
+    throw new Error(`The docs_dir "${docsDir}" is outside the project, so it was not read.`);
   if (!existsSync(docsDir) || !statSync(docsDir).isDirectory())
     throw new Error(`There is no documentation folder at ${docsDir} (docs_dir).`);
 
@@ -427,7 +437,7 @@ export function importMkdocs(options: MkdocsOptions): ImportResult {
     const items: unknown[] = [];
     const indexPath = path.posix.join(folder, 'index.md');
     if (literate.implicit_index && pageSet.has(indexPath)) items.push(indexPath);
-    if (inside(docsDir, summary) && existsSync(summary) && statSync(summary).isFile()) {
+    if (insideReal(docsDir, summary) && statSync(summary).isFile()) {
       const lines = readFileSync(summary, 'utf8').split(/\r?\n/);
       const parsed: { label: string; target: string }[] = [];
       for (const line of lines) {

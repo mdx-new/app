@@ -26,9 +26,9 @@ import { parsePage } from '@mdxnew/compiler';
 import { frontMatterSchema, type NavEntry } from '@mdxnew/content-model';
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
 import { anchorMap, type LinkFixer, rewriteLinks, routeOf } from './links.ts';
-import { closesFence, fenceOf, toMdx } from './markdown.ts';
+import { closesFence, fenceOf, outsideCode, toMdx } from './markdown.ts';
 import type { ImportResult } from './mkdocs.ts';
-import { inside } from './paths.ts';
+import { inside, insideReal } from './paths.ts';
 import { type ImportReport, note, reportMarkdown } from './report.ts';
 
 export interface DocusaurusOptions {
@@ -1044,7 +1044,7 @@ export function importDocusaurus(options: DocusaurusOptions): ImportResult {
   }
   const docsDir = path.resolve(root, docsPath);
   // The path comes from the repository's own config, so it is not trusted to stay inside.
-  if (!inside(allowedRoot, docsDir))
+  if (!inside(allowedRoot, docsDir) || (existsSync(docsDir) && !insideReal(allowedRoot, docsDir)))
     throw new Error(`The docs path "${docsPath}" is outside the project, so it was not read.`);
   if (!existsSync(docsDir) || !statSync(docsDir).isDirectory())
     throw new Error(`There is no documentation folder at ${docsDir} (docs.path).`);
@@ -1134,7 +1134,7 @@ export function importDocusaurus(options: DocusaurusOptions): ImportResult {
   for (const dir of categoryFolders) {
     for (const name of ['_category_.json', '_category_.yml', '_category_.yaml']) {
       const file = path.join(docsDir, dir, name);
-      if (!existsSync(file)) continue;
+      if (!insideReal(docsDir, file) || !statSync(file).isFile()) continue;
       try {
         const value: unknown = name.endsWith('.json')
           ? JSON.parse(readFileSync(file, 'utf8'))
@@ -1382,13 +1382,16 @@ export function importDocusaurus(options: DocusaurusOptions): ImportResult {
   } else {
     const referenced = /\bsidebarPath\s*:\s*(?:require\.resolve\()?\s*['"]([^'"]+)['"]/.exec(configText);
     const referencedPath = referenced ? path.resolve(root, referenced[1]!) : null;
-    if (referencedPath && !inside(root, referencedPath))
+    if (
+      referencedPath &&
+      (!inside(root, referencedPath) || (existsSync(referencedPath) && !insideReal(root, referencedPath)))
+    )
       note(
         report.warnings,
         'docusaurus.config',
         `The sidebar file "${referenced![1]}" is outside the project, so it was not read.`,
       );
-    else if (referencedPath && existsSync(referencedPath)) {
+    else if (referencedPath && insideReal(root, referencedPath) && statSync(referencedPath).isFile()) {
       sidebarText = readFileSync(referencedPath, 'utf8');
       sidebarName = referenced![1]!;
     }
@@ -1658,7 +1661,45 @@ export function importDocusaurus(options: DocusaurusOptions): ImportResult {
     }
     if (name.toLowerCase().endsWith('.md')) {
       // MDX comments ({/* ... */}) are invisible in MDX, but plain Markdown prints them as text.
-      converted = outsideFences(converted, (line) => line.replace(/\{\/\*[\s\S]*?\*\/\}/g, ''));
+      let fence: string | null = null;
+      let inComment = false;
+      converted = converted
+        .split('\n')
+        .map((line) => {
+          const marker = fenceOf(line);
+          if (fence) {
+            if (closesFence(marker, fence)) fence = null;
+            return line;
+          }
+          if (marker && !inComment) {
+            fence = marker;
+            return line;
+          }
+          return outsideCode(line, (chunk) => {
+            let rest = chunk;
+            let out = '';
+            while (rest) {
+              if (inComment) {
+                const close = rest.indexOf('*/}');
+                if (close === -1) return out;
+                rest = rest.slice(close + 3);
+                inComment = false;
+                continue;
+              }
+              const open = rest.indexOf('{/*');
+              if (open === -1) return out + rest;
+              out += rest.slice(0, open);
+              const close = rest.indexOf('*/}', open + 3);
+              if (close === -1) {
+                inComment = true;
+                return out;
+              }
+              rest = rest.slice(close + 3);
+            }
+            return out;
+          });
+        })
+        .join('\n');
     }
     anchors.set(file, anchorMap(text));
     convertedPages.push({ file, name, text: converted });

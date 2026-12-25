@@ -586,4 +586,29 @@ describe('defects found in review', () => {
       rmSync(base, { recursive: true, force: true });
     }
   });
+
+  it('refuses symlinked INHERIT and docs_dir pointing outside the project', () => {
+    const outside = mkdtempSync(path.join(tmpdir(), 'mkdocs-symlink-'));
+    try {
+      writeFileSync(path.join(outside, 'secret.yml'), 'site_name: Leaked\n');
+      mkdirSync(path.join(outside, 'docs'));
+      writeFileSync(path.join(outside, 'docs/secret.md'), '# Leaked\n');
+      const root = project({
+        'mkdocs.yml': 'site_name: Safe\nINHERIT: base.yml\n',
+        'docs/index.md': '# Home\n',
+      });
+      symlinkSync(path.join(outside, 'secret.yml'), path.join(root, 'base.yml'));
+      const out = path.join(root, 'out');
+      importMkdocs({ root, out });
+      expect(JSON.parse(read(out, 'docs.config.json')).name).toBe('Safe');
+
+      const docsRoot = project({ 'mkdocs.yml': 'site_name: Safe\ndocs_dir: linked\n' });
+      symlinkSync(path.join(outside, 'docs'), path.join(docsRoot, 'linked'));
+      expect(() => importMkdocs({ root: docsRoot, out: path.join(docsRoot, 'out') })).toThrow(
+        /outside the project/,
+      );
+    } finally {
+      rmSync(outside, { recursive: true, force: true });
+    }
+  });
 });

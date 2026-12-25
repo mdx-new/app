@@ -22,7 +22,7 @@ import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
 import { anchorMap, type LinkFixer, rewriteLinks, routeOf } from './links.ts';
 import { closesFence, fenceOf, toMdx } from './markdown.ts';
 import type { ImportResult } from './mkdocs.ts';
-import { inside } from './paths.ts';
+import { inside, insideReal } from './paths.ts';
 import { type ImportReport, note, reportMarkdown } from './report.ts';
 
 export interface MintlifyOptions {
@@ -985,11 +985,8 @@ export function importMintlify(options: MintlifyOptions): ImportResult {
     for (const key of ['versions', 'languages']) {
       const list = entry[key];
       if (!Array.isArray(list) || !list.length) continue;
-      // Show only the default (or first self-contained) version/language so older trees don't leak into the sidebar.
-      const picked =
-        list.find((one) => isMapping(one) && one.default === true) ??
-        list.find((one) => isMapping(one) && typeof one.$ref !== 'string') ??
-        list[0];
+      // Show only the default (or first) version/language so older trees don't leak into the sidebar.
+      const picked = list.find((one) => isMapping(one) && one.default === true) ?? list[0];
       children.push(...buildNav(picked, depth));
       walked = true;
     }
@@ -1068,6 +1065,14 @@ export function importMintlify(options: MintlifyOptions): ImportResult {
     }
     if (!existsSync(full)) {
       note(report.warnings, configName, `The OpenAPI spec "${raw}" was not found, so it was not copied.`);
+      continue;
+    }
+    if (!insideReal(root, full) || !statSync(full).isFile()) {
+      note(
+        report.warnings,
+        configName,
+        `The OpenAPI spec "${raw}" is outside the project, so it was not copied.`,
+      );
       continue;
     }
     specSet.add(path.relative(root, full).split(path.sep).join('/'));
@@ -1270,7 +1275,7 @@ export function importMintlify(options: MintlifyOptions): ImportResult {
   ) {
     const reference = redirectsSetting.$ref;
     const target = path.resolve(root, reference);
-    if (!inside(root, target)) {
+    if (!inside(root, target) || (existsSync(target) && !insideReal(root, target))) {
       note(
         report.warnings,
         configName,

@@ -469,4 +469,36 @@ describe('staying inside the project', () => {
     const shortMeta = JSON.parse(read(shortOut, 'docs/_meta.json'));
     expect(shortMeta.nav).toEqual([{ title: 'Introduction', items: ['intro'] }]);
   });
+
+  it('refuses a symlinked docs folder outside the project and cleans .md JSX comments safely', () => {
+    const outside = mkdtempSync(path.join(tmpdir(), 'docusaurus-symlink-docs-'));
+    try {
+      writeFileSync(path.join(outside, 'secret.md'), '# Secret\n');
+      const root = project({ 'docusaurus.config.js': "module.exports = { title: 'T' };" });
+      symlinkSync(outside, path.join(root, 'docs'));
+      expect(() => importDocusaurus({ root, out: path.join(root, 'out') })).toThrow(/outside the project/);
+    } finally {
+      rmSync(outside, { recursive: true, force: true });
+    }
+
+    const mdRoot = project({
+      'docusaurus.config.js': "module.exports = { title: 'T' };",
+      'docs/comments.md': [
+        '# Comments',
+        '',
+        'Keep `{/* literal */}` inline.',
+        '',
+        '{/* multi',
+        'line comment */}',
+        '',
+        'After.',
+      ].join('\n'),
+    });
+    const mdOut = path.join(mdRoot, 'out');
+    importDocusaurus({ root: mdRoot, out: mdOut });
+    const page = read(mdOut, 'docs/comments.md');
+    expect(page).toContain('`{/* literal */}`');
+    expect(page).not.toContain('line comment');
+    expect(page).toContain('After.');
+  });
 });
