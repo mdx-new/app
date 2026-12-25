@@ -112,7 +112,9 @@ hand editing, and five outside teams have moved a site over and say it looks bet
 
 ### Stage 3: Anyone can write (large)
 
-* The visual editor, with round-trip tests on thousands of real pages.
+* The visual editor (`packages/editor` + Tiptap 3 in Studio), built with source-preserving
+  saves and round-trip tested across 7,987 public pages; still needs real-user, Safari,
+  Firefox, and screen-reader testing.
 * Suggest a change from the page; comments and review; the visual theme editor.
 
 **Done when** someone who does not write code changes a page and gets it published without help,
