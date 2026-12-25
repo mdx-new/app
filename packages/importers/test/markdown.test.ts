@@ -289,4 +289,9 @@ describe('shapes from real projects', () => {
     const source = ['{/* multi', '<!-- vale off -->', 'line */}\nAfter {x}.'].join('\n');
     expect(toMdx(source)).toBe(['{/* multi', '<!-- vale off -->', 'line */}\nAfter \\{x\\}.'].join('\n'));
   });
+
+  it('neutralizes */ inside backticks within HTML comments without touching real code spans', () => {
+    expect(toMdx('<!-- md:default `*/mkdocs.yml` -->')).toBe('{/* md:default `* /mkdocs.yml` */}');
+    expect(toMdx('Write `<!-- keep -->` literally.')).toBe('Write `<!-- keep -->` literally.');
+  });
 });

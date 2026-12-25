@@ -561,73 +561,91 @@ export function toMdx(text: string, options: { math?: boolean } = {}): string {
     const headingIdMatch = /^#{1,6}\s/.test(line) ? /(\s*\{#[\p{L}\p{N}_.-]+\}\s*)$/u.exec(line) : null;
     const workLine = headingIdMatch ? line.slice(0, headingIdMatch.index) : line;
     const suffix = headingIdMatch ? headingIdMatch[1]! : '';
-    // Every rule below works per segment, so a code span or formula keeps exactly its text.
-    const converted = outsideCode(workLine, (codePart) => {
-      const run = (part: string) => {
-        let out = '';
-        let rest = part;
-        // The rest of a comment opened on an earlier line (or earlier in this one).
+    const neutralize = (body: string) => body.replace(/\*\//g, '* /');
+    const transformPlain = (part: string): string => {
+      const escaped = escapeBraces(part);
+      return escaped.replace(VOID_TAG, (whole, tag: string, attributes: string) =>
+        attributes.trimEnd().endsWith('/') ? whole : `<${tag}${attributes} />`,
+      );
+    };
+    const convertLineToMdx = (rawLine: string): string => {
+      let out = '';
+      let at = 0;
+      let plainStart = 0;
+      const flushPlain = (end: number) => {
+        if (end <= plainStart) return;
+        const segment = rawLine.slice(plainStart, end);
+        out += options.math ? outsideMath(segment, transformPlain) : transformPlain(segment);
+      };
+      while (at < rawLine.length) {
         if (comment) {
-          const end = rest.indexOf('-->');
-          if (end === -1) return rest;
-          out = `${rest.slice(0, end)}*/}`;
-          rest = rest.slice(end + 3);
+          const end = rawLine.indexOf('-->', at);
+          if (end === -1) return out + neutralize(rawLine.slice(at));
+          out += `${neutralize(rawLine.slice(at, end))}*/}`;
+          at = end + 3;
+          plainStart = at;
           comment = false;
+          continue;
         }
         if (jsxComment) {
-          const end = rest.indexOf('*/}');
-          if (end === -1) return rest;
-          out = rest.slice(0, end + 3);
-          rest = rest.slice(end + 3);
+          const end = rawLine.indexOf('*/}', at);
+          if (end === -1) return out + rawLine.slice(at);
+          out += rawLine.slice(at, end + 3);
+          at = end + 3;
+          plainStart = at;
           jsxComment = false;
+          continue;
         }
-        // Handle existing and newly opened JSX comments before escapeBraces so `{/*` stays
-        // intact across multiple lines and HTML comments inside `{/* ... */}` are not nested.
-        const pieces = rest.split(/(\{\/\*[\s\S]*?\*\/\})/g);
-        const rebuilt: string[] = [];
-        for (let i = 0; i < pieces.length; i += 1) {
-          let piece = pieces[i]!;
-          if (i % 2 === 1) {
-            rebuilt.push(piece);
-            continue;
+        if (rawLine[at] === '`') {
+          let ticks = 0;
+          while (rawLine[at + ticks] === '`') ticks += 1;
+          const open = '`'.repeat(ticks);
+          const close = rawLine.indexOf(open, at + ticks);
+          // Match exact fence length (not a longer run of backticks).
+          let cursor = close;
+          while (cursor !== -1) {
+            const before = rawLine[cursor - 1] === '`';
+            const after = rawLine[cursor + ticks] === '`';
+            if (!before && !after) break;
+            cursor = rawLine.indexOf(open, cursor + 1);
           }
-          let openTail = '';
-          if (i === pieces.length - 1) {
-            const lastJsxOpen = piece.lastIndexOf('{/*');
-            const lastHtmlOpen = piece.lastIndexOf('<!--');
-            const htmlUnclosedBeforeJsx =
-              lastHtmlOpen !== -1 &&
-              lastHtmlOpen < lastJsxOpen &&
-              piece.indexOf('-->', lastHtmlOpen + 4) === -1;
-            if (
-              lastJsxOpen !== -1 &&
-              piece.indexOf('*/}', lastJsxOpen + 3) === -1 &&
-              !htmlUnclosedBeforeJsx
-            ) {
-              jsxComment = true;
-              openTail = piece.slice(lastJsxOpen);
-              piece = piece.slice(0, lastJsxOpen);
-            }
-          }
-          piece = escapeBraces(piece);
-          piece = piece.replace(/<!--([\s\S]*?)-->/g, (_, body: string) => `{/*${body}*/}`);
-          if (i === pieces.length - 1 && !jsxComment) {
-            const open = piece.lastIndexOf('<!--');
-            if (open !== -1) {
-              comment = true;
-              piece = `${piece.slice(0, open)}{/*${piece.slice(open + 4)}`;
-            }
-          }
-          piece = piece.replace(VOID_TAG, (whole, tag: string, attributes: string) =>
-            attributes.trimEnd().endsWith('/') ? whole : `<${tag}${attributes} />`,
-          );
-          rebuilt.push(piece + openTail);
+          flushPlain(at);
+          if (cursor === -1) return out + rawLine.slice(at);
+          out += rawLine.slice(at, cursor + ticks);
+          at = cursor + ticks;
+          plainStart = at;
+          continue;
         }
-        return out + rebuilt.join('');
-      };
-      return options.math ? outsideMath(codePart, run) : run(codePart);
-    });
-    return converted + suffix;
+        if (rawLine.startsWith('{/*', at)) {
+          flushPlain(at);
+          const end = rawLine.indexOf('*/}', at + 3);
+          if (end === -1) {
+            jsxComment = true;
+            return out + rawLine.slice(at);
+          }
+          out += rawLine.slice(at, end + 3);
+          at = end + 3;
+          plainStart = at;
+          continue;
+        }
+        if (rawLine.startsWith('<!--', at)) {
+          flushPlain(at);
+          const end = rawLine.indexOf('-->', at + 4);
+          if (end === -1) {
+            comment = true;
+            return `${out}{/*${neutralize(rawLine.slice(at + 4))}`;
+          }
+          out += `{/*${neutralize(rawLine.slice(at + 4, end))}*/}`;
+          at = end + 3;
+          plainStart = at;
+          continue;
+        }
+        at += 1;
+      }
+      flushPlain(rawLine.length);
+      return out;
+    };
+    return convertLineToMdx(workLine) + suffix;
   });
   return [...front, ...body].join('\n');
 }

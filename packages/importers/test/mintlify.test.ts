@@ -499,4 +499,21 @@ describe('staying inside the project', () => {
       rmSync(outside, { recursive: true, force: true });
     }
   });
+
+  it('derives readable navbar labels from icon or type when label is empty', () => {
+    const { out } = run({
+      'docs.json': JSON.stringify({
+        name: 'Docs',
+        navbar: {
+          links: [{ href: 'https://discord.gg/example', icon: 'discord', label: '' }],
+          primary: { href: 'https://github.com/org/repo', type: 'github' },
+        },
+        navigation: { pages: ['index'] },
+      }),
+      'index.mdx': '# Home\n',
+    });
+    const config = JSON.parse(read(out, 'docs.config.json'));
+    expect(config.navbar.links).toEqual([{ label: 'Discord', href: 'https://discord.gg/example' }]);
+    expect(config.navbar.primary).toEqual({ label: 'GitHub', href: 'https://github.com/org/repo' });
+  });
 });
