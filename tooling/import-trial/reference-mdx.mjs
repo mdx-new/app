@@ -25,7 +25,6 @@ const { default: remarkGfm } = await load('remark-gfm');
 const { default: remarkMdx } = await load('remark-mdx');
 const { default: remarkMath } = await load('remark-math');
 const { default: remarkDirective } = await load('remark-directive');
-const { default: remarkFrontmatter } = await load('remark-frontmatter');
 const yaml = await load('yaml');
 // A tag such as !ENV is only text here, and needs no warning.
 const YAML = { parse: (text) => yaml.parse(text, { logLevel: 'error' }) };
@@ -35,7 +34,7 @@ const jsxParser = acorn.Parser.extend(acornJsx());
 
 const PAGE = /\.(md|mdx)$/i;
 const posix = path.posix;
-const escape = (text) =>
+const escapeHtml = (text) =>
   String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 // ---- files ------------------------------------------------------------------------------
@@ -77,7 +76,7 @@ function splitFront(text) {
 const UNKNOWN = Symbol('unknown');
 
 /** The value of an expression when it is only plain data, read from its syntax tree. */
-function valueOf(node, scope = {}) {
+function plainValue(node, scope = {}) {
   switch (node?.type) {
     case 'Literal':
       return node.value;
@@ -86,7 +85,7 @@ function valueOf(node, scope = {}) {
       for (const [at, quasi] of node.quasis.entries()) {
         text += quasi.value.cooked;
         if (at < node.expressions.length) {
-          const inner = valueOf(node.expressions[at], scope);
+          const inner = plainValue(node.expressions[at], scope);
           if (typeof inner !== 'string' && typeof inner !== 'number') return UNKNOWN;
           text += inner;
         }
@@ -96,12 +95,12 @@ function valueOf(node, scope = {}) {
     case 'Identifier':
       return node.name in scope ? scope[node.name] : node.name === 'undefined' ? undefined : UNKNOWN;
     case 'MemberExpression': {
-      const from = valueOf(node.object, scope);
-      const key = node.computed ? valueOf(node.property, scope) : node.property.name;
+      const from = plainValue(node.object, scope);
+      const key = node.computed ? plainValue(node.property, scope) : node.property.name;
       return from && typeof from === 'object' && from !== UNKNOWN && key in from ? from[key] : UNKNOWN;
     }
     case 'UnaryExpression': {
-      const value = valueOf(node.argument, scope);
+      const value = plainValue(node.argument, scope);
       return value === UNKNOWN
         ? UNKNOWN
         : node.operator === '-'
@@ -111,28 +110,28 @@ function valueOf(node, scope = {}) {
             : UNKNOWN;
     }
     case 'ArrayExpression': {
-      const list = node.elements.map((one) => valueOf(one, scope));
+      const list = node.elements.map((one) => plainValue(one, scope));
       return list.includes(UNKNOWN) ? UNKNOWN : list;
     }
     case 'ObjectExpression': {
       const found = {};
       for (const one of node.properties) {
         if (one.type !== 'Property' || one.computed) return UNKNOWN;
-        const value = valueOf(one.value, scope);
+        const value = plainValue(one.value, scope);
         found[one.key.name ?? one.key.value] = value;
       }
       return found;
     }
     case 'LogicalExpression': {
-      const left = valueOf(node.left, scope);
+      const left = plainValue(node.left, scope);
       if (left === UNKNOWN) return UNKNOWN;
-      if (node.operator === '&&') return left ? valueOf(node.right, scope) : left;
-      if (node.operator === '||') return left || valueOf(node.right, scope);
-      return left ?? valueOf(node.right, scope);
+      if (node.operator === '&&') return left ? plainValue(node.right, scope) : left;
+      if (node.operator === '||') return left || plainValue(node.right, scope);
+      return left ?? plainValue(node.right, scope);
     }
     case 'ConditionalExpression': {
-      const test = valueOf(node.test, scope);
-      return test === UNKNOWN ? UNKNOWN : valueOf(test ? node.consequent : node.alternate, scope);
+      const test = plainValue(node.test, scope);
+      return test === UNKNOWN ? UNKNOWN : plainValue(test ? node.consequent : node.alternate, scope);
     }
     case 'JSXElement':
     case 'JSXFragment':
@@ -249,14 +248,14 @@ function exported(text) {
   let result;
   for (const node of tree.body) {
     if (node.type === 'VariableDeclaration')
-      for (const one of node.declarations) if (one.init) scope[one.id.name] = valueOf(one.init, scope);
-    if (node.type === 'ExportDefaultDeclaration') result = valueOf(node.declaration, scope);
+      for (const one of node.declarations) if (one.init) scope[one.id.name] = plainValue(one.init, scope);
+    if (node.type === 'ExportDefaultDeclaration') result = plainValue(node.declaration, scope);
     if (
       node.type === 'ExpressionStatement' &&
       node.expression.type === 'AssignmentExpression' &&
       node.expression.left.object?.name === 'module'
     )
-      result = valueOf(node.expression.right, scope);
+      result = plainValue(node.expression.right, scope);
   }
   return result;
 }
@@ -264,7 +263,6 @@ function exported(text) {
 // ---- from Markdown to HTML ---------------------------------------------------------------
 
 const CALLOUT_TAGS = { Note: 1, Info: 1, Tip: 1, Warning: 1, Check: 1, Danger: 1, Callout: 1 };
-const HTML = (inner) => inner;
 
 function parser(mdx) {
   const processor = unified().use(remarkParse).use(remarkGfm);
@@ -356,7 +354,7 @@ class Page {
           });
       if (one.type === 'ExportNamedDeclaration' && one.declaration?.type === 'VariableDeclaration')
         for (const each of one.declaration.declarations) {
-          const value = valueOf(each.init, this.scope);
+          const value = plainValue(each.init, this.scope);
           if (value !== UNKNOWN) this.scope[each.id.name] = value;
         }
     }
@@ -375,7 +373,7 @@ class Page {
       }
       if (one.value === null || one.value === undefined) found[one.name] = true;
       else if (typeof one.value === 'string') found[one.name] = one.value;
-      else found[one.name] = valueOf(one.value.data?.estree?.body?.[0]?.expression, this.scope);
+      else found[one.name] = plainValue(one.value.data?.estree?.body?.[0]?.expression, this.scope);
     }
     return found;
   }
@@ -386,7 +384,7 @@ class Page {
       case 'paragraph':
         return `<p>${inner()}</p>`;
       case 'text':
-        return escape(node.value);
+        return escapeHtml(node.value);
       case 'emphasis':
         return `<em>${inner()}</em>`;
       case 'strong':
@@ -394,7 +392,7 @@ class Page {
       case 'delete':
         return `<del>${inner()}</del>`;
       case 'inlineCode':
-        return `<code>${escape(node.value)}</code>`;
+        return `<code>${escapeHtml(node.value)}</code>`;
       case 'break':
         return '<br>';
       case 'thematicBreak':
@@ -420,18 +418,18 @@ class Page {
       case 'tableCell':
         return `<td>${inner()}</td>`;
       case 'link':
-        return `<a href="${escape(node.url)}">${inner()}</a>`;
+        return `<a href="${escapeHtml(node.url)}">${inner()}</a>`;
       case 'linkReference': {
         const target = this.definitions.get(node.identifier);
-        return target ? `<a href="${escape(target.url)}">${inner()}</a>` : escape(this.slice(node));
+        return target ? `<a href="${escapeHtml(target.url)}">${inner()}</a>` : escapeHtml(this.slice(node));
       }
       case 'image':
-        return `<img src="${escape(node.url)}" alt="${escape(node.alt ?? '')}">`;
+        return `<img src="${escapeHtml(node.url)}" alt="${escapeHtml(node.alt ?? '')}">`;
       case 'imageReference': {
         const target = this.definitions.get(node.identifier);
         return target
-          ? `<img src="${escape(target.url)}" alt="${escape(node.alt ?? '')}">`
-          : escape(this.slice(node));
+          ? `<img src="${escapeHtml(target.url)}" alt="${escapeHtml(node.alt ?? '')}">`
+          : escapeHtml(this.slice(node));
       }
       case 'definition':
       case 'yaml':
@@ -443,9 +441,9 @@ class Page {
         return this.code(node);
       case 'math':
       case 'inlineMath':
-        return `<span class="arithmatex">${escape(node.value)}</span>`;
+        return `<span class="arithmatex">${escapeHtml(node.value)}</span>`;
       case 'footnoteReference':
-        return `<sup id="fnref:${escape(node.identifier)}"></sup>`;
+        return `<sup id="fnref:${escapeHtml(node.identifier)}"></sup>`;
       case 'footnoteDefinition':
         return `<div class="footnote"><ol><li>${inner()}</li></ol></div>`;
       case 'containerDirective':
@@ -453,18 +451,18 @@ class Page {
       case 'textDirective':
       case 'leafDirective':
         // Docusaurus leaves a word after a colon ("12:30") as it was written.
-        return escape(this.slice(node));
+        return escapeHtml(this.slice(node));
       case 'mdxTextExpression':
       case 'mdxFlowExpression': {
         const body = node.data?.estree?.body ?? [];
         if (!body.length) return ''; // a comment
-        const value = valueOf(body[0].expression, this.scope);
+        const value = plainValue(body[0].expression, this.scope);
         if (value?.html !== undefined) return value.html;
         if (value === UNKNOWN || (value && typeof value === 'object')) {
           this.needs.add(`the result of code in the page ({${node.value.slice(0, 30)}})`);
           return '';
         }
-        return value === null || value === undefined || typeof value === 'boolean' ? '' : escape(value);
+        return value === null || value === undefined || typeof value === 'boolean' ? '' : escapeHtml(value);
       }
       case 'mdxJsxFlowElement':
       case 'mdxJsxTextElement':
@@ -495,8 +493,8 @@ class Page {
     if (/\blive\b/.test(meta)) this.needs.add('a live code editor');
     const language = (node.lang ?? '').replace(/^\{.*$/, '');
     return (
-      `<div class="highlight">${name ? `<span class="filename">${escape(name)}</span>` : ''}` +
-      `<pre><code${language ? ` class="language-${escape(language)}"` : ''}>${escape(node.value)}</code></pre></div>`
+      `<div class="highlight">${name ? `<span class="filename">${escapeHtml(name)}</span>` : ''}` +
+      `<pre><code${language ? ` class="language-${escapeHtml(language)}"` : ''}>${escapeHtml(node.value)}</code></pre></div>`
     );
   }
 
@@ -545,7 +543,7 @@ class Page {
         ([key, value]) =>
           ['href', 'src', 'alt', 'id', 'colspan', 'rowspan'].includes(key.toLowerCase()) && value !== UNKNOWN,
       )
-      .map(([key, value]) => ` ${key.toLowerCase()}="${escape(value)}"`)
+      .map(([key, value]) => ` ${key.toLowerCase()}="${escapeHtml(value)}"`)
       .join('');
     // Mintlify and others write a light and a dark image side by side and hide one of them.
     const looks = String(values.className ?? values.class ?? '');
@@ -575,7 +573,7 @@ class Page {
         if (one.type !== 'Property') return undefined;
         const [name, fallback] =
           one.value.type === 'AssignmentPattern'
-            ? [one.value.left.name, valueOf(one.value.right)]
+            ? [one.value.left.name, plainValue(one.value.right)]
             : [one.value.name];
         scope[name] = values[one.key.name] ?? fallback;
       }
@@ -583,7 +581,7 @@ class Page {
     this.scope = scope;
     this.imports = new Map();
     this.depth += 1;
-    const value = valueOf(component.result, scope);
+    const value = plainValue(component.result, scope);
     this.depth -= 1;
     [this.scope, this.imports] = saved;
     return value?.html ?? undefined;
@@ -636,13 +634,13 @@ class Page {
         const body = node.children
           .map((c) =>
             c.type === 'mdxFlowExpression'
-              ? valueOf(c.data?.estree?.body?.[0]?.expression, this.scope)
+              ? plainValue(c.data?.estree?.body?.[0]?.expression, this.scope)
               : text(this.one(c)),
           )
           .join('');
         return this.code({ lang: known('language'), meta: '', value: String(body) }, known('title'));
       }
-      if (name === 'Link') return `<a href="${escape(known('to') || known('href'))}">${inner()}</a>`;
+      if (name === 'Link') return `<a href="${escapeHtml(known('to') || known('href'))}">${inner()}</a>`;
       if (name === 'Head') return '';
       if (imported.from === '@theme/Admonition') return callout(known('title') || known('type'), inner());
       return undefined;
@@ -670,7 +668,7 @@ class Page {
       if (name === 'Steps' || name === 'Cards' || name === 'FileTree') return `<div>${inner()}</div>`;
       if (name === 'Cards.Card' || name === 'Card') return card(known('href'), known('title'), inner());
       if (name === 'FileTree.Folder' || name === 'FileTree.File')
-        return `<p>${escape(known('name'))}</p>${inner()}`;
+        return `<p>${escapeHtml(known('name'))}</p>${inner()}`;
       return undefined;
     }
 
@@ -682,10 +680,10 @@ class Page {
         return card(
           known('href'),
           known('title'),
-          (known('img') ? `<img src="${escape(known('img'))}" alt="">` : '') +
+          (known('img') ? `<img src="${escapeHtml(known('img'))}" alt="">` : '') +
             inner() +
-            (known('cta') ? `<p>${escape(known('cta'))}</p>` : '') +
-            (known('description') ? `<p>${escape(known('description'))}</p>` : ''),
+            (known('cta') ? `<p>${escapeHtml(known('cta'))}</p>` : '') +
+            (known('description') ? `<p>${escapeHtml(known('description'))}</p>` : ''),
         );
       case 'CardGroup':
       case 'Columns':
@@ -695,7 +693,7 @@ class Page {
       case 'Panel':
         return `<div>${inner()}</div>`;
       case 'Step':
-        return `<p>${escape(known('title'))}</p>${inner()}`;
+        return `<p>${escapeHtml(known('title'))}</p>${inner()}`;
       case 'Tabs':
         return this.tabs(
           node.children.filter((c) => c.name === 'Tab'),
@@ -711,7 +709,7 @@ class Page {
         );
       case 'Accordion':
       case 'Expandable':
-        return `<details><summary>${escape(known('title') || (name === 'Expandable' ? 'properties' : ''))}</summary>${known('description') ? `<p>${escape(known('description'))}</p>` : ''}${inner()}</details>`;
+        return `<details><summary>${escapeHtml(known('title') || (name === 'Expandable' ? 'properties' : ''))}</summary>${known('description') ? `<p>${escapeHtml(known('description'))}</p>` : ''}${inner()}</details>`;
       case 'ParamField':
       case 'ResponseField': {
         const place = ['query', 'path', 'body', 'header'].find((key) => values[key]);
@@ -721,25 +719,25 @@ class Page {
           required: Boolean(values.required),
           default: known('default'),
         };
-        return `<div data-field="${escape(JSON.stringify(field))}">${inner()}</div>`;
+        return `<div data-field="${escapeHtml(JSON.stringify(field))}">${inner()}</div>`;
       }
       case 'Frame':
-        return `<figure>${inner()}${known('caption') ? `<figcaption>${escape(known('caption'))}</figcaption>` : ''}</figure>`;
+        return `<figure>${inner()}${known('caption') ? `<figcaption>${escapeHtml(known('caption'))}</figcaption>` : ''}</figure>`;
       case 'Icon':
         return '';
       case 'Badge':
         return `<span>${inner()}</span>`;
       case 'Tooltip':
-        return `<span data-tip="${escape(known('tip'))}">${inner()}</span>`;
+        return `<span data-tip="${escapeHtml(known('tip'))}">${inner()}</span>`;
       case 'Update':
-        return `<h2>${escape(known('label'))}</h2>${known('description') ? `<p>${escape(known('description'))}</p>` : ''}${inner()}`;
+        return `<h2>${escapeHtml(known('label'))}</h2>${known('description') ? `<p>${escapeHtml(known('description'))}</p>` : ''}${inner()}`;
       case 'Latex':
         return `<span class="arithmatex">${text(inner())}</span>`;
       case 'Tree':
         return `<div>${inner()}</div>`;
       case 'Tree.Folder':
       case 'Tree.File':
-        return `<p>${escape(known('name'))}</p>${inner()}`;
+        return `<p>${escapeHtml(known('name'))}</p>${inner()}`;
       default:
         return undefined;
     }
@@ -747,16 +745,16 @@ class Page {
 
   tabs(list, label, draw = (tab) => this.all(tab.children)) {
     return `<div data-f="tabs">${list
-      .map((tab) => `<div data-f="tab" data-title="${escape(label(tab) ?? '')}">${draw(tab)}</div>`)
+      .map((tab) => `<div data-f="tab" data-title="${escapeHtml(label(tab) ?? '')}">${draw(tab)}</div>`)
       .join('')}</div>`;
   }
 }
 
-const callout = (title, body) => `<div data-f="callout" data-title="${escape(title)}">${body}</div>`;
+const callout = (title, body) => `<div data-f="callout" data-title="${escapeHtml(title)}">${body}</div>`;
 const card = (href, title, body) =>
   href
-    ? `<a href="${escape(href)}"><p>${escape(title)}</p>${body}</a>`
-    : `<div><p>${escape(title)}</p>${body}</div>`;
+    ? `<a href="${escapeHtml(href)}"><p>${escapeHtml(title)}</p>${body}</a>`
+    : `<div><p>${escapeHtml(title)}</p>${body}</div>`;
 const text = (html) =>
   html
     .replace(/<[^>]+>/g, '')
@@ -1250,4 +1248,3 @@ writeFileSync(
     notes,
   }),
 );
-void HTML;

@@ -99,3 +99,15 @@ gives the score without them.
 
 One mistake of the scorer was corrected as well: a tab inside a code block counts as equal to the
 spaces the reference library turns it into.
+
+## State of the work (2026-12-25, unfinished)
+
+No score is published yet: the first full "before" run was stopped partway.
+
+- **Done:** the definition, the 25 pinned sites, both reference renderers and the scorer.
+- **Done, without tests of their own yet:** a written-out sidebar (`nav` in the top `_meta.json`) and
+  formulas (`"math": true` in `docs.config.json`). No importer writes either one yet.
+- **Unfinished:** `packages/importers/src/python-markdown.ts`, the block-aware replacement for the
+  MkDocs line converter. Nothing uses it.
+- **Known gap in the scorer:** it does not yet read the formulas the new renderer draws.
+- **Not started:** checking the scorer by eye against the live sites.

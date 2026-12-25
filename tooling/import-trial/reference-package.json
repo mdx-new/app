@@ -6,7 +6,6 @@
     "acorn": "8.19.2",
     "acorn-jsx": "5.3.2",
     "remark-directive": "4.0.0",
-    "remark-frontmatter": "5.0.0",
     "remark-gfm": "4.0.1",
     "remark-math": "6.0.0",
     "remark-mdx": "3.1.1",
