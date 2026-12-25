@@ -1,5 +1,13 @@
 /** A whole GitBook space in, an MDX.new project out. */
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -120,7 +128,7 @@ describe('importing a GitBook space', () => {
     expect(files).toContain('docs/guide/index.md');
     expect(files).toContain('docs/guide/start.mdx');
     expect(files).toContain('docs/api.md');
-    expect(files).toContain('docs/.gitbook/assets/logo.png');
+    expect(files).toContain('docs/gitbook/assets/logo.png');
     // The summary and the includes are navigation and snippets, not pages or assets.
     expect(files).not.toContain('docs/SUMMARY.md');
     expect(files).not.toContain('docs/.gitbook/includes/note.md');
@@ -136,14 +144,20 @@ describe('importing a GitBook space', () => {
     expect(config.description).toBe('Send webhooks that arrive.');
   });
 
-  it('turns the summary into _meta.json, with folder titles and order', () => {
+  it('turns the summary into a written-out sidebar in the top _meta.json', () => {
     const root = project(SAMPLE);
     const out = path.join(root, 'imported');
     importGitbook({ root, out });
-    expect(JSON.parse(read(out, 'docs/_meta.json')).order).toEqual(['guide', 'api']);
-    expect(JSON.parse(read(out, 'docs/guide/_meta.json'))).toEqual({
-      title: 'Guide',
-      order: ['start'],
+    expect(JSON.parse(read(out, 'docs/_meta.json'))).toEqual({
+      nav: [
+        { title: 'Home', page: 'index' },
+        {
+          title: 'Guide',
+          page: 'guide/index',
+          items: [{ title: 'Start', page: 'guide/start' }],
+        },
+        { title: 'API', page: 'api' },
+      ],
     });
   });
 
@@ -159,7 +173,7 @@ describe('importing a GitBook space', () => {
     expect(start).toContain('<Tabs>');
     expect(start).toContain('<Tab title="npm">');
     expect(start).toContain('<Tab title="pnpm">');
-    expect(start).toContain('**index.js**');
+    expect(start).toContain('```js title="index.js"');
     expect(start).toContain('run();');
     expect(start).toContain('A shared note.');
     // An unknown block is reported, and its content is kept.
@@ -167,9 +181,35 @@ describe('importing a GitBook space', () => {
     expect(skipped(result)).toMatch(/stepper/);
   });
 
-  it('points asset links at the copied file, from the space root', () => {
+  it('points asset links at the copied file without a leading dot', () => {
     const { out } = run(SAMPLE);
-    expect(read(out, 'docs/guide/start.mdx')).toContain('![Logo](/.gitbook/assets/logo.png)');
+    expect(read(out, 'docs/guide/start.mdx')).toContain('![Logo](/gitbook/assets/logo.png)');
+  });
+
+  it('adds .html redirects when book.js or book.json marks a HonKit site, and keeps raw blocks', () => {
+    const root = project({
+      'book.js': 'module.exports = {};',
+      'docs/README.md': '# HonKit Home\n',
+      'docs/SUMMARY.md': '## Start\n\n* [Intro](README.md)\n* [Setup](setup.md)\n',
+      'docs/setup.md': '# Setup Guide\n\n{% raw %}{{ keep }}{% endraw %}\n',
+    });
+    const out = path.join(root, 'imported');
+    importGitbook({ root: path.join(root, 'docs'), out, repoRoot: root });
+    expect(read(out, 'docs/setup.md')).toContain('title: Setup Guide');
+    expect(read(out, 'docs/setup.md')).toContain('{{ keep }}');
+    expect(read(out, 'docs/setup.md')).not.toContain('{% raw %}');
+    expect(read(out, 'redirects.txt')).toContain('/setup.html /setup');
+    expect(JSON.parse(read(out, 'docs/_meta.json'))).toEqual({
+      nav: [
+        {
+          title: 'Start',
+          items: [
+            { title: 'Intro', page: 'index' },
+            { title: 'Setup', page: 'setup' },
+          ],
+        },
+      ],
+    });
   });
 
   it('points a README link at its folder, which is the folder index', () => {
@@ -246,5 +286,53 @@ describe('importing a GitBook space', () => {
   it('says plainly when there is no GitBook content', () => {
     const root = project({ 'notes.txt': 'Nothing here.' });
     expect(() => importGitbook({ root, out: path.join(root, 'out') })).toThrow(/\.gitbook\.yaml/);
+  });
+
+  it('refuses .gitbook.yaml root and include symlinks outside the project', () => {
+    const outside = mkdtempSync(path.join(tmpdir(), 'gitbook-outside-'));
+    try {
+      mkdirSync(path.join(outside, 'docs'));
+      writeFileSync(path.join(outside, 'secret.md'), 'SECRET');
+      const traversal = project({ '.gitbook.yaml': `root: ../${path.basename(outside)}\n` });
+      expect(() => importGitbook({ root: traversal, out: path.join(traversal, 'out') })).toThrow(
+        /outside the project/,
+      );
+
+      const incRoot = project({
+        'README.md': '# Home\n\n{% include "escape.md" %}\n',
+        'SUMMARY.md': '* [Home](README.md)',
+      });
+      symlinkSync(path.join(outside, 'secret.md'), path.join(incRoot, 'escape.md'));
+      const out = path.join(incRoot, 'out');
+      importGitbook({ root: incRoot, out });
+      expect(read(out, 'docs/index.md')).not.toContain('SECRET');
+    } finally {
+      rmSync(outside, { recursive: true, force: true });
+    }
+  });
+
+  it('ignores $$ inside code fences and pre-scans math before converting earlier MDX pages', () => {
+    const shell = run({
+      'README.md': '# Home\n\n```sh\necho $$\n```\n',
+      'SUMMARY.md': '* [Home](README.md)',
+    });
+    expect(JSON.parse(read(shell.out, 'docs.config.json')).math).toBeUndefined();
+
+    const ordered = run({
+      'a-first.md': [
+        '# First',
+        '',
+        '{% tabs %}',
+        '{% tab title="Math" %}',
+        'Formula $x^{2}$ and {text}.',
+        '{% endtab %}',
+        '{% endtabs %}',
+      ].join('\n'),
+      'z-math.md': '# Math\n\n$$\na^2 + b^2 = c^2\n$$\n',
+      'SUMMARY.md': '* [First](a-first.md)\n* [Math](z-math.md)',
+    });
+    expect(JSON.parse(read(ordered.out, 'docs.config.json')).math).toBe(true);
+    expect(read(ordered.out, 'docs/a-first.mdx')).toContain('$x^{2}$');
+    expect(read(ordered.out, 'docs/a-first.mdx')).toContain('\\{text\\}');
   });
 });

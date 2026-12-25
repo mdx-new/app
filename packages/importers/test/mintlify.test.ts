@@ -1,5 +1,13 @@
 /** A whole Mintlify project in, an MDX.new project out. */
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -132,14 +140,12 @@ describe('importing a Mintlify project', () => {
     expect(JSON.parse(read(out, 'theme.json'))).toEqual({ brand: '#0896D4' });
   });
 
-  it('turns the navigation into _meta.json, with the section title', () => {
+  it('turns the navigation into a written-out sidebar in the top _meta.json', () => {
     const root = project(SAMPLE);
     const out = path.join(root, 'imported');
     importMintlify({ root, out });
-    expect(JSON.parse(read(out, 'docs/_meta.json')).order).toEqual(['guide']);
-    expect(JSON.parse(read(out, 'docs/guide/_meta.json'))).toEqual({
-      title: 'Guide',
-      order: ['start', 'more'],
+    expect(JSON.parse(read(out, 'docs/_meta.json'))).toEqual({
+      nav: ['index', { title: 'Guide', items: ['guide/start', 'guide/more'] }],
     });
   });
 
@@ -210,16 +216,26 @@ describe('importing a Mintlify project', () => {
     expect(skipped(result)).toMatch(/snippet include of "snippets\/gone.mdx" was left out/);
   });
 
-  it('turns an accordion into an open callout, and says it no longer folds', () => {
-    const { out, result } = run({
+  it('converts an accordion into a folding Accordion component', () => {
+    const { out } = run({
       'docs.json': JSON.stringify({ name: 'Docs', navigation: { pages: ['index'] } }),
-      'index.mdx': '<Accordion title="Why?">\nBecause.\n</Accordion>',
+      'index.mdx': '<Accordion title="Why?" defaultOpen>\nBecause.\n</Accordion>',
     });
     const page = read(out, 'docs/index.mdx');
-    expect(page).toContain('> [!NOTE]');
-    expect(page).toContain('> **Why?**');
-    expect(page).toContain('> Because.');
-    expect(warnings(result)).toMatch(/no longer folds/);
+    expect(page).toContain('<Accordion title="Why?" open>');
+    expect(page).toContain('Because.');
+    expect(page).toContain('</Accordion>');
+  });
+
+  it('keeps Steps and Step as native components without leaking placeholders', () => {
+    const { out } = run({
+      'docs.json': JSON.stringify({ name: 'Docs', navigation: { pages: ['index'] } }),
+      'index.mdx': '<Steps>\n  <Step title="First">\n    Do it.\n  </Step>\n</Steps>',
+    });
+    const page = read(out, 'docs/index.mdx');
+    expect(page).toContain('<Steps>');
+    expect(page).toContain('<Step title="First">');
+    expect(page).not.toContain('\uE000');
   });
 
   it('refuses a folder that already has something in it, unless forced', () => {
@@ -278,18 +294,38 @@ describe('importing a Mintlify project', () => {
     expect(warnings(result)).toMatch(/holds code/);
   });
 
-  it('reads redirects from the file a $ref points at', () => {
+  it('reads redirects from the file a $ref points at, resolves chains, and drops missing targets', () => {
     const { out, result } = run({
       'docs.json': JSON.stringify({
         name: 'Docs',
-        navigation: { pages: ['index'] },
+        navigation: { pages: ['index', 'new'] },
         redirects: { $ref: './redirects.json' },
       }),
-      'redirects.json': JSON.stringify([{ source: '/old', destination: '/new' }]),
+      'redirects.json': JSON.stringify([
+        { source: '/old', destination: '/mid' },
+        { source: '/mid', destination: '/new' },
+        { source: '/dead', destination: '/missing' },
+      ]),
       'index.mdx': '# Home\n\nBody.',
+      'new.mdx': '# New\n\nBody.',
     });
-    expect(read(out, 'redirects.txt')).toBe('/old /new\n');
-    expect(warnings(result)).not.toMatch(/redirects/);
+    expect(read(out, 'redirects.txt')).toBe('/old /new\n/mid /new\n');
+    expect(warnings(result)).toMatch(/no page at "\/missing"/);
+  });
+
+  it('fills empty navbar labels and redirects date-prefixed routes', () => {
+    const { out } = run({
+      'docs.json': JSON.stringify({
+        name: 'Docs',
+        navbar: { links: [{ label: '', href: 'https://example.com' }] },
+        navigation: { pages: ['2026-07-28/guide'] },
+      }),
+      '2026-07-28/guide.mdx': '# Guide\n',
+    });
+    expect(JSON.parse(read(out, 'docs.config.json')).navbar.links).toEqual([
+      { label: 'https://example.com', href: 'https://example.com' },
+    ]);
+    expect(read(out, 'redirects.txt')).toContain('/2026-07-28/guide /07-28/guide');
   });
 
   it('does not turn a card whose link is code into a broken link', () => {
@@ -357,6 +393,107 @@ describe('staying inside the project', () => {
       const out = path.join(root, 'imported');
       const result = importMintlify({ root, out });
       expect(existsSync(path.join(out, 'openapi'))).toBe(false);
+      expect(result.report.warnings.map((one) => one.message).join()).toMatch(/outside the project/);
+    } finally {
+      rmSync(outside, { recursive: true, force: true });
+    }
+  });
+
+  it('unwraps default versions in navigation and rewrites internal links to resolved redirects', () => {
+    const { out } = run({
+      'docs.json': JSON.stringify({
+        name: 'Docs',
+        navigation: {
+          tabs: [
+            {
+              tab: 'Guide',
+              versions: [
+                { version: 'v2', default: true, pages: ['intro'] },
+                { version: 'v1', pages: ['old'] },
+              ],
+            },
+          ],
+        },
+        redirects: [
+          { source: '/legacy', destination: '/mid' },
+          { source: '/mid', destination: '/intro' },
+        ],
+      }),
+      'intro.mdx': '# Intro\n\nSee [here](/legacy#top).\n',
+      'old.mdx': '# Old\n',
+    });
+    const meta = JSON.parse(read(out, 'docs/_meta.json'));
+    expect(meta.nav).toEqual([{ title: 'Guide', items: ['intro'] }]);
+    const page = read(out, 'docs/intro.mdx');
+    expect(page).toContain('](/intro/#top)');
+    expect(page).not.toContain('](/legacy');
+  });
+
+  it('resolves $ref entries in navigation inside the project and rejects escapes', () => {
+    const { out, result } = run({
+      'docs.json': JSON.stringify({
+        name: 'Docs',
+        navigation: {
+          versions: [
+            {
+              version: 'v2',
+              dropdowns: [
+                {
+                  dropdown: 'SDK',
+                  anchors: [{ anchor: 'Python', pages: { $ref: './sdk-pages.json' } }],
+                },
+              ],
+            },
+          ],
+        },
+      }),
+      'sdk-pages.json': JSON.stringify([{ group: 'Core', pages: ['sdk/app'] }]),
+      'sdk/app.mdx': '# App\n',
+    });
+    const meta = JSON.parse(read(out, 'docs/_meta.json'));
+    expect(meta.nav).toEqual([
+      { title: 'SDK', items: [{ title: 'Python', items: [{ title: 'Core', items: ['sdk/app'] }] }] },
+    ]);
+
+    const escaped = run({
+      'docs.json': JSON.stringify({
+        name: 'Docs',
+        navigation: { pages: { $ref: '../outside.json' } },
+      }),
+      'index.mdx': '# Home\n',
+    });
+    expect(warnings(escaped.result)).toMatch(/outside the project/);
+    expect(result.report.warnings).toHaveLength(0);
+  });
+
+  it('picks the first version even when it uses $ref and refuses symlinked OpenAPI or redirects outside', () => {
+    const outside = mkdtempSync(path.join(tmpdir(), 'mintlify-symlink-'));
+    try {
+      writeFileSync(path.join(outside, 'spec.json'), '{"openapi":"3.1.0"}');
+      writeFileSync(
+        path.join(outside, 'redirects.json'),
+        JSON.stringify([{ source: '/a', destination: '/v2' }]),
+      );
+      const root = project({
+        'docs.json': JSON.stringify({
+          name: 'Docs',
+          openapi: ['linked-spec.json'],
+          redirects: { $ref: './linked-redirects.json' },
+          navigation: {
+            versions: [{ $ref: './v2.json' }, { version: 'v1', pages: ['v1'] }],
+          },
+        }),
+        'v2.json': JSON.stringify({ version: 'v2', pages: ['v2'] }),
+        'v2.mdx': '# V2\n',
+        'v1.mdx': '# V1\n',
+      });
+      symlinkSync(path.join(outside, 'spec.json'), path.join(root, 'linked-spec.json'));
+      symlinkSync(path.join(outside, 'redirects.json'), path.join(root, 'linked-redirects.json'));
+      const out = path.join(root, 'out');
+      const result = importMintlify({ root, out });
+      expect(JSON.parse(read(out, 'docs/_meta.json')).nav).toEqual(['v2']);
+      expect(existsSync(path.join(out, 'openapi'))).toBe(false);
+      expect(existsSync(path.join(out, 'redirects.txt'))).toBe(false);
       expect(result.report.warnings.map((one) => one.message).join()).toMatch(/outside the project/);
     } finally {
       rmSync(outside, { recursive: true, force: true });

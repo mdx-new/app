@@ -21,12 +21,12 @@ import {
 } from 'node:fs';
 import path from 'node:path';
 import { parsePage } from '@mdxnew/compiler';
-import { frontMatterSchema } from '@mdxnew/content-model';
+import { frontMatterSchema, type NavEntry } from '@mdxnew/content-model';
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
 import { anchorMap, type LinkFixer, rewriteLinks, routeOf } from './links.ts';
 import { closesFence, fenceOf, toMdx } from './markdown.ts';
 import type { ImportResult } from './mkdocs.ts';
-import { inside } from './paths.ts';
+import { inside, insideReal } from './paths.ts';
 import { type ImportReport, note, reportMarkdown } from './report.ts';
 
 export interface GitbookOptions {
@@ -36,6 +36,8 @@ export interface GitbookOptions {
   out: string;
   /** Write into a folder that already has files in it. */
   force?: boolean;
+  /** Optional enclosing repository root, used to detect HonKit's `book.js`/`book.json`. */
+  repoRoot?: string;
 }
 
 const PAGE = /\.(md|markdown)$/i;
@@ -289,7 +291,7 @@ const HINTS: Record<string, string> = {
 /** Blocks that are one line, with no closing tag. */
 const SINGLE = new Set(['embed', 'file', 'include']);
 
-const TEMPLATE = /^\s*\{%\s*([a-zA-Z][\w-]*)\s*(.*?)\s*%\}\s*$/;
+const TEMPLATE = /^\s*\{%\s*([a-zA-Z][\w-]*)\s*((?:(?!%\}).)*?)\s*%\}\s*$/;
 
 /** The value of one attribute, written as `name="text"`, `name='text'` or `name={literal}`. */
 function attribute(attrs: string, name: string): string | undefined {
@@ -371,8 +373,22 @@ function render(name: string, attrs: string, body: string[], context: ConvertCon
     case 'code': {
       count(report, 'code blocks');
       const title = attribute(attrs, 'title');
-      // The code inside is kept exactly as it is; only the title is carried over.
-      return [...(title ? [`**${title}**`, ''] : []), ...body];
+      if (!title) return body;
+      const escaped = title.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+      const out = [...body];
+      const openAt = out.findIndex((line) => fenceOf(line) !== null);
+      if (openAt !== -1) {
+        const line = out[openAt]!;
+        const match = /^([ \t]*)(`{3,}|~{3,})(.*)$/.exec(line);
+        if (match) {
+          const rest = match[3]!.trim();
+          const hasLang = rest && !/^[a-z-]+=/.test(rest);
+          const info = hasLang ? `${rest} title="${escaped}"` : `text title="${escaped}" ${rest}`.trim();
+          out[openAt] = `${match[1]}${match[2]}${info}`;
+          return out;
+        }
+      }
+      return [`**${title}**`, '', ...body];
     }
     case 'content-ref': {
       count(report, 'content references');
@@ -430,6 +446,8 @@ function render(name: string, attrs: string, body: string[], context: ConvertCon
       count(report, 'includes');
       return convertLines(content.replace(/\r?\n$/, '').split('\n'), { ...context, depth: depth + 1 });
     }
+    case 'raw':
+      return body;
     default:
       break;
   }
@@ -471,7 +489,7 @@ function convertLines(lines: string[], context: ConvertContext): string[] {
 
     const template = TEMPLATE.exec(line);
     if (!template) {
-      out.push(line);
+      out.push(line.replace(/\{%\s*(?:end)?raw\s*%\}/g, ''));
       at += 1;
       continue;
     }
@@ -542,6 +560,10 @@ export function importGitbook(options: GitbookOptions): ImportResult {
     if (isMapping(parsed)) settings = parsed;
   }
   const contentRoot = path.resolve(root, typeof settings.root === 'string' ? settings.root : '.');
+  if (!inside(root, contentRoot) || (existsSync(contentRoot) && !insideReal(root, contentRoot)))
+    throw new Error(
+      `The root path "${settings.root}" in .gitbook.yaml is outside the project, so it was not read.`,
+    );
   if (!existsSync(contentRoot) || !statSync(contentRoot).isDirectory())
     throw new Error(`There is no documentation folder at ${contentRoot} (root in .gitbook.yaml).`);
 
@@ -551,11 +573,12 @@ export function importGitbook(options: GitbookOptions): ImportResult {
   // The readme file name is the folder index convention, and `.gitbook.yaml` may rename it.
   const readmeBase = path.posix.basename(readmeName.split(path.sep).join('/'));
   const escapeRegex = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const readmePattern = new RegExp(`^${escapeRegex(readmeBase)}$`, 'i');
   const readmeFile = path.resolve(contentRoot, readmeName);
   const summaryFile = path.resolve(contentRoot, summaryName);
   const summaryRel = path.relative(contentRoot, summaryFile).split(path.sep).join('/');
-  if (!existsSync(settingsFile) && !existsSync(readmeFile) && !existsSync(summaryFile))
+  const hasReadme = insideReal(contentRoot, readmeFile) && statSync(readmeFile).isFile();
+  const hasSummary = insideReal(contentRoot, summaryFile) && statSync(summaryFile).isFile();
+  if (!existsSync(settingsFile) && !hasReadme && !hasSummary)
     throw new Error(`There is no .gitbook.yaml, README.md or SUMMARY.md in ${root}.`);
 
   const report: ImportReport = {
@@ -592,32 +615,29 @@ export function importGitbook(options: GitbookOptions): ImportResult {
     return undefined;
   };
 
-  // ---- navigation, before the pages, because a summary title is the page's title
-  interface FolderMeta {
-    title?: string;
-    order: string[];
-  }
-  const folders = new Map<string, FolderMeta>();
-  const folder = (key: string): FolderMeta => {
-    let meta = folders.get(key);
-    if (!meta) {
-      meta = { order: [] };
-      folders.set(key, meta);
-    }
-    return meta;
-  };
+  // ---- navigation, before the pages, because a summary entry can label a page without a heading
   const navTitles = new Map<string, string>();
   const navbarLinks: { label: string; href: string }[] = [];
+  const navEntries: NavEntry[] = [];
 
-  const addPage = (entry: string, title?: string) => {
+  const indexOf = (file: string): string =>
+    file.replace(
+      new RegExp(`(^|/)${escapeRegex(readmeBase)}$`, 'i'),
+      (_whole, slash: string) => `${slash}index${path.posix.extname(readmeBase)}`,
+    );
+
+  const cleanSummaryLabel = (label: string): string => label.replace(/<[^>]+>/g, '').trim();
+
+  const registerSummaryPage = (entry: string, rawTitle: string): NavEntry | null => {
+    const title = cleanSummaryLabel(rawTitle);
     if (EXTERNAL.test(entry)) {
-      navbarLinks.push({ label: title ?? entry, href: entry });
-      return;
+      navbarLinks.push({ label: title || entry, href: entry });
+      return null;
     }
     const file = resolvePage(entry);
     if (!file) {
       note(report.warnings, summaryRel, `The summary lists "${entry}", but there is no such page.`);
-      return;
+      return null;
     }
     if (title) {
       const before = navTitles.get(file);
@@ -629,35 +649,49 @@ export function importGitbook(options: GitbookOptions): ImportResult {
         );
       navTitles.set(file, title);
     }
-    const segments = file.split('/');
-    const last = segments.at(-1)!;
-    if (readmePattern.test(last)) {
-      // README.md is its folder's index page, and names that folder.
-      const owner = segments.slice(0, -1).join('/');
-      if (title && owner) {
-        const meta = folder(owner);
-        if (!meta.title) meta.title = title;
-        else if (meta.title !== title)
-          note(
-            report.warnings,
-            `${owner}/_meta.json`,
-            `The summary calls this folder "${title}", but it is already called "${meta.title}".`,
-          );
-      }
-      segments.pop();
-    } else segments[segments.length - 1] = last.replace(PAGE, '');
-    for (let at = 0; at < segments.length; at++) {
-      const meta = folder(segments.slice(0, at).join('/'));
-      const name = segments[at]!;
-      if (!meta.order.includes(name)) meta.order.push(name);
-    }
+    const pageKey = indexOf(file).replace(PAGE, '');
+    return title ? { title, page: pageKey } : pageKey;
   };
 
-  if (existsSync(summaryFile)) {
+  if (hasSummary) {
+    let sectionItems: NavEntry[] = navEntries;
+    const stack: { indent: number; entry: { title: string; page?: string; items: NavEntry[] } }[] = [];
     for (const line of readFileSync(summaryFile, 'utf8').split(/\r?\n/)) {
-      const item = /^\s*[*+-]\s+\[([^\]]*)\]\(([^)]+)\)/.exec(line);
-      if (item) addPage(item[2]!, item[1]!);
+      const heading = /^#{2,6}\s+(.+?)\s*$/.exec(line);
+      if (heading) {
+        const title = cleanSummaryLabel(heading[1]!);
+        stack.length = 0;
+        if (title) {
+          const group: { title: string; items: NavEntry[] } = { title, items: [] };
+          navEntries.push(group);
+          sectionItems = group.items;
+        } else sectionItems = navEntries;
+        continue;
+      }
+      const item = /^([ \t]*)[*+-]\s+\[([^\]]*)\]\(([^)]+)\)/.exec(line);
+      if (!item) continue;
+      const indent = item[1]!.replace(/\t/g, '    ').length;
+      const added = registerSummaryPage(item[3]!, item[2]!);
+      if (!added) continue;
+      while (stack.length && stack.at(-1)!.indent >= indent) stack.pop();
+      const target = stack.length ? stack.at(-1)!.entry.items : sectionItems;
+      const asEntry = typeof added === 'string' ? { title: added, page: added } : added;
+      const node: { title: string; page?: string; items: NavEntry[] } = { ...asEntry, items: [] };
+      target.push(node);
+      stack.push({ indent, entry: node });
     }
+    const prune = (list: NavEntry[]): NavEntry[] =>
+      list.map((one) => {
+        if (typeof one === 'string') return one;
+        if (!one.items?.length) {
+          const { items: _, ...leaf } = one;
+          return leaf.page ? leaf : one;
+        }
+        return { ...one, items: prune(one.items) };
+      });
+    const pruned = prune(navEntries);
+    navEntries.length = 0;
+    navEntries.push(...pruned);
   } else
     note(
       report.warnings,
@@ -667,22 +701,36 @@ export function importGitbook(options: GitbookOptions): ImportResult {
 
   // ---- pages and other files
   const outDocs = path.join(out, 'docs');
-  // README.md is the folder's index page, so a link to it is a link to the folder.
-  const indexOf = (file: string): string =>
-    file.replace(
-      new RegExp(`(^|/)${escapeRegex(readmeBase)}$`, 'i'),
-      (_whole, slash: string) => `${slash}index${path.posix.extname(readmeBase)}`,
-    );
+  const assetPath = (file: string): string => file.replace(/^\.gitbook\//, 'gitbook/');
   const route = (file: string): string => routeOf(file.replace(/\.mdx$/i, '.md'));
   const convertedPages: { file: string; name: string; text: string }[] = [];
   const anchors = new Map<string, Map<string, string>>();
   const assets = new Set(
     files.filter((file) => !pageSet.has(file) && !INCLUDE.test(file) && !settingsFiles.has(file)),
   );
+  const mappedAssets = new Set([...assets].map(assetPath));
+  // Pre-scan all pages outside fenced code blocks so math parsing is consistent regardless of page order.
+  const hasDisplayMath = (raw: string): boolean => {
+    let fence: string | null = null;
+    for (const line of raw.split(/\r?\n/)) {
+      const marker = fenceOf(line);
+      if (fence) {
+        if (closesFence(marker, fence)) fence = null;
+        continue;
+      }
+      if (marker) {
+        fence = marker;
+        continue;
+      }
+      if (/\$\$[^$\n]+\$\$|^[ \t]*\$\$[ \t]*$/.test(line)) return true;
+    }
+    return false;
+  };
+  const pageTexts = new Map(pages.map((file) => [file, readFileSync(path.join(contentRoot, file), 'utf8')]));
+  const usesMath = [...pageTexts.values()].some(hasDisplayMath);
 
   for (const file of pages) {
-    const source = path.join(contentRoot, file);
-    const text = readFileSync(source, 'utf8');
+    const text = pageTexts.get(file)!;
     const lines = text.split(/\r?\n/);
     // The front matter is not page content: its `#` lines are YAML comments, not headings.
     const front = readFrontMatter(text);
@@ -690,7 +738,7 @@ export function importGitbook(options: GitbookOptions): ImportResult {
     const heading = firstHeading(lines, front ? front.end + 1 : 0);
     const navTitle = navTitles.get(file);
     const existing = frontMatterTitle(text);
-    const title = existing ?? navTitle ?? heading?.text;
+    const title = existing ?? (heading?.text || undefined) ?? navTitle;
     if (navTitle && existing && navTitle !== existing)
       note(
         report.warnings,
@@ -717,7 +765,8 @@ export function importGitbook(options: GitbookOptions): ImportResult {
       const clean = relativePath.replace(/^\.?\//, '');
       for (const base of [contentRoot, path.join(contentRoot, '.gitbook')]) {
         const candidate = path.resolve(base, clean);
-        if (existsSync(candidate) && statSync(candidate).isFile()) return readFileSync(candidate, 'utf8');
+        if (insideReal(contentRoot, candidate) && statSync(candidate).isFile())
+          return readFileSync(candidate, 'utf8');
       }
       return null;
     };
@@ -727,8 +776,8 @@ export function importGitbook(options: GitbookOptions): ImportResult {
     let converted = convertLines(body.split('\n'), { file, report, read }).join('\n');
     let name = indexOf(file);
     if (needsMdx(converted)) {
-      const mdx = toMdx(converted);
-      const parsed = parsePage(mdx, { file, format: 'mdx' });
+      const mdx = toMdx(converted, { math: usesMath });
+      const parsed = parsePage(mdx, { file, format: 'mdx', math: usesMath });
       if (parsed.diagnostics.some((entry) => entry.severity === 'error')) {
         // The page is not valid MDX even after cleaning (unusual HTML, a stray <…>), so
         // keep it as Markdown and turn its tabs into labeled sections.
@@ -752,7 +801,7 @@ export function importGitbook(options: GitbookOptions): ImportResult {
 
   const fixer: LinkFixer = {
     pages: new Set(convertedPages.map((page) => page.name)),
-    files: assets,
+    files: mappedAssets,
     route,
     missing: (from, target) =>
       note(report.warnings, from, `The link "${target}" points at a page or file that was not imported.`),
@@ -802,9 +851,10 @@ export function importGitbook(options: GitbookOptions): ImportResult {
           readmeAttr,
           (_whole, start: string, quote: string, dir: string) => `${start}${quote}${folderOf(dir)}`,
         )
-        // `.gitbook/assets/…` is written from the space root, whatever the page's folder.
-        .replace(/(\]\()\.gitbook\//g, '$1/.gitbook/')
-        .replace(/((?:href|src)=(["']))\.gitbook\//g, '$1$2/.gitbook/'),
+        // `.gitbook/assets/…` is written from the space root, whatever the page's folder,
+        // and copied without the leading dot so the engine serves it.
+        .replace(/(\]\()(?:\.\.?\/)*\.gitbook\//g, '$1/gitbook/')
+        .replace(/((?:href|src)=(["']))(?:\.\.?\/)*\.gitbook\//g, '$1/gitbook/'),
     );
 
   for (const page of convertedPages) {
@@ -816,27 +866,25 @@ export function importGitbook(options: GitbookOptions): ImportResult {
     filesWritten.push(output);
   }
 
-  for (const [key, meta] of folders) {
-    if (!meta.title && !meta.order.length) continue;
-    const data: Record<string, unknown> = {};
-    if (key && meta.title) data.title = meta.title;
-    if (meta.order.length) data.order = meta.order;
-    const output = path.posix.join('docs', key, '_meta.json');
-    if (!claim(output, `${summaryRel} (summary)`)) continue;
-    write(path.join(outDocs, key, '_meta.json'), `${JSON.stringify(data, null, 2)}\n`);
-    filesWritten.push(output);
+  if (navEntries.length) {
+    const output = path.posix.join('docs', '_meta.json');
+    if (claim(output, `${summaryRel} (summary)`)) {
+      write(path.join(outDocs, '_meta.json'), `${JSON.stringify({ nav: navEntries }, null, 2)}\n`);
+      filesWritten.push(output);
+    }
   }
 
   for (const file of assets) {
-    const output = path.posix.join('docs', file);
+    const target = assetPath(file);
+    const output = path.posix.join('docs', target);
     if (!claim(output, file)) continue;
-    write(path.join(outDocs, file), readFileSync(path.join(contentRoot, file)));
+    write(path.join(outDocs, target), readFileSync(path.join(contentRoot, file)));
     report.assets += 1;
     filesWritten.push(output);
   }
 
   // ---- settings
-  const readme = existsSync(readmeFile) ? readFileSync(readmeFile, 'utf8') : '';
+  const readme = hasReadme ? readFileSync(readmeFile, 'utf8') : '';
   const readmeFront = readme ? readFrontMatter(readme) : null;
   const readmeLines = readme.split(/\r?\n/);
   const readmeHeading = readme ? firstHeading(readmeLines, readmeFront ? readmeFront.end + 1 : 0) : null;
@@ -852,12 +900,30 @@ export function importGitbook(options: GitbookOptions): ImportResult {
   const config: Record<string, unknown> = { name };
   if (description) config.description = description;
   if (navbarLinks.length) config.navbar = { links: navbarLinks };
+  if (usesMath) config.math = true;
 
   write(path.join(out, 'docs.config.json'), `${JSON.stringify(config, null, 2)}\n`);
   filesWritten.push('docs.config.json');
 
   // ---- redirects
   const redirects: string[] = [];
+  const seenRedirects = new Set<string>();
+  const pushRedirect = (from: string, to: string) => {
+    if (from === to || seenRedirects.has(from)) return;
+    seenRedirects.add(from);
+    redirects.push(`${from} ${to}`);
+  };
+  const honkitRoots = [root, contentRoot, ...(options.repoRoot ? [path.resolve(options.repoRoot)] : [])];
+  const hasBookConfig = honkitRoots.some(
+    (dir) => existsSync(path.join(dir, 'book.json')) || existsSync(path.join(dir, 'book.js')),
+  );
+  if (hasBookConfig) {
+    // HonKit and legacy GitBook publish each page as a .html file.
+    for (const page of pages) {
+      const target = route(indexOf(page)).replace(/\/$/, '') || '/';
+      pushRedirect(`/${page.replace(PAGE, '')}.html`, target);
+    }
+  }
   const addressOf = (value: string, target: boolean): string => {
     if (EXTERNAL.test(value)) return value;
     const hashAt = value.indexOf('#');
@@ -891,7 +957,7 @@ export function importGitbook(options: GitbookOptions): ImportResult {
       );
       continue;
     }
-    redirects.push(`${addressOf(from, false)} ${addressOf(to, true)}`);
+    pushRedirect(addressOf(from, false), addressOf(to, true));
   }
   if (redirects.length) {
     write(path.join(out, 'redirects.txt'), `${redirects.join('\n')}\n`);

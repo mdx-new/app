@@ -286,7 +286,8 @@ export function loadContent(project: Project, options: LoadOptions = {}): Conten
 
   // Everything a cached record depends on besides the file itself. A different tool or a
   // changed set of components must invalidate it, even when the file is untouched.
-  const parseKey = sha256([TOOL_FINGERPRINT, customComponents.join()].join('\0'));
+  const { math } = config;
+  const parseKey = sha256([TOOL_FINGERPRINT, customComponents.join(), math].join('\0'));
 
   /**
    * Reads one source file, or reuses what an earlier build remembered about it.
@@ -309,8 +310,9 @@ export function loadContent(project: Project, options: LoadOptions = {}): Conten
       entry = { record: kept.record, fingerprint: kept.fingerprint };
     } else {
       const text = readFileSync(file.absolute, 'utf8');
-      const fingerprint = sha256([TOOL_FINGERPRINT, source, customComponents.join(), text].join('\0'));
-      const record = recordOf(parsePage(text, { file: source, format: file.format, customComponents }));
+      const fingerprint = sha256([TOOL_FINGERPRINT, source, customComponents.join(), math, text].join('\0'));
+      const settings = { file: source, format: file.format, customComponents, math };
+      const record = recordOf(parsePage(text, settings));
       options.cache?.set(source, { stamp, parseKey, fingerprint, record });
       entry = { record, fingerprint };
     }
@@ -490,6 +492,7 @@ export function loadContent(project: Project, options: LoadOptions = {}): Conten
           file: source,
           format: file.format,
           customComponents,
+          math,
         }).tree,
     };
     add(page);

@@ -1,0 +1,16 @@
+{
+  "name": "import-trial-reference",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "acorn": "8.19.2",
+    "acorn-jsx": "5.3.2",
+    "remark-directive": "4.0.0",
+    "remark-gfm": "4.0.1",
+    "remark-math": "6.0.0",
+    "remark-mdx": "3.1.1",
+    "remark-parse": "11.0.0",
+    "unified": "11.0.5",
+    "yaml": "2.9.1"
+  }
+}

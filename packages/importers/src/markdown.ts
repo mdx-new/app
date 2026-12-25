@@ -17,7 +17,7 @@ export interface ConvertContext {
 }
 
 /** Material admonition types, mapped to the five GitHub callout kinds. */
-const CALLOUTS: Record<string, string> = {
+export const CALLOUTS: Record<string, string> = {
   note: 'NOTE',
   abstract: 'NOTE',
   summary: 'NOTE',
@@ -96,7 +96,7 @@ function isClosingFence(line: FenceLine | null, open: string): boolean {
 }
 
 /** How many columns of whitespace a line starts with. A tab counts as four. */
-function indentOf(line: string): number {
+export function indentOf(line: string): number {
   let columns = 0;
   for (const character of line) {
     if (character === ' ') columns += 1;
@@ -107,7 +107,7 @@ function indentOf(line: string): number {
 }
 
 /** Removes up to `columns` of leading whitespace, never content. */
-function stripIndent(line: string, columns: number): string {
+export function stripIndent(line: string, columns: number): string {
   let left = columns;
   let at = 0;
   while (left > 0 && at < line.length) {
@@ -290,9 +290,9 @@ function convertLine(line: string, context: ConvertContext): string {
 }
 
 /** Splits front matter off, so nothing inside it is translated. */
-function splitFrontMatter(lines: string[]): { front: string[]; rest: string[] } {
-  if (lines[0]?.trim() !== '---') return { front: [], rest: lines };
-  const end = lines.findIndex((line, at) => at > 0 && (line.trim() === '---' || line.trim() === '...'));
+export function splitFrontMatter(lines: string[]): { front: string[]; rest: string[] } {
+  if (!/^---\s*$/.test(lines[0] ?? '')) return { front: [], rest: lines };
+  const end = lines.findIndex((line, at) => at > 0 && /^(?:---|\.\.\.)\s*$/.test(line));
   if (end === -1) return { front: [], rest: lines };
   return { front: lines.slice(0, end + 1), rest: lines.slice(end + 1) };
 }
@@ -453,7 +453,7 @@ export function convertMarkdown(text: string, context: ConvertContext): string {
 }
 
 /** The components this importer can produce, which only .mdx files understand. */
-const COMPONENT = /<(Tabs|Tab|Sidenote|Tooltip|RequestExample|ResponseExample)\b/;
+const COMPONENT = /<(Tabs|Tab|Callout|Accordion|Sidenote|Tooltip|RequestExample|ResponseExample)\b/;
 
 /** True when the page now uses components, so it has to be saved as .mdx. */
 export function needsMdx(text: string): boolean {
@@ -486,74 +486,148 @@ const VOID_TAG =
   /<(area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)((?:\s[^<>]*?)?)\s*\/?>/gi;
 
 /**
- * Escapes literal braces for MDX, except inside a quoted JSX attribute: MDX reads
- * `title="Python {3.12}"` as text, so a backslash there would stay in the output.
+ * Escapes literal braces for MDX, except already-escaped `\{`/`\}`, JSX comments
+ * `{/* … *\/}`, and braces inside a JSX opening tag (quoted attributes or `{2}`).
  */
 function escapeBraces(text: string): string {
-  const escapePart = (part: string) => part.replace(/\{/g, '\\{').replace(/\}/g, '\\}');
+  const escapePart = (part: string) =>
+    part.replace(/(\\*)[{}]/g, (whole, slashes: string) =>
+      slashes.length % 2 === 0 ? `${slashes}\\${whole.at(-1)}` : whole,
+    );
+  const skipTags = (segment: string): string => {
+    let out = '';
+    let last = 0;
+    for (const match of segment.matchAll(/<[A-Za-z][^<>]*>/g)) {
+      const start = match.index!;
+      out += escapePart(segment.slice(last, start)) + match[0];
+      last = start + match[0].length;
+    }
+    return out + escapePart(segment.slice(last));
+  };
   let out = '';
   let last = 0;
-  for (const match of text.matchAll(/<[A-Za-z][^<>]*>/g)) {
-    const tag = match[0];
-    const start = match.index!;
-    out += escapePart(text.slice(last, start));
-    let at = 0;
-    for (const quoted of tag.matchAll(/"[^"]*"|'[^']*'/g)) {
-      const quotedAt = quoted.index!;
-      out += escapePart(tag.slice(at, quotedAt));
-      out += quoted[0];
-      at = quotedAt + quoted[0].length;
-    }
-    out += escapePart(tag.slice(at));
-    last = start + tag.length;
+  for (const comment of text.matchAll(/\{\/\*[\s\S]*?\*\/\}/g)) {
+    const start = comment.index!;
+    out += skipTags(text.slice(last, start)) + comment[0];
+    last = start + comment[0].length;
   }
-  return out + escapePart(text.slice(last));
+  return out + skipTags(text.slice(last));
+}
+
+/** Splits text at its formulas, so nothing changes inside one. */
+export function outsideMath(text: string, change: (text: string) => string): string {
+  let out = '';
+  let last = 0;
+  for (const match of text.matchAll(/(?<![\\$])(\${1,2})(?![\s$])([^$]*?[^$\s\\])\1(?![\d$])/g)) {
+    out += change(text.slice(last, match.index)) + match[0];
+    last = match.index + match[0].length;
+  }
+  return out + change(text.slice(last));
 }
 
 /**
  * Makes a page safe for the stricter MDX parser: HTML comments become JSX comments, void
- * tags are closed, and a literal brace is escaped (outside code), because MDX reads `{…}`
- * as an expression. Lines inside a code fence are left exactly as they are.
+ * tags are closed, and a literal brace is escaped (outside code and math), because MDX
+ * reads `{…}` as an expression. Lines inside a code fence or `$$` math block are left
+ * exactly as they are.
  */
-export function toMdx(text: string): string {
+export function toMdx(text: string, options: { math?: boolean } = {}): string {
   // Front matter is YAML, not MDX: escaping its braces would break the page.
   const { front, rest } = splitFrontMatter(text.split('\n'));
   let fence: string | null = null;
+  let mathBlock = false;
   let comment = false;
+  let jsxComment = false;
   const body = rest.map((line) => {
     const marker = fenceLine(line);
     if (fence) {
       if (isClosingFence(marker, fence)) fence = null;
       return line;
     }
+    if (options.math && mathBlock) {
+      if (/^[ \t]*\$\$[ \t]*$/.test(line) || line.trimEnd().endsWith('$$')) mathBlock = false;
+      return line;
+    }
     if (marker) {
       fence = marker.run;
       return line;
     }
-    // Every rule below works per segment, so a code span keeps exactly its text.
-    return outsideCode(line, (part) => {
-      let out = '';
-      let rest = part;
-      // The rest of a comment opened on an earlier line (or earlier in this one).
-      if (comment) {
-        const end = rest.indexOf('-->');
-        if (end === -1) return rest;
-        out = `${rest.slice(0, end)}*/}`;
-        rest = rest.slice(end + 3);
-        comment = false;
-      }
-      rest = escapeBraces(rest);
-      rest = rest.replace(/<!--([\s\S]*?)-->/g, (_, body: string) => `{/*${body}*/}`);
-      const open = rest.lastIndexOf('<!--');
-      if (open !== -1) {
-        comment = true;
-        rest = `${rest.slice(0, open)}{/*${rest.slice(open + 4)}`;
-      }
-      rest = rest.replace(VOID_TAG, (whole, tag: string, attributes: string) =>
-        attributes.trimEnd().endsWith('/') ? whole : `<${tag}${attributes} />`,
-      );
-      return out + rest;
+    if (options.math && /^[ \t]*\$\$/.test(line)) {
+      const restLine = line.trimStart().slice(2);
+      if (!restLine.trimEnd().endsWith('$$') || restLine.trim() === '') mathBlock = true;
+      return line;
+    }
+    // A trailing heading id (`{#my-id}`) is read by the compiler before MDX sees it.
+    const headingIdMatch = /^#{1,6}\s/.test(line) ? /(\s*\{#[\p{L}\p{N}_.-]+\}\s*)$/u.exec(line) : null;
+    const workLine = headingIdMatch ? line.slice(0, headingIdMatch.index) : line;
+    const suffix = headingIdMatch ? headingIdMatch[1]! : '';
+    // Every rule below works per segment, so a code span or formula keeps exactly its text.
+    const converted = outsideCode(workLine, (codePart) => {
+      const run = (part: string) => {
+        let out = '';
+        let rest = part;
+        // The rest of a comment opened on an earlier line (or earlier in this one).
+        if (comment) {
+          const end = rest.indexOf('-->');
+          if (end === -1) return rest;
+          out = `${rest.slice(0, end)}*/}`;
+          rest = rest.slice(end + 3);
+          comment = false;
+        }
+        if (jsxComment) {
+          const end = rest.indexOf('*/}');
+          if (end === -1) return rest;
+          out = rest.slice(0, end + 3);
+          rest = rest.slice(end + 3);
+          jsxComment = false;
+        }
+        // Handle existing and newly opened JSX comments before escapeBraces so `{/*` stays
+        // intact across multiple lines and HTML comments inside `{/* ... */}` are not nested.
+        const pieces = rest.split(/(\{\/\*[\s\S]*?\*\/\})/g);
+        const rebuilt: string[] = [];
+        for (let i = 0; i < pieces.length; i += 1) {
+          let piece = pieces[i]!;
+          if (i % 2 === 1) {
+            rebuilt.push(piece);
+            continue;
+          }
+          let openTail = '';
+          if (i === pieces.length - 1) {
+            const lastJsxOpen = piece.lastIndexOf('{/*');
+            const lastHtmlOpen = piece.lastIndexOf('<!--');
+            const htmlUnclosedBeforeJsx =
+              lastHtmlOpen !== -1 &&
+              lastHtmlOpen < lastJsxOpen &&
+              piece.indexOf('-->', lastHtmlOpen + 4) === -1;
+            if (
+              lastJsxOpen !== -1 &&
+              piece.indexOf('*/}', lastJsxOpen + 3) === -1 &&
+              !htmlUnclosedBeforeJsx
+            ) {
+              jsxComment = true;
+              openTail = piece.slice(lastJsxOpen);
+              piece = piece.slice(0, lastJsxOpen);
+            }
+          }
+          piece = escapeBraces(piece);
+          piece = piece.replace(/<!--([\s\S]*?)-->/g, (_, body: string) => `{/*${body}*/}`);
+          if (i === pieces.length - 1 && !jsxComment) {
+            const open = piece.lastIndexOf('<!--');
+            if (open !== -1) {
+              comment = true;
+              piece = `${piece.slice(0, open)}{/*${piece.slice(open + 4)}`;
+            }
+          }
+          piece = piece.replace(VOID_TAG, (whole, tag: string, attributes: string) =>
+            attributes.trimEnd().endsWith('/') ? whole : `<${tag}${attributes} />`,
+          );
+          rebuilt.push(piece + openTail);
+        }
+        return out + rebuilt.join('');
+      };
+      return options.math ? outsideMath(codePart, run) : run(codePart);
     });
+    return converted + suffix;
   });
   return [...front, ...body].join('\n');
 }

@@ -1,0 +1,227 @@
+[
+  {
+    "id": "mkdocs-material",
+    "repo": "squidfunk/mkdocs-material",
+    "commit": "04882dfc08b98ffa781119a38f5335890755bac1",
+    "tool": "mkdocs",
+    "root": ".",
+    "live": "https://squidfunk.github.io/mkdocs-material/",
+    "group": "main"
+  },
+  {
+    "id": "mkdocs",
+    "repo": "mkdocs/mkdocs",
+    "commit": "2862536793b3c67d9d83c33e0dd6d50a791928f8",
+    "tool": "mkdocs",
+    "root": ".",
+    "live": "https://www.mkdocs.org/",
+    "group": "main"
+  },
+  {
+    "id": "fastapi",
+    "repo": "fastapi/fastapi",
+    "commit": "242dc302c21cd1ac2577008ef1c9bd7b301eae7d",
+    "tool": "mkdocs",
+    "root": "docs/en",
+    "live": "https://fastapi.tiangolo.com/",
+    "group": "main"
+  },
+  {
+    "id": "httpx",
+    "repo": "encode/httpx",
+    "commit": "e347fb5e93b91f7cf63a575f595f33db8d90fe20",
+    "tool": "mkdocs",
+    "root": ".",
+    "live": "https://www.python-httpx.org/",
+    "group": "main"
+  },
+  {
+    "id": "pydantic",
+    "repo": "pydantic/pydantic",
+    "commit": "dfee29ce4f3289d5ce46f0e129e41f175bb6b8ef",
+    "tool": "mkdocs",
+    "root": ".",
+    "live": "https://docs.pydantic.dev/latest/",
+    "group": "main"
+  },
+  {
+    "id": "uv",
+    "repo": "astral-sh/uv",
+    "commit": "26bb5c78b06c26b55bf29f766eeb5ab703ad0f1d",
+    "tool": "mkdocs",
+    "root": ".",
+    "live": "https://docs.astral.sh/uv/",
+    "group": "main"
+  },
+  {
+    "id": "argo-cd",
+    "repo": "argoproj/argo-cd",
+    "commit": "f9186f2b522004da6979d3c7a9bc75a25413c092",
+    "tool": "mkdocs",
+    "root": ".",
+    "live": "https://argo-cd.readthedocs.io/en/latest/",
+    "group": "main"
+  },
+  {
+    "id": "aws-load-balancer-controller",
+    "repo": "kubernetes-sigs/aws-load-balancer-controller",
+    "commit": "a506c47aaab5bab26fd7ec36b9bd3e954367db66",
+    "tool": "mkdocs",
+    "root": ".",
+    "live": "https://kubernetes-sigs.github.io/aws-load-balancer-controller/latest/",
+    "group": "main"
+  },
+  {
+    "id": "powertools-python",
+    "repo": "aws-powertools/powertools-lambda-python",
+    "commit": "b1412ee9fb05773943087381c947ee3d6f6122a9",
+    "tool": "mkdocs",
+    "root": ".",
+    "live": "https://docs.powertools.aws.dev/lambda/python/latest/",
+    "group": "main"
+  },
+  {
+    "id": "oi-wiki",
+    "repo": "OI-wiki/OI-wiki",
+    "commit": "baa9908b188de0020c7ce2a9e37b1e5b24b18f8f",
+    "tool": "mkdocs",
+    "root": ".",
+    "live": "https://oi-wiki.org/",
+    "group": "main"
+  },
+  {
+    "id": "netbox",
+    "repo": "netbox-community/netbox",
+    "commit": "d0ccb7fe26ce1ce9397ea8c2a02857287a751dd1",
+    "tool": "mkdocs",
+    "root": ".",
+    "live": "https://netboxlabs.com/docs/netbox/",
+    "group": "main"
+  },
+  {
+    "id": "django-rest-framework",
+    "repo": "encode/django-rest-framework",
+    "commit": "48c6f99ac69442e47e79ade831eed0b8fba34b83",
+    "tool": "mkdocs",
+    "root": ".",
+    "live": "https://www.django-rest-framework.org/",
+    "group": "main"
+  },
+  {
+    "id": "fastmcp",
+    "repo": "PrefectHQ/fastmcp",
+    "commit": "45c67f35d4c12980e2343a231c3549a12e79c9d4",
+    "tool": "mintlify",
+    "root": "docs",
+    "live": "https://gofastmcp.com/",
+    "group": "main"
+  },
+  {
+    "id": "modelcontextprotocol",
+    "repo": "modelcontextprotocol/modelcontextprotocol",
+    "commit": "88fe441100626c7a07778661ce13ae4491e116c9",
+    "tool": "mintlify",
+    "root": "docs",
+    "live": "https://modelcontextprotocol.io/",
+    "group": "main"
+  },
+  {
+    "id": "optimism",
+    "repo": "ethereum-optimism/docs",
+    "commit": "8a4bf244ef663d8732ae6b8e03a58e6185ca9bd2",
+    "tool": "mintlify",
+    "root": ".",
+    "live": "https://docs.optimism.io/",
+    "group": "main"
+  },
+  {
+    "id": "redux",
+    "repo": "reduxjs/redux",
+    "commit": "82edd722b27385c2a42713d4ce4b30c8cf512b5b",
+    "tool": "docusaurus",
+    "root": "website",
+    "live": "https://redux.js.org/",
+    "group": "main"
+  },
+  {
+    "id": "bitwarden-contributing",
+    "repo": "bitwarden/contributing-docs",
+    "commit": "8f2f3cbdce0f845faa7b01578969922f3e6a8e66",
+    "tool": "docusaurus",
+    "root": ".",
+    "live": "https://contributing.bitwarden.com/",
+    "group": "main"
+  },
+  {
+    "id": "safe",
+    "repo": "safe-global/safe-docs",
+    "commit": "0088918b98cfc64ceef908a4c33f47be046e51fc",
+    "tool": "nextra",
+    "root": ".",
+    "live": "https://docs.safe.global/",
+    "group": "main"
+  },
+  {
+    "id": "gitbook-docs",
+    "repo": "GitbookIO/public-docs",
+    "commit": "cb1d39f00418e2212273144aabb1ed29552f6861",
+    "tool": "gitbook",
+    "root": "documentation",
+    "live": "https://gitbook.com/docs/",
+    "group": "main"
+  },
+  {
+    "id": "honkit",
+    "repo": "honkit/honkit",
+    "commit": "874cc5c18dfc584f59940dc9039b565d789f69df",
+    "tool": "gitbook",
+    "root": "docs",
+    "live": "https://honkit.netlify.app/",
+    "group": "main"
+  },
+  {
+    "id": "traefik",
+    "repo": "traefik/traefik",
+    "commit": "b66bd2d9997f3e101644213552880acd6442bf78",
+    "tool": "mkdocs",
+    "root": "docs",
+    "live": "https://doc.traefik.io/traefik/",
+    "group": "holdout"
+  },
+  {
+    "id": "mealie",
+    "repo": "mealie-recipes/mealie",
+    "commit": "a9c1d539bea5e72d82a4b56c4f3009c43d0e1325",
+    "tool": "mkdocs",
+    "root": "docs",
+    "live": "https://docs.mealie.io/",
+    "group": "holdout"
+  },
+  {
+    "id": "django-ninja",
+    "repo": "vitalik/django-ninja",
+    "commit": "c9dd485c63f08192823dba5ee8bbe5bdc0a032eb",
+    "tool": "mkdocs",
+    "root": "docs",
+    "live": "https://django-ninja.dev/",
+    "group": "holdout"
+  },
+  {
+    "id": "openhands",
+    "repo": "OpenHands/docs",
+    "commit": "6c5790e8574802d8e5f985e07dfad08fbc9ed62e",
+    "tool": "mintlify",
+    "root": ".",
+    "live": "https://docs.openhands.dev/",
+    "group": "holdout"
+  },
+  {
+    "id": "zenstack",
+    "repo": "zenstackhq/zenstack-docs",
+    "commit": "32525486747ce6f7ceb76add05963540a82bd530",
+    "tool": "docusaurus",
+    "root": ".",
+    "live": "https://zenstack.dev/docs/",
+    "group": "holdout"
+  }
+]

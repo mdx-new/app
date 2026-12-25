@@ -1,0 +1,633 @@
+{
+  "mkdocs-material": {
+    "pages": 71,
+    "passed": 2,
+    "failedBy": {
+      "text": 58,
+      "links": 48,
+      "code": 40,
+      "navigation": 33,
+      "tabs": 33,
+      "callouts": 14,
+      "title": 7,
+      "tables": 6,
+      "headings": 6,
+      "redirects": 2,
+      "left behind": 1,
+      "math": 1
+    },
+    "onlyFailure": {
+      "navigation": 3,
+      "code": 2,
+      "callouts": 1,
+      "links": 1
+    },
+    "passedWithoutAllowances": 2,
+    "allowances": {},
+    "siteErrors": [],
+    "headingAddresses": 1091,
+    "headingAddressesKept": 559
+  },
+  "mkdocs": {
+    "pages": 19,
+    "passed": 1,
+    "failedBy": {
+      "navigation": 14,
+      "text": 7,
+      "code": 5,
+      "links": 5,
+      "left behind": 4,
+      "title": 3,
+      "headings": 1,
+      "builds": 1
+    },
+    "onlyFailure": {
+      "navigation": 6,
+      "links": 1,
+      "title": 1
+    },
+    "passedWithoutAllowances": 1,
+    "allowances": {},
+    "siteErrors": [],
+    "headingAddresses": 407,
+    "headingAddressesKept": 360
+  },
+  "fastapi": {
+    "pages": 159,
+    "passed": 1,
+    "failedBy": {
+      "navigation": 156,
+      "title": 140,
+      "text": 136,
+      "callouts": 103,
+      "code": 98,
+      "left behind": 25,
+      "tabs": 6,
+      "builds": 2,
+      "redirects": 2,
+      "images": 2,
+      "links": 2
+    },
+    "onlyFailure": {
+      "navigation": 6,
+      "builds": 1
+    },
+    "passedWithoutAllowances": 0,
+    "allowances": {
+      "a written-out address became clickable": 1
+    },
+    "siteErrors": [],
+    "headingAddresses": 2282,
+    "headingAddressesKept": 1353
+  },
+  "httpx": {
+    "pages": 23,
+    "passed": 10,
+    "failedBy": {
+      "navigation": 11,
+      "text": 3,
+      "title": 3,
+      "code": 2,
+      "left behind": 2,
+      "callouts": 1,
+      "headings": 1
+    },
+    "onlyFailure": {
+      "navigation": 7,
+      "callouts": 1
+    },
+    "passedWithoutAllowances": 10,
+    "allowances": {},
+    "siteErrors": [],
+    "headingAddresses": 182,
+    "headingAddressesKept": 166
+  },
+  "pydantic": {
+    "pages": 91,
+    "passed": 8,
+    "failedBy": {
+      "text": 55,
+      "navigation": 54,
+      "code": 37,
+      "left behind": 36,
+      "callouts": 18,
+      "links": 10,
+      "title": 9,
+      "tabs": 9,
+      "math": 1,
+      "images": 1,
+      "headings": 1
+    },
+    "onlyFailure": {
+      "navigation": 9,
+      "code": 7,
+      "links": 2
+    },
+    "passedWithoutAllowances": 7,
+    "allowances": {
+      "the page's own description under its title": 1
+    },
+    "siteErrors": ["docs.config.json"],
+    "headingAddresses": 592,
+    "headingAddressesKept": 534
+  },
+  "uv": {
+    "pages": 81,
+    "passed": 14,
+    "failedBy": {
+      "navigation": 58,
+      "builds": 23,
+      "title": 18,
+      "text": 6,
+      "callouts": 4,
+      "code": 2,
+      "tabs": 1,
+      "headings": 1,
+      "links": 1
+    },
+    "onlyFailure": {
+      "navigation": 29,
+      "title": 5,
+      "builds": 1
+    },
+    "passedWithoutAllowances": 14,
+    "allowances": {},
+    "siteErrors": ["redirects.txt"],
+    "headingAddresses": 585,
+    "headingAddressesKept": 476
+  },
+  "argo-cd": {
+    "pages": 431,
+    "passed": 7,
+    "failedBy": {
+      "navigation": 423,
+      "title": 202,
+      "address": 58,
+      "code": 25,
+      "text": 18,
+      "links": 7,
+      "headings": 5,
+      "callouts": 4,
+      "builds": 2,
+      "tables": 1,
+      "images": 1
+    },
+    "onlyFailure": {
+      "navigation": 140,
+      "address": 1
+    },
+    "passedWithoutAllowances": 6,
+    "allowances": {
+      "a list the original did not draw": 1
+    },
+    "siteErrors": [],
+    "headingAddresses": 3304,
+    "headingAddressesKept": 2734
+  },
+  "aws-load-balancer-controller": {
+    "pages": 60,
+    "passed": 2,
+    "failedBy": {
+      "title": 35,
+      "navigation": 34,
+      "text": 16,
+      "callouts": 14,
+      "code": 5,
+      "tables": 4,
+      "links": 4,
+      "tabs": 3,
+      "builds": 2,
+      "address": 1
+    },
+    "onlyFailure": {
+      "navigation": 14,
+      "title": 14
+    },
+    "passedWithoutAllowances": 2,
+    "allowances": {},
+    "siteErrors": ["docs.config.json"],
+    "headingAddresses": 816,
+    "headingAddressesKept": 695
+  },
+  "powertools-python": {
+    "pages": 112,
+    "passed": 0,
+    "failedBy": {
+      "navigation": 106,
+      "text": 98,
+      "left behind": 51,
+      "callouts": 46,
+      "code": 41,
+      "tables": 16,
+      "tabs": 15,
+      "links": 12,
+      "title": 9,
+      "builds": 8,
+      "headings": 3,
+      "images": 1
+    },
+    "onlyFailure": {
+      "builds": 6,
+      "navigation": 3
+    },
+    "passedWithoutAllowances": 0,
+    "allowances": {},
+    "siteErrors": ["docs.config.json"],
+    "headingAddresses": 1882,
+    "headingAddressesKept": 982
+  },
+  "oi-wiki": {
+    "pages": 465,
+    "passed": 0,
+    "failedBy": {
+      "builds": 465
+    },
+    "onlyFailure": {
+      "builds": 465
+    },
+    "passedWithoutAllowances": 0,
+    "allowances": {},
+    "siteErrors": ["not finished after 5 minutes"]
+  },
+  "netbox": {
+    "pages": 274,
+    "passed": 49,
+    "failedBy": {
+      "title": 189,
+      "navigation": 162,
+      "text": 45,
+      "callouts": 35,
+      "left behind": 13,
+      "code": 5,
+      "address": 5,
+      "tables": 2,
+      "headings": 2,
+      "links": 1
+    },
+    "onlyFailure": {
+      "title": 35,
+      "navigation": 14,
+      "callouts": 1,
+      "code": 1
+    },
+    "passedWithoutAllowances": 49,
+    "allowances": {},
+    "siteErrors": [],
+    "headingAddresses": 2830,
+    "headingAddressesKept": 2195
+  },
+  "django-rest-framework": {
+    "pages": 69,
+    "passed": 26,
+    "failedBy": {
+      "title": 30,
+      "address": 23,
+      "text": 11,
+      "code": 6,
+      "callouts": 5,
+      "headings": 4,
+      "links": 2,
+      "images": 2,
+      "tabs": 2,
+      "navigation": 1
+    },
+    "onlyFailure": {
+      "title": 5,
+      "code": 3,
+      "navigation": 1,
+      "tabs": 1
+    },
+    "passedWithoutAllowances": 25,
+    "allowances": {
+      "a written-out address became clickable": 1
+    },
+    "siteErrors": [],
+    "headingAddresses": 1205,
+    "headingAddressesKept": 1086
+  },
+  "fastmcp": {
+    "pages": 402,
+    "passed": 0,
+    "failedBy": {
+      "navigation": 402,
+      "text": 133,
+      "left behind": 21,
+      "code": 19,
+      "headings": 19,
+      "callouts": 15,
+      "tabs": 14,
+      "links": 11,
+      "images": 6,
+      "math": 4,
+      "builds": 1
+    },
+    "onlyFailure": {
+      "navigation": 257
+    },
+    "passedWithoutAllowances": 0,
+    "allowances": {},
+    "siteErrors": ["docs.config.json"],
+    "headingAddresses": 3654,
+    "headingAddressesKept": 3331
+  },
+  "modelcontextprotocol": {
+    "pages": 165,
+    "passed": 3,
+    "failedBy": {
+      "navigation": 150,
+      "address": 105,
+      "text": 69,
+      "redirects": 67,
+      "builds": 65,
+      "links": 25,
+      "headings": 15,
+      "tabs": 9,
+      "images": 4,
+      "callouts": 3,
+      "code": 2,
+      "left behind": 1
+    },
+    "onlyFailure": {
+      "navigation": 29,
+      "builds": 1,
+      "links": 1
+    },
+    "passedWithoutAllowances": 3,
+    "allowances": {},
+    "siteErrors": ["redirects.txt"],
+    "headingAddresses": 2746,
+    "headingAddressesKept": 2380
+  },
+  "optimism": {
+    "pages": 211,
+    "passed": 0,
+    "failedBy": {
+      "navigation": 211,
+      "text": 87,
+      "headings": 77,
+      "builds": 51,
+      "links": 45,
+      "callouts": 19,
+      "tabs": 9,
+      "left behind": 6,
+      "code": 4,
+      "tables": 3,
+      "address": 2,
+      "math": 2,
+      "title": 1
+    },
+    "onlyFailure": {
+      "navigation": 88
+    },
+    "passedWithoutAllowances": 0,
+    "allowances": {},
+    "siteErrors": ["redirects.txt"],
+    "headingAddresses": 2623,
+    "headingAddressesKept": 1854
+  },
+  "redux": {
+    "pages": 84,
+    "passed": 0,
+    "failedBy": {
+      "builds": 84
+    },
+    "onlyFailure": {
+      "builds": 84
+    },
+    "passedWithoutAllowances": 0,
+    "allowances": {},
+    "siteErrors": ["The docs path \"../docs\" is outside the project, so it was not read."]
+  },
+  "bitwarden-contributing": {
+    "pages": 244,
+    "passed": 0,
+    "failedBy": {
+      "navigation": 243,
+      "left behind": 70,
+      "callouts": 35,
+      "text": 23,
+      "code": 10,
+      "title": 8,
+      "links": 4,
+      "address": 3,
+      "tabs": 2,
+      "builds": 1,
+      "headings": 1
+    },
+    "onlyFailure": {
+      "navigation": 132
+    },
+    "passedWithoutAllowances": 0,
+    "allowances": {},
+    "siteErrors": [],
+    "headingAddresses": 1789,
+    "headingAddressesKept": 1427
+  },
+  "safe": {
+    "pages": 308,
+    "passed": 33,
+    "failedBy": {
+      "text": 233,
+      "title": 117,
+      "left behind": 84,
+      "redirects": 57,
+      "headings": 29,
+      "navigation": 14,
+      "tabs": 12,
+      "links": 10,
+      "builds": 5,
+      "images": 5,
+      "address": 3,
+      "tables": 1
+    },
+    "onlyFailure": {
+      "text": 84,
+      "title": 15,
+      "redirects": 8,
+      "left behind": 5,
+      "headings": 2
+    },
+    "passedWithoutAllowances": 33,
+    "allowances": {},
+    "siteErrors": [],
+    "headingAddresses": 1982,
+    "headingAddressesKept": 1175
+  },
+  "gitbook-docs": {
+    "pages": 200,
+    "passed": 35,
+    "failedBy": {
+      "navigation": 117,
+      "builds": 98,
+      "images": 83,
+      "text": 34,
+      "links": 26,
+      "code": 15,
+      "title": 10,
+      "left behind": 8,
+      "tabs": 4,
+      "math": 2
+    },
+    "onlyFailure": {
+      "navigation": 42,
+      "text": 1,
+      "title": 1
+    },
+    "passedWithoutAllowances": 35,
+    "allowances": {},
+    "siteErrors": [],
+    "headingAddresses": 1727,
+    "headingAddressesKept": 1252
+  },
+  "honkit": {
+    "pages": 26,
+    "passed": 0,
+    "failedBy": {
+      "navigation": 26,
+      "address": 22,
+      "title": 15,
+      "builds": 3,
+      "text": 2,
+      "headings": 2,
+      "code": 1
+    },
+    "onlyFailure": {
+      "navigation": 1
+    },
+    "passedWithoutAllowances": 0,
+    "allowances": {},
+    "siteErrors": [],
+    "headingAddresses": 158,
+    "headingAddressesKept": 98
+  },
+  "traefik": {
+    "pages": 169,
+    "passed": 1,
+    "failedBy": {
+      "navigation": 159,
+      "title": 138,
+      "text": 138,
+      "code": 126,
+      "callouts": 83,
+      "headings": 82,
+      "left behind": 55,
+      "links": 38,
+      "tables": 32,
+      "tabs": 3
+    },
+    "onlyFailure": {
+      "navigation": 8,
+      "title": 2
+    },
+    "passedWithoutAllowances": 0,
+    "allowances": {
+      "the page's own description under its title": 1
+    },
+    "siteErrors": [],
+    "headingAddresses": 1625,
+    "headingAddressesKept": 1181
+  },
+  "mealie": {
+    "pages": 42,
+    "passed": 0,
+    "failedBy": {
+      "navigation": 41,
+      "title": 21,
+      "text": 17,
+      "callouts": 13,
+      "address": 6,
+      "headings": 2,
+      "code": 2,
+      "links": 1,
+      "tables": 1,
+      "tabs": 1,
+      "left behind": 1
+    },
+    "onlyFailure": {
+      "navigation": 1,
+      "left behind": 1
+    },
+    "passedWithoutAllowances": 0,
+    "allowances": {},
+    "siteErrors": [],
+    "headingAddresses": 280,
+    "headingAddressesKept": 230
+  },
+  "django-ninja": {
+    "pages": 59,
+    "passed": 35,
+    "failedBy": {
+      "navigation": 12,
+      "text": 11,
+      "callouts": 10,
+      "tables": 3,
+      "title": 2,
+      "builds": 1,
+      "tabs": 1
+    },
+    "onlyFailure": {
+      "navigation": 8,
+      "title": 1
+    },
+    "passedWithoutAllowances": 34,
+    "allowances": {
+      "a list the original did not draw": 1
+    },
+    "siteErrors": [],
+    "headingAddresses": 494,
+    "headingAddressesKept": 426
+  },
+  "openhands": {
+    "pages": 439,
+    "passed": 0,
+    "failedBy": {
+      "navigation": 439,
+      "text": 243,
+      "headings": 113,
+      "links": 112,
+      "callouts": 86,
+      "code": 62,
+      "tabs": 50,
+      "address": 40,
+      "builds": 15,
+      "left behind": 10,
+      "redirects": 4,
+      "images": 3,
+      "title": 2
+    },
+    "onlyFailure": {
+      "navigation": 162
+    },
+    "passedWithoutAllowances": 0,
+    "allowances": {},
+    "siteErrors": ["redirects.txt"],
+    "headingAddresses": 5102,
+    "headingAddressesKept": 4055
+  },
+  "zenstack": {
+    "pages": 121,
+    "passed": 0,
+    "failedBy": {
+      "address": 121,
+      "left behind": 75,
+      "callouts": 37,
+      "text": 23,
+      "navigation": 22,
+      "title": 16,
+      "links": 10,
+      "code": 9,
+      "headings": 8,
+      "builds": 5,
+      "tabs": 3,
+      "tables": 2
+    },
+    "onlyFailure": {
+      "address": 26
+    },
+    "passedWithoutAllowances": 0,
+    "allowances": {},
+    "siteErrors": [],
+    "headingAddresses": 729,
+    "headingAddressesKept": 514
+  }
+}

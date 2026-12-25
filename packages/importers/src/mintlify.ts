@@ -17,12 +17,12 @@ import {
 } from 'node:fs';
 import path from 'node:path';
 import { parsePage } from '@mdxnew/compiler';
-import { frontMatterSchema } from '@mdxnew/content-model';
+import { frontMatterSchema, type NavEntry } from '@mdxnew/content-model';
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
 import { anchorMap, type LinkFixer, rewriteLinks, routeOf } from './links.ts';
 import { closesFence, fenceOf, toMdx } from './markdown.ts';
 import type { ImportResult } from './mkdocs.ts';
-import { inside } from './paths.ts';
+import { inside, insideReal } from './paths.ts';
 import { type ImportReport, note, reportMarkdown } from './report.ts';
 
 export interface MintlifyOptions {
@@ -39,16 +39,6 @@ const PAGE = /\.(md|mdx|markdown)$/i;
 const EXTERNAL = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i;
 /** Snippets are included into pages, so they are neither pages nor assets of their own. */
 const SNIPPET = /^snippets\//i;
-/**
- * A placeholder around a numbered step's title, until the steps group can count it. A
- * private-use character, so a real page can hardly contain it by accident.
- */
-const STEP_MARK = '\uE000';
-const stepMarker = (line: string): string | null => {
-  const open = `${STEP_MARK}STEP`;
-  if (!line.startsWith(open) || !line.endsWith(STEP_MARK)) return null;
-  return line.slice(open.length, -STEP_MARK.length);
-};
 
 /**
  * Every file under `folder`, as paths relative to it with forward slashes. Hidden entries
@@ -606,11 +596,15 @@ function render(tag: string, attrs: string, body: string[], context: ConvertCont
     case 'Accordion':
     case 'Expandable': {
       count(report, 'accordions');
-      note(report.warnings, file, 'An accordion became an open callout; it no longer folds.');
-      const lines = ['> [!NOTE]'];
-      if (title) lines.push(`> **${title}**`, '>');
-      for (const line of convertBody(dedent(body), context)) lines.push(line ? `> ${line}` : '>');
-      return lines;
+      const open = /\bdefaultOpen(?:\s*=\s*(?:\{\s*true\s*\}|"true"|'true'))?(?=\s|$)/.test(attrs);
+      const label = escapeAttribute(title ?? (tag === 'Expandable' ? 'Properties' : 'Details'));
+      return [
+        `<Accordion title="${label}"${open ? ' open' : ''}>`,
+        '',
+        ...convertBody(dedent(body), context),
+        '',
+        '</Accordion>',
+      ];
     }
     case 'AccordionGroup':
       return convertBody(dedent(body), context);
@@ -632,20 +626,13 @@ function render(tag: string, attrs: string, body: string[], context: ConvertCont
     case 'Cards':
       count(report, 'card groups');
       return convertBody(dedent(body), context);
-    case 'Steps': {
-      const converted = convertBody(dedent(body), { ...context, steps: true });
-      let number = 0;
-      return converted.map((line) => {
-        const marker = stepMarker(line);
-        if (marker === null) return line;
-        number += 1;
-        return marker ? `### ${number}. ${marker}` : `### ${number}.`;
-      });
-    }
+    case 'Steps':
+      return ['<Steps>', '', ...convertBody(dedent(body), { ...context, steps: true }), '', '</Steps>'];
     case 'Step': {
       count(report, 'steps');
       const inner = convertBody(dedent(body), context);
-      if (context.steps) return [`${STEP_MARK}STEP${title ?? ''}${STEP_MARK}`, '', ...inner, ''];
+      if (context.steps)
+        return [`<Step title="${escapeAttribute(title ?? 'Step')}">`, '', ...inner, '', '</Step>'];
       note(report.warnings, file, 'A step outside a steps group became a heading.');
       return [title ? `### ${title}` : '### Step', '', ...inner, ''];
     }
@@ -902,32 +889,21 @@ export function importMintlify(options: MintlifyOptions): ImportResult {
     return undefined;
   };
 
-  // ---- navigation, before the pages, because a nav title is the page's title
-  interface FolderMeta {
-    title?: string;
-    order: string[];
-  }
-  const folders = new Map<string, FolderMeta>();
-  const folder = (key: string): FolderMeta => {
-    let meta = folders.get(key);
-    if (!meta) {
-      meta = { order: [] };
-      folders.set(key, meta);
-    }
-    return meta;
-  };
+  // ---- navigation, before the pages, because a nav entry can label a page without a heading
   const navTitles = new Map<string, string>();
   const navbarLinks: { label: string; href: string }[] = [];
 
-  const addPage = (entry: string, title?: string) => {
+  const toPageKey = (file: string): string => file.replace(PAGE, '');
+
+  const addPage = (entry: string, title?: string): NavEntry | null => {
     if (EXTERNAL.test(entry)) {
       navbarLinks.push({ label: title ?? entry, href: entry });
-      return;
+      return null;
     }
     const file = resolvePage(entry);
     if (!file) {
       note(report.warnings, configName, `The navigation lists "${entry}", but there is no such page.`);
-      return;
+      return null;
     }
     if (title) {
       const before = navTitles.get(file);
@@ -939,85 +915,58 @@ export function importMintlify(options: MintlifyOptions): ImportResult {
         );
       navTitles.set(file, title);
     }
-    const segments = file.split('/');
-    if (/^index\.(md|mdx|markdown)$/i.test(segments.at(-1)!)) segments.pop();
-    else segments[segments.length - 1] = segments.at(-1)!.replace(PAGE, '');
-    for (let at = 0; at < segments.length; at++) {
-      const meta = folder(segments.slice(0, at).join('/'));
-      const name = segments[at]!;
-      if (!meta.order.includes(name)) meta.order.push(name);
-    }
+    const key = toPageKey(file);
+    return title ? { title, page: key } : key;
   };
 
-  /** The page files under a navigation entry, in order, for naming their folder. */
-  const collectPages = (item: unknown, into: string[]): void => {
+  const realRoot = realpathSync(root);
+  const buildNav = (item: unknown, depth = 0): NavEntry[] => {
+    if (depth > 8) return [];
     if (typeof item === 'string') {
-      const file = resolvePage(item);
-      if (file) into.push(file);
-      return;
+      const page = addPage(item);
+      return page ? [page] : [];
     }
-    if (Array.isArray(item)) {
-      for (const one of item) collectPages(one, into);
-      return;
-    }
-    if (!item || typeof item !== 'object') return;
-    const entry = item as Record<string, unknown>;
-    if (typeof entry.page === 'string') {
-      collectPages(entry.page, into);
-      return;
-    }
-    for (const value of Object.values(entry)) collectPages(value, into);
-  };
-
-  /** Gives a section's title to the one folder its pages live in, when there is one. */
-  const nameFolder = (title: string, items: unknown[]): void => {
-    const below: string[] = [];
-    collectPages(items, below);
-    const parents = new Set(below.map((page) => path.posix.dirname(page)));
-    const owner = parents.size === 1 ? [...parents][0]!.replace(/^\.$/, '') : null;
-    if (owner === '') {
-      // The root folder has no sidebar entry to name, so a section there is only a
-      // grouping in the settings file; nothing is lost by not keeping it.
-    } else if (owner !== null) {
-      const meta = folder(owner);
-      if (!meta.title) meta.title = title;
-      else if (meta.title !== title)
-        note(
-          report.warnings,
-          `${owner}/_meta.json`,
-          `The section "${title}" was not kept: the folder is already called "${meta.title}".`,
-        );
-    } else if (below.length) {
-      note(
-        report.warnings,
-        configName,
-        `The section "${title}" groups pages from several folders, so it cannot be kept as a group. Its pages keep their order inside their own folders.`,
-      );
-    }
-  };
-
-  const walkNav = (item: unknown, section?: string): void => {
-    if (typeof item === 'string') {
-      addPage(item);
-      return;
-    }
-    if (Array.isArray(item)) {
-      if (section) nameFolder(section, item);
-      for (const one of item) walkNav(one);
-      return;
-    }
+    if (Array.isArray(item)) return item.flatMap((one) => buildNav(one, depth));
     if (!item || typeof item !== 'object') {
       note(
         report.warnings,
         configName,
         `The navigation entry ${JSON.stringify(item)} is not a page, a section or a link, so it was ignored.`,
       );
-      return;
+      return [];
     }
     const entry = item as Record<string, unknown>;
+    if (typeof entry.$ref === 'string') {
+      const target = path.resolve(root, entry.$ref);
+      if (!inside(root, target) || !existsSync(target)) {
+        note(
+          report.warnings,
+          configName,
+          `The navigation reference "${entry.$ref}" was not found or is outside the project, so it was ignored.`,
+        );
+        return [];
+      }
+      try {
+        if (!statSync(target).isFile() || !inside(realRoot, realpathSync(target))) return [];
+        const linked: unknown = JSON.parse(readFileSync(target, 'utf8'));
+        const merged = Array.isArray(linked)
+          ? linked
+          : isMapping(linked)
+            ? { ...entry, $ref: undefined, ...linked }
+            : null;
+        return merged ? buildNav(merged, depth + 1) : [];
+      } catch {
+        note(
+          report.warnings,
+          configName,
+          `The navigation reference "${entry.$ref}" could not be read, so it was ignored.`,
+        );
+        return [];
+      }
+    }
     if (typeof entry.page === 'string') {
-      addPage(entry.page, typeof entry.title === 'string' ? entry.title : undefined);
-      return;
+      const page = addPage(entry.page, typeof entry.title === 'string' ? entry.title : undefined);
+      return page ? [page] : [];
     }
     const href =
       typeof entry.href === 'string' ? entry.href : typeof entry.url === 'string' ? entry.url : undefined;
@@ -1026,34 +975,59 @@ export function importMintlify(options: MintlifyOptions): ImportResult {
         .map((key) => entry[key])
         .find((value) => typeof value === 'string') as string | undefined;
       navbarLinks.push({ label: label ?? href, href });
-      return;
+      return [];
     }
     const title = ['group', 'tab', 'dropdown', 'anchor', 'section']
       .map((key) => entry[key])
       .find((value) => typeof value === 'string') as string | undefined;
+    const children: NavEntry[] = [];
     let walked = false;
-    for (const key of ['pages', 'groups', 'tabs', 'anchors', 'dropdowns', 'items', 'navigation', 'global']) {
+    for (const key of ['versions', 'languages']) {
+      const list = entry[key];
+      if (!Array.isArray(list) || !list.length) continue;
+      // Show only the default (or first) version/language so older trees don't leak into the sidebar.
+      const picked = list.find((one) => isMapping(one) && one.default === true) ?? list[0];
+      children.push(...buildNav(picked, depth));
+      walked = true;
+    }
+    for (const key of [
+      'pages',
+      'groups',
+      'tabs',
+      'anchors',
+      'dropdowns',
+      'products',
+      'items',
+      'navigation',
+      'global',
+    ]) {
       if (entry[key] === undefined) continue;
-      walkNav(entry[key], key === 'pages' ? title : undefined);
+      children.push(...buildNav(entry[key], depth));
       walked = true;
     }
     if (!walked) {
       // An older settings file may write a section as { "Title": [pages] }.
+      const legacy: NavEntry[] = [];
       for (const [key, value] of Object.entries(entry)) {
         if (!Array.isArray(value)) continue;
-        nameFolder(key, value);
-        walkNav(value);
+        const items = buildNav(value, depth);
+        if (items.length) legacy.push({ title: key, items });
         walked = true;
       }
+      if (walked) return legacy;
     }
-    if (!walked)
+    if (!walked) {
       note(
         report.warnings,
         configName,
         `The navigation entry ${JSON.stringify(item)} could not be read, so it was ignored.`,
       );
+      return [];
+    }
+    if (!children.length) return [];
+    return title ? [{ title, items: children }] : children;
   };
-  if (settings.navigation !== undefined) walkNav(settings.navigation);
+  const navEntries = settings.navigation !== undefined ? buildNav(settings.navigation) : [];
 
   // ---- OpenAPI specs, which are copied but not rendered
   const specs: string[] = [];
@@ -1093,6 +1067,14 @@ export function importMintlify(options: MintlifyOptions): ImportResult {
       note(report.warnings, configName, `The OpenAPI spec "${raw}" was not found, so it was not copied.`);
       continue;
     }
+    if (!insideReal(root, full) || !statSync(full).isFile()) {
+      note(
+        report.warnings,
+        configName,
+        `The OpenAPI spec "${raw}" is outside the project, so it was not copied.`,
+      );
+      continue;
+    }
     specSet.add(path.relative(root, full).split(path.sep).join('/'));
   }
 
@@ -1119,7 +1101,7 @@ export function importMintlify(options: MintlifyOptions): ImportResult {
     const heading = firstHeading(lines, front ? front.end + 1 : 0);
     const navTitle = navTitles.get(file);
     const existing = frontMatterTitle(text);
-    const title = existing ?? navTitle ?? heading?.text;
+    const title = existing ?? (heading?.text || undefined) ?? navTitle;
     if (navTitle && existing && navTitle !== existing)
       note(
         report.warnings,
@@ -1143,9 +1125,17 @@ export function importMintlify(options: MintlifyOptions): ImportResult {
     }
 
     const read = (relative: string): string | null => {
+      const realRoot = realpathSync(root);
       for (const base of [root, path.dirname(source)]) {
         const candidate = path.resolve(base, relative);
-        if (existsSync(candidate) && statSync(candidate).isFile()) return readFileSync(candidate, 'utf8');
+        if (!inside(root, candidate) || !existsSync(candidate)) continue;
+        try {
+          if (!statSync(candidate).isFile()) continue;
+          if (!inside(realRoot, realpathSync(candidate))) continue;
+          return readFileSync(candidate, 'utf8');
+        } catch {
+          // A broken symlink or unreadable file is treated as missing.
+        }
       }
       return null;
     };
@@ -1237,8 +1227,173 @@ export function importMintlify(options: MintlifyOptions): ImportResult {
         .replace(/((?:href|src)=(["']))([^"']+?)\.mdx(?=\2)/g, '$1$3'),
     );
 
+  // ---- redirects (resolved before writing pages so internal links to moved pages stay working)
+  const redirects: string[] = [];
+  const segmentOf = (name: string): string =>
+    name
+      .replace(/^\d+[-_.](?=.)/, '')
+      .replace(/\s+/g, '-')
+      .replace(/[?#%]/g, '')
+      .toLowerCase();
+  // A page address as the engine writes routes: lowercased, ordering prefixes dropped, no trailing slash.
+  const addressOf = (file: string): string => {
+    const parts = file.replace(PAGE, '').split('/').filter(Boolean).map(segmentOf);
+    const last = parts.at(-1);
+    if (last === 'index' || last === 'readme') parts.pop();
+    return parts.length ? `/${parts.join('/')}` : '/';
+  };
+  const seenRedirects = new Set<string>();
+  const pushRedirect = (from: string, to: string) => {
+    if (from === to || seenRedirects.has(from)) return;
+    seenRedirects.add(from);
+    redirects.push(`${from} ${to}`);
+  };
   for (const page of convertedPages) {
-    const text = rewriteLinks(withoutMdxExtension(page.text), page.file, fixer, anchors);
+    const oldRoute = routeOf(page.file.replace(/\.mdx$/i, '.md')).replace(/\/$/, '') || '/';
+    const newRoute = addressOf(page.file);
+    if (oldRoute !== newRoute) pushRedirect(oldRoute, newRoute);
+  }
+  const redirectAddress = (value: string, target: boolean): string => {
+    if (EXTERNAL.test(value)) return value;
+    const cut = /^([^#?]*)(.*)$/.exec(value)!;
+    let address = cut[1]!;
+    const suffix = cut[2]!;
+    const clean = address.replace(/^\.?\//, '').replace(/\/$/, '');
+    // A destination may name the page with its file extension ("/guide/start.md"), which
+    // is the page's address only after the extension is dropped.
+    const file = target ? (resolvePage(clean) ?? resolvePage(clean.replace(PAGE, ''))) : undefined;
+    if (file) address = addressOf(file);
+    else address = clean ? `/${clean}` : '/';
+    return `${address}${suffix}`;
+  };
+  // A settings file may keep its redirects in another file, as { "$ref": "./redirects.json" }.
+  let redirectsSetting: unknown = settings.redirects;
+  for (
+    let hops = 0;
+    hops < 5 && isMapping(redirectsSetting) && typeof redirectsSetting.$ref === 'string';
+    hops += 1
+  ) {
+    const reference = redirectsSetting.$ref;
+    const target = path.resolve(root, reference);
+    if (!inside(root, target) || (existsSync(target) && !insideReal(root, target))) {
+      note(
+        report.warnings,
+        configName,
+        `The redirects file "${reference}" is outside the project, so no redirects were written.`,
+      );
+      redirectsSetting = undefined;
+      break;
+    }
+    try {
+      redirectsSetting = JSON.parse(readFileSync(target, 'utf8'));
+    } catch {
+      note(
+        report.warnings,
+        configName,
+        `The redirects file "${reference}" could not be read, so no redirects were written.`,
+      );
+      redirectsSetting = undefined;
+    }
+  }
+  const redirectPairs: { from: unknown; to: unknown }[] = [];
+  if (Array.isArray(redirectsSetting)) {
+    for (const entry of redirectsSetting) {
+      if (Array.isArray(entry)) redirectPairs.push({ from: entry[0], to: entry[1] });
+      else if (isMapping(entry))
+        redirectPairs.push({
+          from: entry.source ?? entry.from ?? entry.old,
+          to: entry.destination ?? entry.to ?? entry.new,
+        });
+    }
+  } else if (isMapping(redirectsSetting)) {
+    for (const [from, to] of Object.entries(redirectsSetting)) redirectPairs.push({ from, to });
+  }
+  const rawRedirects = new Map<string, string>();
+  const knownRoutes = new Set(convertedPages.map((page) => addressOf(page.file)));
+  for (const { from: rawFrom, to: rawTo } of redirectPairs) {
+    if (typeof rawFrom !== 'string' || typeof rawTo !== 'string') {
+      note(report.warnings, configName, 'A redirect without both a source and a target was not written.');
+      continue;
+    }
+    let from = rawFrom;
+    let to = rawTo;
+    // Mintlify writes a moving section as "/agent/workflows/:page" → "/automations/:page";
+    // this project writes the same move as a trailing "*" on both sides.
+    const placeholder = /\/:([\w-]+)$/;
+    const fromName = placeholder.exec(from)?.[1];
+    const toName = placeholder.exec(to)?.[1];
+    if (fromName || toName) {
+      if (fromName && fromName === toName) {
+        from = from.replace(placeholder, '/*');
+        to = to.replace(placeholder, '/*');
+      } else {
+        note(
+          report.warnings,
+          configName,
+          `The redirect "${from}" to "${to}" uses a placeholder this project cannot write, so it was left out.`,
+        );
+        continue;
+      }
+    }
+    rawRedirects.set(redirectAddress(from, false), redirectAddress(to, true));
+  }
+  const resolvedRedirects = new Map<string, string>();
+  for (const [from, initial] of rawRedirects) {
+    let to = initial;
+    const seen = new Set([from]);
+    while (!EXTERNAL.test(to) && !to.endsWith('/*') && rawRedirects.has(to.split(/[?#]/)[0]!)) {
+      const next = rawRedirects.get(to.split(/[?#]/)[0]!)!;
+      if (seen.has(next)) {
+        to = '';
+        break;
+      }
+      seen.add(next);
+      to = next;
+    }
+    if (!to || from === to) continue;
+    const base = to.split(/[?#]/)[0]!;
+    if (!EXTERNAL.test(to) && !base.endsWith('*') && !knownRoutes.has(base)) {
+      note(
+        report.warnings,
+        configName,
+        `The redirect from "${from}" to "${to}" was skipped: there is no page at "${base}".`,
+      );
+      continue;
+    }
+    pushRedirect(from, to);
+    if (!from.endsWith('/*') && !to.endsWith('/*')) resolvedRedirects.set(from, to);
+  }
+
+  // Rewrite internal links that still point to a redirect source so they land on the live page.
+  const applyRedirects = (value: string): string => {
+    if (!resolvedRedirects.size) return value;
+    const mapTarget = (target: string): string => {
+      if (EXTERNAL.test(target) || target.startsWith('#')) return target;
+      const cut = /^([^#?]*)(.*)$/.exec(target)!;
+      const key = cut[1]!.replace(/\/$/, '') || '/';
+      if (knownRoutes.has(key)) return target;
+      const dest = resolvedRedirects.get(key) ?? resolvedRedirects.get(key.toLowerCase());
+      if (!dest) return target;
+      return cut[2] && !/[#?]/.test(dest) ? `${dest}${cut[2]}` : dest;
+    };
+    return outsideFences(value, (line) =>
+      line
+        .replace(/(\]\()([^)\s]+)(?=[)\s])/g, (whole, prefix: string, target: string) => {
+          const next = mapTarget(target);
+          return next === target ? whole : `${prefix}${next}`;
+        })
+        .replace(
+          /((?:href|src)=(["']))([^"']+)(?=\2)/g,
+          (whole, prefix: string, _quote: string, target: string) => {
+            const next = mapTarget(target);
+            return next === target ? whole : `${prefix}${next}`;
+          },
+        ),
+    );
+  };
+
+  for (const page of convertedPages) {
+    const text = rewriteLinks(applyRedirects(withoutMdxExtension(page.text)), page.file, fixer, anchors);
     const output = path.posix.join('docs', page.name);
     if (!claim(output, page.file)) continue;
     write(path.join(outDocs, page.name), text);
@@ -1246,15 +1401,12 @@ export function importMintlify(options: MintlifyOptions): ImportResult {
     filesWritten.push(output);
   }
 
-  for (const [key, meta] of folders) {
-    if (!meta.title && !meta.order.length) continue;
-    const data: Record<string, unknown> = {};
-    if (key && meta.title) data.title = meta.title;
-    if (meta.order.length) data.order = meta.order;
-    const output = path.posix.join('docs', key, '_meta.json');
-    if (!claim(output, `${configName} (navigation)`)) continue;
-    write(path.join(outDocs, key, '_meta.json'), `${JSON.stringify(data, null, 2)}\n`);
-    filesWritten.push(output);
+  if (navEntries.length) {
+    const output = path.posix.join('docs', '_meta.json');
+    if (claim(output, `${configName} (navigation)`)) {
+      write(path.join(outDocs, '_meta.json'), `${JSON.stringify({ nav: navEntries }, null, 2)}\n`);
+      filesWritten.push(output);
+    }
   }
 
   for (const file of assets) {
@@ -1293,6 +1445,9 @@ export function importMintlify(options: MintlifyOptions): ImportResult {
   const navLinks = [...navbarLinks];
   if (isMapping(settings.navbar)) navLinks.push(...linkList(settings.navbar.links, 'label', 'href'));
   navLinks.push(...linkList(settings.topbarLinks, 'name', 'url'));
+  const nonEmptyLinks = navLinks
+    .map((entry) => ({ label: entry.label.trim() || entry.href, href: entry.href }))
+    .filter((entry) => entry.label && entry.href);
   let primary: { label: string; href: string } | undefined;
   if (isMapping(settings.navbar) && isMapping(settings.navbar.primary)) {
     const button = settings.navbar.primary;
@@ -1304,8 +1459,8 @@ export function importMintlify(options: MintlifyOptions): ImportResult {
     if (typeof button.url === 'string')
       primary = { label: typeof button.name === 'string' ? button.name : button.url, href: button.url };
   }
-  const uniqueLinks = navLinks.filter(
-    (link, at) => navLinks.findIndex((one) => one.href === link.href && one.label === link.label) === at,
+  const uniqueLinks = nonEmptyLinks.filter(
+    (link, at) => nonEmptyLinks.findIndex((one) => one.href === link.href && one.label === link.label) === at,
   );
   if (uniqueLinks.length || primary) config.navbar = { links: uniqueLinks, ...(primary ? { primary } : {}) };
 
@@ -1379,83 +1534,6 @@ export function importMintlify(options: MintlifyOptions): ImportResult {
   write(path.join(out, 'docs.config.json'), `${JSON.stringify(config, null, 2)}\n`);
   filesWritten.push('docs.config.json');
 
-  // ---- redirects
-  const redirects: string[] = [];
-  // A page address as the engine writes routes: no trailing slash ("/guide/start", "/").
-  const addressOf = (file: string): string =>
-    routeOf(file.replace(/\.mdx$/i, '.md')).replace(/\/$/, '') || '/';
-  const redirectAddress = (value: string, target: boolean): string => {
-    if (EXTERNAL.test(value)) return value;
-    const cut = /^([^#?]*)(.*)$/.exec(value)!;
-    let address = cut[1]!;
-    const suffix = cut[2]!;
-    const clean = address.replace(/^\.?\//, '').replace(/\/$/, '');
-    // A destination may name the page with its file extension ("/guide/start.md"), which
-    // is the page's address only after the extension is dropped.
-    const file = target ? (resolvePage(clean) ?? resolvePage(clean.replace(PAGE, ''))) : undefined;
-    if (file) address = addressOf(file);
-    else address = clean ? `/${clean}` : '/';
-    return `${address}${suffix}`;
-  };
-  // A settings file may keep its redirects in another file, as { "$ref": "./redirects.json" }.
-  let redirectsSetting: unknown = settings.redirects;
-  for (
-    let hops = 0;
-    hops < 5 && isMapping(redirectsSetting) && typeof redirectsSetting.$ref === 'string';
-    hops += 1
-  ) {
-    const reference = redirectsSetting.$ref;
-    try {
-      redirectsSetting = JSON.parse(readFileSync(path.resolve(root, reference), 'utf8'));
-    } catch {
-      note(
-        report.warnings,
-        configName,
-        `The redirects file "${reference}" could not be read, so no redirects were written.`,
-      );
-      redirectsSetting = undefined;
-    }
-  }
-  const redirectPairs: { from: unknown; to: unknown }[] = [];
-  if (Array.isArray(redirectsSetting)) {
-    for (const entry of redirectsSetting) {
-      if (Array.isArray(entry)) redirectPairs.push({ from: entry[0], to: entry[1] });
-      else if (isMapping(entry))
-        redirectPairs.push({
-          from: entry.source ?? entry.from ?? entry.old,
-          to: entry.destination ?? entry.to ?? entry.new,
-        });
-    }
-  } else if (isMapping(redirectsSetting)) {
-    for (const [from, to] of Object.entries(redirectsSetting)) redirectPairs.push({ from, to });
-  }
-  for (const { from: rawFrom, to: rawTo } of redirectPairs) {
-    if (typeof rawFrom !== 'string' || typeof rawTo !== 'string') {
-      note(report.warnings, configName, 'A redirect without both a source and a target was not written.');
-      continue;
-    }
-    let from = rawFrom;
-    let to = rawTo;
-    // Mintlify writes a moving section as "/agent/workflows/:page" → "/automations/:page";
-    // this project writes the same move as a trailing "*" on both sides.
-    const placeholder = /\/:([\w-]+)$/;
-    const fromName = placeholder.exec(from)?.[1];
-    const toName = placeholder.exec(to)?.[1];
-    if (fromName || toName) {
-      if (fromName && fromName === toName) {
-        from = from.replace(placeholder, '/*');
-        to = to.replace(placeholder, '/*');
-      } else {
-        note(
-          report.warnings,
-          configName,
-          `The redirect "${from}" to "${to}" uses a placeholder this project cannot write, so it was left out.`,
-        );
-        continue;
-      }
-    }
-    redirects.push(`${redirectAddress(from, false)} ${redirectAddress(to, true)}`);
-  }
   if (redirects.length) {
     write(path.join(out, 'redirects.txt'), `${redirects.join('\n')}\n`);
     filesWritten.push('redirects.txt');

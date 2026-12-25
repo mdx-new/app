@@ -31,6 +31,7 @@ const ALLOWED = [
   'sharp',
   'shiki',
   'tailwindcss',
+  'temml',
   'yaml',
   // The dashboard (react is also used to draw a project's own components)
   '@tanstack/react-query',

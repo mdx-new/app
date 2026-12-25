@@ -17,16 +17,19 @@ import {
 } from 'node:fs';
 import path from 'node:path';
 import { parsePage } from '@mdxnew/compiler';
-import { frontMatterSchema } from '@mdxnew/content-model';
+import { frontMatterSchema, type NavEntry } from '@mdxnew/content-model';
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
 import { anchorMap, type LinkFixer, rewriteLinks, routeOf } from './links.ts';
-import { closesFence, convertMarkdown, fenceOf, needsMdx, toMdx } from './markdown.ts';
-import { inside } from './paths.ts';
+import { closesFence, fenceOf, needsMdx, toMdx } from './markdown.ts';
+import { inside, insideReal } from './paths.ts';
+import { convertPythonMarkdown, expandIncludes } from './python-markdown.ts';
 import { type ImportReport, note, reportMarkdown } from './report.ts';
 
 export interface MkdocsOptions {
   /** The MkDocs project: the folder with mkdocs.yml. */
   root: string;
+  /** Optional wider folder (e.g. the git checkout) that includes like `../../docs_src/` may read from. */
+  repoRoot?: string;
   /** Where the MDX.new project is written. Must be empty, or missing. */
   out: string;
   /** Write into a folder that already has files in it. */
@@ -95,23 +98,90 @@ function write(file: string, content: string | Buffer): void {
   writeFileSync(file, content);
 }
 
-// ---- navigation -------------------------------------------------------------------------
+// ---- settings -------------------------------------------------------------------------
 
-/** What one folder's _meta.json will say. */
-interface FolderMeta {
-  title?: string;
-  order: string[];
+function mergeSettings(
+  base: Record<string, unknown>,
+  extra: Record<string, unknown>,
+): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...base };
+  for (const [key, value] of Object.entries(extra)) {
+    const prev = out[key];
+    out[key] = isMapping(prev) && isMapping(value) ? mergeSettings(prev, value) : value;
+  }
+  return out;
 }
 
-/** The page paths under a nav entry, in order. */
-function navPages(item: unknown): string[] {
-  if (typeof item === 'string') return /^https?:/i.test(item) ? [] : [item];
-  if (Array.isArray(item)) return item.flatMap(navPages);
-  if (item && typeof item === 'object') return Object.values(item).flatMap(navPages);
-  return [];
+/** Reads mkdocs.yml without executing custom tags, resolving INHERIT inside `allowedRoot`. */
+function readSettings(
+  file: string,
+  allowedRoot: string,
+  seen = new Set<string>(),
+): { data: Record<string, unknown>; rawText: string } {
+  const resolved = path.resolve(file);
+  if (seen.has(resolved)) return { data: {}, rawText: '' };
+  seen.add(resolved);
+  const rawText = readFileSync(resolved, 'utf8');
+  const parsed = parseYaml(rawText, { logLevel: 'silent' });
+  const data = isMapping(parsed) ? { ...parsed } : {};
+  if (typeof data.INHERIT === 'string') {
+    const parent = path.resolve(path.dirname(resolved), data.INHERIT);
+    delete data.INHERIT;
+    if (insideReal(allowedRoot, parent) && statSync(parent).isFile()) {
+      const inherited = readSettings(parent, allowedRoot, seen);
+      return {
+        data: mergeSettings(inherited.data, data),
+        rawText: `${inherited.rawText}\n${rawText}`,
+      };
+    }
+  }
+  return { data, rawText };
 }
 
-// ---- pages -----------------------------------------------------------------------------
+/** A plugin or extension list in either MkDocs spelling, as [name, options] pairs. */
+function namedEntries(raw: unknown): [string, Record<string, unknown>][] {
+  if (isMapping(raw)) return Object.entries(raw).map(([name, opts]) => [name, isMapping(opts) ? opts : {}]);
+  if (!Array.isArray(raw)) return [];
+  const out: [string, Record<string, unknown>][] = [];
+  for (const entry of raw) {
+    if (typeof entry === 'string') out.push([entry, {}]);
+    else if (isMapping(entry)) {
+      const first = Object.entries(entry)[0];
+      if (first) out.push([first[0], isMapping(first[1]) ? first[1] : {}]);
+    }
+  }
+  return out;
+}
+
+/** Matches `packages/engine/src/files.ts` so nav keys and uppercase redirects line up. */
+function segmentOf(name: string): string {
+  return name
+    .replace(/^\d+[-_.](?=.)/, '')
+    .replace(/\s+/g, '-')
+    .replace(/[?#%]/g, '')
+    .toLowerCase();
+}
+
+function addressFromFile(file: string): string {
+  const parts = file.replace(PAGE, '').split('/').filter(Boolean).map(segmentOf);
+  const last = parts.at(-1);
+  if (last === 'index' || last === 'readme') parts.pop();
+  return parts.length ? `/${parts.join('/')}` : '/';
+}
+
+function cleanLabel(text: string): string {
+  return text
+    .replace(/[ \t]*\{:?[^{}]*\}[ \t]*$/, '')
+    .replace(/:(?:material|fontawesome|octicons|simple|custom)-[a-z0-9-]+:/g, '')
+    .trim();
+}
+
+function plainHeading(text: string): string {
+  return cleanLabel(text)
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/[`*]|(?<!\w)_|_(?!\w)|<[^>]+>/g, '')
+    .trim();
+}
 
 /** The first level-1 heading outside a code block, from `start` on, with its line number. */
 function firstHeading(lines: string[], start = 0): { text: string; at: number } | null {
@@ -128,7 +198,7 @@ function firstHeading(lines: string[], start = 0): { text: string; at: number } 
       continue;
     }
     const heading = /^#\s+(.+?)\s*#*\s*$/.exec(line);
-    if (heading) return { text: heading[1]!, at };
+    if (heading) return { text: plainHeading(heading[1]!), at };
   }
   return null;
 }
@@ -236,10 +306,36 @@ function frontMatterTitle(text: string): string | undefined {
   return typeof block.value.title === 'string' ? block.value.title : undefined;
 }
 
+/** Strips Python-Markdown's bare `Key: value` header lines when the `meta` extension is on. */
+function readBareMeta(lines: string[]): { end: number; title?: string } | null {
+  let at = 0;
+  let key: string | null = null;
+  let title: string | undefined;
+  let sawAny = false;
+  while (at < lines.length) {
+    const line = lines[at]!;
+    const pair = /^[ ]{0,3}([A-Za-z0-9_-]+):(?:[ \t]+(.*)|[ \t]*)$/.exec(line);
+    const more = /^[ ]{4,}(.+)/.exec(line);
+    if (pair) {
+      key = pair[1]!.toLowerCase();
+      const value = (pair[2] ?? '').trim();
+      if (key === 'title' && value) title = value;
+      sawAny = true;
+    } else if (more && key) {
+      if (key === 'title') title = title ? `${title} ${more[1]!.trim()}` : more[1]!.trim();
+    } else break;
+    at += 1;
+  }
+  if (!sawAny) return null;
+  if (at < lines.length && lines[at]!.trim() !== '') return null;
+  return { end: at, title };
+}
+
 // ---- the import -------------------------------------------------------------------------
 
 export function importMkdocs(options: MkdocsOptions): ImportResult {
   const root = path.resolve(options.root);
+  const allowedRoot = options.repoRoot ? path.resolve(options.repoRoot) : root;
   const out = path.resolve(options.out);
   const configFile = ['mkdocs.yml', 'mkdocs.yaml']
     .map((name) => path.join(root, name))
@@ -248,8 +344,11 @@ export function importMkdocs(options: MkdocsOptions): ImportResult {
   if (existsSync(out) && readdirSync(out).length && !options.force)
     throw new Error(`The folder ${out} is not empty. Choose an empty folder, or pass --force.`);
 
-  const settings = (parseYaml(readFileSync(configFile, 'utf8')) ?? {}) as Record<string, unknown>;
+  const { data: settings, rawText: rawConfigText } = readSettings(configFile, allowedRoot);
+  const unicodeSlugs = /slugify:\s*!!python\/name:[^\n]*(?:uslugify|unicode)/.test(rawConfigText);
   const docsDir = path.resolve(root, typeof settings.docs_dir === 'string' ? settings.docs_dir : 'docs');
+  if (!inside(allowedRoot, docsDir) || (existsSync(docsDir) && !insideReal(allowedRoot, docsDir)))
+    throw new Error(`The docs_dir "${docsDir}" is outside the project, so it was not read.`);
   if (!existsSync(docsDir) || !statSync(docsDir).isDirectory())
     throw new Error(`There is no documentation folder at ${docsDir} (docs_dir).`);
 
@@ -268,89 +367,156 @@ export function importMkdocs(options: MkdocsOptions): ImportResult {
   const pageSet = new Set(pages);
   const filesWritten: string[] = [];
 
-  // ---- navigation, before the pages, because a nav title is the page's title
-  const folders = new Map<string, FolderMeta>();
-  const folder = (key: string): FolderMeta => {
-    let meta = folders.get(key);
-    if (!meta) {
-      meta = { order: [] };
-      folders.set(key, meta);
+  // ---- extensions and plugins
+  const pluginEntries = namedEntries(settings.plugins);
+  const pluginMap = new Map(pluginEntries);
+  const extensionEntries = namedEntries(settings.markdown_extensions);
+  const extensions = new Set<string>();
+  const snippetBases: string[] = [];
+  let dedentSubsections = false;
+  const EXTRA = ['abbr', 'attr_list', 'def_list', 'fenced_code', 'footnotes', 'md_in_html', 'tables'];
+  for (const [rawName, opts] of extensionEntries) {
+    const name = rawName.replace(/^markdown\.extensions\./, '');
+    extensions.add(name);
+    if (name === 'extra') for (const sub of EXTRA) extensions.add(sub);
+    else if (name === 'pymdownx.extra') {
+      for (const sub of EXTRA) extensions.add(sub);
+      extensions.add('pymdownx.superfences');
+      extensions.add('pymdownx.betterem');
+    } else if (name === 'pymdownx.snippets') {
+      if (opts.dedent_subsections === true) dedentSubsections = true;
+      const rawBase = opts.base_path;
+      const bases = typeof rawBase === 'string' ? [rawBase] : Array.isArray(rawBase) ? rawBase : [];
+      for (const base of bases) {
+        if (typeof base !== 'string') continue;
+        const resolved = path.resolve(root, base);
+        if (inside(allowedRoot, resolved)) snippetBases.push(resolved);
+      }
     }
-    return meta;
-  };
+  }
+  const math = extensions.has('pymdownx.arithmatex');
+  const hasMeta = extensions.has('meta');
+  const theme = isMapping(settings.theme) ? settings.theme : {};
+  const annotateAll = Array.isArray(theme.features) && theme.features.includes('content.code.annotate');
+  const literate = pluginMap.get('literate-nav');
+  const realAllowedRoot = realpathSync(allowedRoot);
+
+  // ---- navigation, before the pages, because a nav entry can name a page that has no heading
   const navTitles = new Map<string, string>();
   const navbarLinks: { label: string; href: string }[] = [];
+  const listedInNav = new Set<string>();
 
-  const addPath = (file: string, title?: string) => {
-    const clean = file.replace(/^\.?\//, '');
+  const toPageKey = (clean: string): string => clean.replace(PAGE, '');
+
+  const recordNavPage = (file: string, title?: string): NavEntry | null => {
+    const clean = path.posix.normalize(file.replace(/^\.?\//, ''));
     if (!pageSet.has(clean)) {
       note(report.warnings, 'mkdocs.yml', `The navigation lists "${file}", but there is no such page.`);
-      return;
+      return null;
     }
-    if (title) {
+    listedInNav.add(clean);
+    const cleaned = title === undefined ? undefined : cleanLabel(title) || title.trim();
+    if (cleaned) {
       const before = navTitles.get(clean);
-      if (before !== undefined && before !== title)
+      if (before !== undefined && before !== cleaned)
         note(
           report.warnings,
           'mkdocs.yml',
-          `The navigation lists "${clean}" more than once, as "${before}" and "${title}"; "${title}" was used.`,
+          `The navigation lists "${clean}" more than once, as "${before}" and "${cleaned}"; "${cleaned}" was used.`,
         );
-      navTitles.set(clean, title);
+      navTitles.set(clean, cleaned);
     }
-    const segments = clean.split('/');
-    if (/^index\.(md|markdown)$/i.test(segments.at(-1)!)) segments.pop();
-    else segments[segments.length - 1] = segments.at(-1)!.replace(PAGE, '');
-    for (let at = 0; at < segments.length; at++) {
-      const meta = folder(segments.slice(0, at).join('/'));
-      const name = segments[at]!;
-      if (!meta.order.includes(name)) meta.order.push(name);
-    }
+    const pageKey = toPageKey(clean);
+    return cleaned ? { title: cleaned, page: pageKey } : pageKey;
   };
 
-  const walkNav = (items: unknown[]): void => {
+  const folderNav = (folder: string): unknown[] => {
+    if (!literate) return [];
+    const navFile = typeof literate.nav_file === 'string' ? literate.nav_file : 'SUMMARY.md';
+    const summary = path.resolve(docsDir, folder, navFile);
+    const items: unknown[] = [];
+    const indexPath = path.posix.join(folder, 'index.md');
+    if (literate.implicit_index && pageSet.has(indexPath)) items.push(indexPath);
+    if (insideReal(docsDir, summary) && statSync(summary).isFile()) {
+      const lines = readFileSync(summary, 'utf8').split(/\r?\n/);
+      const parsed: { label: string; target: string }[] = [];
+      for (const line of lines) {
+        const match = /^\s*[*+-]\s*\[([^\]]+)\]\(([^)]+)\)/.exec(line);
+        if (match) parsed.push({ label: match[1]!, target: match[2]! });
+      }
+      for (const { label, target } of parsed) {
+        if (EXTERNAL.test(target)) continue;
+        items.push({ [label]: path.posix.normalize(path.posix.join(folder, target)) });
+      }
+      if (items.length > 1 || !literate.implicit_index) return items;
+    }
+    const dir = folder.replace(/\/$/, '');
+    const rest = pages.filter(
+      (page) =>
+        path.posix.dirname(page) === (dir || '.') && !/(^|\/)(index|README)\.(md|markdown)$/i.test(page),
+    );
+    return items.length
+      ? [...items, ...rest]
+      : pages.filter((page) => path.posix.dirname(page) === (dir || '.'));
+  };
+
+  const buildNav = (items: unknown[], topLevel: boolean): NavEntry[] => {
+    const out: NavEntry[] = [];
     for (const item of items) {
-      if (typeof item === 'string') addPath(item);
-      else if (Array.isArray(item)) walkNav(item);
-      else if (item && typeof item === 'object') {
-        for (const [title, value] of Object.entries(item)) {
-          if (typeof value === 'string') {
-            if (/^https?:/i.test(value)) navbarLinks.push({ label: title, href: value });
-            else addPath(value, title);
-          } else if (Array.isArray(value)) {
-            const below = navPages(value);
-            const parents = new Set(below.map((page) => path.posix.dirname(page.replace(/^\.?\//, ''))));
-            const owner = parents.size === 1 ? [...parents][0]!.replace(/^\.$/, '') : null;
-            if (owner === '') {
-              // The root folder has no sidebar entry to name, so a section there is only
-              // a grouping in mkdocs.yml; nothing is lost by not keeping it.
-            } else if (owner !== null) {
-              const meta = folder(owner);
-              if (!meta.title) meta.title = title;
-              else if (meta.title !== title)
-                note(
-                  report.warnings,
-                  `${owner}/_meta.json`,
-                  `The section "${title}" was not kept: the folder is already called "${meta.title}".`,
-                );
-            } else if (below.length) {
-              note(
-                report.warnings,
-                'mkdocs.yml',
-                `The navigation section "${title}" groups pages from several folders, so it cannot be kept as a group. Its pages keep their order inside their own folders.`,
-              );
+      if (typeof item === 'string') {
+        if (literate && item.endsWith('/')) out.push(...buildNav(folderNav(item), false));
+        else if (literate && item.includes('*')) {
+          const pattern = new RegExp(
+            `^${item
+              .replace(/[.+?^${}()|[\]\\]/g, '\\$&')
+              .replace(/\*\*/g, '.*')
+              .replace(/\*/g, '[^/]*')}$`,
+          );
+          for (const page of pages) {
+            if (pattern.test(page) && !listedInNav.has(page)) {
+              const entry = recordNavPage(page);
+              if (entry) out.push(entry);
             }
-            walkNav(value);
+          }
+        } else {
+          const entry = recordNavPage(item);
+          if (entry) out.push(entry);
+        }
+      } else if (Array.isArray(item)) {
+        out.push(...buildNav(item, false));
+      } else if (isMapping(item)) {
+        for (const [rawTitle, value] of Object.entries(item)) {
+          const title = cleanLabel(rawTitle) || rawTitle.trim();
+          if (typeof value === 'string') {
+            if (/^https?:/i.test(value)) {
+              if (topLevel && title) navbarLinks.push({ label: title, href: value });
+            } else if (literate && value.endsWith('/')) {
+              const children = buildNav(folderNav(value), false);
+              if (title && children.length) out.push({ title, items: children });
+              else out.push(...children);
+            } else {
+              const entry = recordNavPage(value, title);
+              if (entry) out.push(entry);
+            }
+          } else if (Array.isArray(value)) {
+            const children = buildNav(value, false);
+            if (title && children.length) out.push({ title, items: children });
+            else out.push(...children);
           }
         }
-      } else
+      } else {
         note(
           report.warnings,
           'mkdocs.yml',
           `The navigation entry ${JSON.stringify(item)} is not a page, a section or a link, so it was ignored.`,
         );
+      }
     }
+    return out;
   };
-  if (Array.isArray(settings.nav)) walkNav(settings.nav);
+
+  let navEntries: NavEntry[] | undefined;
+  if (Array.isArray(settings.nav)) navEntries = buildNav(settings.nav, true);
   else if (settings.nav !== undefined && settings.nav !== null)
     note(
       report.warnings,
@@ -370,17 +536,53 @@ export function importMkdocs(options: MkdocsOptions): ImportResult {
     if (!PAGE.test(file)) continue; // other files are written after the pages
 
     const source = path.join(docsDir, file);
-    const text = readFileSync(source, 'utf8');
-    anchors.set(file, anchorMap(text));
-    const lines = text.split(/\r?\n/);
+    const read = (relative: string): string | null => {
+      for (const base of [...snippetBases, path.dirname(source), docsDir, root]) {
+        const candidate = path.resolve(base, relative);
+        if (!inside(allowedRoot, candidate) || !existsSync(candidate)) continue;
+        try {
+          if (!statSync(candidate).isFile()) continue;
+          if (!inside(realAllowedRoot, realpathSync(candidate))) continue;
+          return readFileSync(candidate, 'utf8');
+        } catch {
+          // A broken symlink or unreadable file is treated as missing.
+        }
+      }
+      return null;
+    };
+
+    const rawText = readFileSync(source, 'utf8');
+    const rawLines = rawText.split(/\r?\n/);
     // The front matter is not page content: its `#` lines are YAML comments, not headings.
-    const front = readFrontMatter(text);
+    const front = readFrontMatter(rawText);
+    const bareMeta = !front && hasMeta ? readBareMeta(rawLines) : null;
     const keepsFrontMatter = Boolean(front && (front.error !== undefined || !isMapping(front.value)));
-    const heading = firstHeading(lines, front ? front.end + 1 : 0);
+    const frontLines = front ? rawLines.slice(0, front.end + 1) : [];
+    const bodyLines = front
+      ? rawLines.slice(front.end + 1)
+      : bareMeta
+        ? rawLines.slice(bareMeta.end)
+        : rawLines;
+
+    // Expand file includes in the body before looking for the title heading and anchors.
+    const expandedBody = expandIncludes(bodyLines.join('\n'), {
+      file,
+      read,
+      report,
+      extensions,
+      annotateAll,
+      dedentSubsections,
+      unicodeSlugs,
+    });
+    const expandedLines = expandedBody.split('\n');
+    const text = front ? [...frontLines, expandedBody].join('\n') : expandedBody;
+    anchors.set(file, anchorMap(text));
+
+    const heading = firstHeading(expandedLines, 0);
     const navTitle = navTitles.get(file);
-    const existing = frontMatterTitle(text);
-    // MkDocs uses the front-matter title before the navigation and the heading.
-    const title = existing ?? navTitle ?? heading?.text;
+    const existing = frontMatterTitle(rawText) ?? bareMeta?.title;
+    // MkDocs uses the front-matter title, then the page's own H1, then the navigation label.
+    const title = existing ?? (heading?.text || undefined) ?? navTitle;
     if (navTitle && existing && navTitle !== existing)
       note(
         report.warnings,
@@ -393,9 +595,9 @@ export function importMkdocs(options: MkdocsOptions): ImportResult {
     // front matter, so keeping it would show the title twice. A front matter that cannot be
     // rewritten is kept as it is, heading and all, so the page does not lose its title.
     if (heading && title && !keepsFrontMatter) {
-      const copy = [...lines];
+      const copy = [...expandedLines];
       copy.splice(heading.at, 1);
-      body = copy.join('\n');
+      body = front ? [...frontLines, copy.join('\n')].join('\n') : copy.join('\n');
       if (heading.text !== title)
         note(
           report.warnings,
@@ -404,27 +606,42 @@ export function importMkdocs(options: MkdocsOptions): ImportResult {
         );
     }
 
-    const read = (relative: string): string | null => {
-      for (const base of [path.dirname(source), docsDir]) {
-        const candidate = path.resolve(base, relative);
-        if (existsSync(candidate) && statSync(candidate).isFile()) return readFileSync(candidate, 'utf8');
-      }
-      return null;
-    };
     // The first pass may be thrown away when the page falls back to Markdown, so its
     // counts are kept aside: one tab group must not be reported as two.
     const counts = { ...report.converted };
-    let converted = convertMarkdown(body, { file, read, report });
+    let converted = convertPythonMarkdown(body, {
+      file,
+      read,
+      report,
+      extensions,
+      annotateAll,
+      dedentSubsections,
+      unicodeSlugs,
+      components: true,
+    });
     let name = file;
     if (needsMdx(converted)) {
-      const mdx = toMdx(converted);
-      const parsed = parsePage(mdx, { file, format: 'mdx' });
+      const mdx = toMdx(converted, { math });
+      const parsed = parsePage(mdx, { file, format: 'mdx', math });
       if (parsed.diagnostics.some((entry) => entry.severity === 'error')) {
         // The page is not valid MDX even after cleaning (unusual HTML, a stray <…>), so
-        // keep it as Markdown and turn its tabs into labeled sections.
+        // keep it as Markdown and fall back to plain callouts, <details> and labeled tabs.
         report.converted = counts;
-        converted = convertMarkdown(body, { file, read, report, tabs: false });
-        note(report.warnings, file, 'Tabs became labeled sections: the page would not parse as MDX.');
+        converted = convertPythonMarkdown(body, {
+          file,
+          read,
+          report,
+          extensions,
+          annotateAll,
+          dedentSubsections,
+          unicodeSlugs,
+          components: false,
+        });
+        note(
+          report.warnings,
+          file,
+          'Components became plain Markdown or HTML: the page would not parse as MDX.',
+        );
       } else {
         converted = mdx;
         name = file.replace(PAGE, '.mdx');
@@ -487,15 +704,12 @@ export function importMkdocs(options: MkdocsOptions): ImportResult {
     filesWritten.push(output);
   }
 
-  for (const [key, meta] of folders) {
-    if (!meta.title && !meta.order.length) continue;
-    const data: Record<string, unknown> = {};
-    if (key && meta.title) data.title = meta.title;
-    if (meta.order.length) data.order = meta.order;
-    const output = path.posix.join('docs', key, '_meta.json');
-    if (!claim(output, 'mkdocs.yml (navigation)')) continue;
-    write(path.join(outDocs, key, '_meta.json'), `${JSON.stringify(data, null, 2)}\n`);
-    filesWritten.push(output);
+  if (navEntries?.length) {
+    const output = path.posix.join('docs', '_meta.json');
+    if (claim(output, 'mkdocs.yml (navigation)')) {
+      write(path.join(outDocs, '_meta.json'), `${JSON.stringify({ nav: navEntries }, null, 2)}\n`);
+      filesWritten.push(output);
+    }
   }
 
   for (const file of assets) {
@@ -527,10 +741,10 @@ export function importMkdocs(options: MkdocsOptions): ImportResult {
   }
   if (typeof settings.copyright === 'string') config.footer = { text: settings.copyright };
   if (navbarLinks.length) config.navbar = { links: navbarLinks };
+  if (math) config.math = true;
 
   // `theme: readthedocs` is written as a plain string, and is just as much a theme as
   // the `theme: { name: … }` mapping.
-  const theme = isMapping(settings.theme) ? settings.theme : {};
   const themeName = typeof settings.theme === 'string' ? settings.theme : theme.name;
   const copyAsset = (name: unknown, target: string): void => {
     if (typeof name !== 'string') return;
@@ -581,9 +795,14 @@ export function importMkdocs(options: MkdocsOptions): ImportResult {
 
   // ---- redirects
   const redirects: string[] = [];
-  const pushRedirect = (from: string, to: string) => redirects.push(`${from} ${to}`);
-  // A page address as the engine writes routes: no trailing slash ("/guide", "/").
-  const addressOf = (file: string): string => routeOf(file).replace(/\/$/, '') || '/';
+  const seenRedirects = new Set<string>();
+  const pushRedirect = (from: string, to: string) => {
+    if (from === to || seenRedirects.has(from)) return;
+    seenRedirects.add(from);
+    redirects.push(`${from} ${to}`);
+  };
+  // A page address as the engine writes routes: lowercased, no trailing slash ("/guide", "/").
+  const addressOf = (file: string): string => addressFromFile(file);
   if (settings.use_directory_urls === false) {
     for (const page of pages) {
       const without = page.replace(PAGE, '');
@@ -596,15 +815,17 @@ export function importMkdocs(options: MkdocsOptions): ImportResult {
       'mkdocs.yml',
       'The site was built with use_directory_urls: false, so every old .html address got a redirect. Check them after deploying.',
     );
+  } else {
+    // MkDocs keeps uppercase letters, spaces and number prefixes in routes; MDX.new folds them.
+    for (const page of pages) {
+      const old = routeOf(page).replace(/\/$/, '') || '/';
+      const next = addressOf(page);
+      if (old !== next) pushRedirect(old, next);
+    }
   }
-  const plugins = Array.isArray(settings.plugins) ? settings.plugins : [];
-  for (const plugin of plugins) {
-    if (!plugin || typeof plugin !== 'object' || Array.isArray(plugin)) continue;
-    const redirectsSetting = (plugin as Record<string, unknown>).redirects as
-      | { redirect_maps?: unknown }
-      | undefined;
-    const maps = redirectsSetting?.redirect_maps;
-    if (!maps || typeof maps !== 'object' || Array.isArray(maps)) continue;
+  const redirectsSetting = pluginMap.get('redirects');
+  const maps = redirectsSetting?.redirect_maps;
+  if (isMapping(maps)) {
     for (const [from, to] of Object.entries(maps)) {
       if (typeof to !== 'string') {
         note(
@@ -636,26 +857,16 @@ export function importMkdocs(options: MkdocsOptions): ImportResult {
   }
 
   // ---- what was not translated
-  // One entry can be a name ("search") or a name with settings ({ redirects: … }), and an
-  // empty entry (`-`) is null; none of them may stop the import.
-  const entryName = (entry: unknown): string | undefined => {
-    if (typeof entry === 'string') return entry;
-    if (entry && typeof entry === 'object' && !Array.isArray(entry)) return Object.keys(entry)[0];
-    return undefined;
-  };
-  const extensions = Array.isArray(settings.markdown_extensions) ? settings.markdown_extensions : [];
-  for (const extension of extensions) {
-    const name = entryName(extension);
-    if (name && /mkdocstrings|macros|mike|git-authors|git-committers|minify|social|tags/.test(name))
+  for (const [name] of extensionEntries) {
+    if (/mkdocstrings|macros|mike|git-authors|git-committers|minify|social|tags/.test(name))
       note(
         report.skipped,
         'mkdocs.yml',
         `The "${name}" extension or plugin has no equivalent; its output is not in the imported pages.`,
       );
   }
-  for (const plugin of plugins) {
-    const name = entryName(plugin);
-    if (name && /mkdocstrings|macros|mike|git-authors|git-committers|minify|social|tags/.test(name))
+  for (const [name] of pluginEntries) {
+    if (/mkdocstrings|macros|mike|git-authors|git-committers|minify|social|tags/.test(name))
       note(
         report.skipped,
         'mkdocs.yml',

@@ -18,7 +18,9 @@ export interface Section {
 const VISIBLE_PROPS = ['title', 'name', 'path', 'query', 'body', 'header', 'label', 'method'];
 
 /** Blocks whose words are read as one piece. */
-const WHOLE = new Set(['paragraph', 'table', 'image', 'text', 'inlineCode', 'link', 'strong', 'emphasis']);
+const WHOLE = new Set(
+  'paragraph table image text inlineCode math inlineMath link strong emphasis'.split(' '),
+);
 
 /** A diagram's source is not something to read: only the words shown in it are kept. */
 const diagramLabels = (source: string) =>

@@ -28,7 +28,7 @@ export type Node =
   | ({ type: 'footnoteDefinition'; identifier: string } & Parent)
   | ({ type: 'component'; name: string; props: Record<string, Json>; inline: boolean } & Parent)
   | ({ type: 'image'; url: string; alt: string; title: string | null; darkUrl?: string } & Base)
-  | ({ type: 'text' | 'inlineCode' | 'html'; value: string } & Base)
+  | ({ type: 'text' | 'inlineCode' | 'html' | 'math' | 'inlineMath'; value: string } & Base)
   | ({ type: 'code'; lang: string | null; meta: string | null; value: string } & Base)
   | ({ type: 'footnoteReference'; identifier: string } & Base)
   | ({ type: 'thematicBreak' | 'break' } & Base);
@@ -79,6 +79,8 @@ export function plainText(node: Node): string {
   switch (node.type) {
     case 'text':
     case 'inlineCode':
+    case 'math':
+    case 'inlineMath':
     case 'code':
       return node.value;
     case 'image':

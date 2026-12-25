@@ -108,31 +108,98 @@ describe('importing a MkDocs project', () => {
     expect(config.favicon).toBe('docs/assets/icon.svg');
   });
 
-  it('turns the navigation into _meta.json, with the section title', () => {
+  it('turns the navigation into a written-out sidebar in the top _meta.json', () => {
     const root = project(SAMPLE);
     const out = path.join(root, 'imported');
     importMkdocs({ root, out });
-    expect(JSON.parse(read(out, 'docs/_meta.json')).order).toEqual(['guide']);
-    expect(JSON.parse(read(out, 'docs/guide/_meta.json'))).toEqual({
-      title: 'Guide',
-      order: ['start', 'advanced'],
+    expect(JSON.parse(read(out, 'docs/_meta.json'))).toEqual({
+      nav: [
+        { title: 'Home', page: 'index' },
+        {
+          title: 'Guide',
+          items: [
+            { title: 'Getting started', page: 'guide/start' },
+            { title: 'Advanced', page: 'guide/advanced' },
+          ],
+        },
+      ],
     });
   });
 
-  it('converts the pages, takes the title from the first heading, and drops that heading', () => {
+  it('keeps the first heading as the page title and puts the nav label in the sidebar', () => {
     const root = project(SAMPLE);
     const out = path.join(root, 'imported');
     importMkdocs({ root, out });
     const start = read(out, 'docs/guide/start.mdx');
-    expect(start).toContain('title: Getting started');
+    expect(start).toContain('title: Start');
     expect(start).not.toMatch(/^# Start$/m);
-    expect(start).toContain('> [!TIP]');
+    expect(start).toContain('<Callout type="tip" title="Quick">');
     expect(start).toContain('<Tabs>');
     expect(start).toContain('<Tab title="npm">');
-    // The home page's title comes from its heading, because the nav calls it "Home".
     const home = read(out, 'docs/index.md');
-    expect(home).toContain('title: Home');
+    expect(home).toContain('title: Welcome');
     expect(home).not.toContain('# Welcome');
+  });
+
+  it('turns math on, resolves INHERIT, and redirects uppercase paths', () => {
+    const { out } = run({
+      'base.yml': 'site_name: Base\nmarkdown_extensions:\n  - pymdownx.arithmatex\n',
+      'mkdocs.yml': 'INHERIT: base.yml\nsite_name: Child\n',
+      'docs/CONTRIBUTING.md': '# Contributing\n\nFormula $x^2$.',
+    });
+    const config = JSON.parse(read(out, 'docs.config.json'));
+    expect(config.name).toBe('Child');
+    expect(config.math).toBe(true);
+    expect(read(out, 'redirects.txt')).toContain('/CONTRIBUTING /contributing');
+  });
+
+  it('expands literate-nav SUMMARY.md folders and snippet base_path safely', () => {
+    const root = project({
+      'mkdocs.yml': [
+        'site_name: Lit',
+        'plugins:',
+        '  - literate-nav:',
+        '      nav_file: SUMMARY.md',
+        'markdown_extensions:',
+        '  - pymdownx.snippets:',
+        '      base_path: [includes]',
+        'nav:',
+        '  - Guide: guide/',
+      ].join('\n'),
+      'includes/shared.md': 'Shared snippet.',
+      'outside.txt': 'nope',
+      'docs/guide/SUMMARY.md': '- [Intro](intro.md)\n',
+      'docs/guide/intro.md': '# Intro\n\n--8<-- "shared.md"\n',
+    });
+    const out = path.join(root, 'imported');
+    importMkdocs({ root, out });
+    expect(read(out, 'docs/guide/intro.md')).toContain('Shared snippet.');
+    expect(JSON.parse(read(out, 'docs/_meta.json'))).toEqual({
+      nav: [{ title: 'Guide', items: [{ title: 'Intro', page: 'guide/intro' }] }],
+    });
+  });
+
+  it('refuses snippets that escape the project root', () => {
+    const outer = mkdtempSync(path.join(tmpdir(), 'mkdocs-outer-'));
+    made.push(outer);
+    writeFileSync(path.join(outer, 'secret.md'), 'top-secret');
+    const { out, result } = run({
+      'mkdocs.yml': 'site_name: Docs\nmarkdown_extensions:\n  - pymdownx.snippets\n',
+      'docs/index.md': `--8<-- "${path.join(outer, 'secret.md')}"\n`,
+    });
+    expect(read(out, 'docs/index.md')).not.toContain('top-secret');
+    expect(result.report.skipped.map((entry) => entry.message).join('\n')).toContain('not found');
+  });
+
+  it('strips heading attribute lists from titles and keeps custom anchors in the body', () => {
+    const { out } = run({
+      'mkdocs.yml': 'site_name: Docs\nmarkdown_extensions:\n  - attr_list\n',
+      'docs/page.md': '# Overview { #overview }\n\n## Details { #custom-id }\n',
+    });
+    const page = read(out, 'docs/page.md');
+    expect(page).toContain('title: Overview');
+    expect(page).not.toContain('{ #overview }');
+    expect(page).toContain('## Details {#custom-id}');
   });
 
   it('writes redirects for the redirects plugin and the old .html addresses', () => {
@@ -375,7 +442,7 @@ describe('defects found in review', () => {
     });
     expect(result.report.converted['tab groups']).toBe(1);
     expect(read(out, 'docs/page.md')).toContain('**npm**');
-    expect(warnings(result)).toMatch(/Tabs became labeled sections/);
+    expect(warnings(result)).toMatch(/plain Markdown or HTML/);
   });
 
   it('copies hidden files and follows symlinks', () => {
@@ -464,5 +531,84 @@ describe('defects found in review', () => {
       'docs/index.md': 'Hi.',
     });
     expect(warnings(navNumber.result)).toMatch(/navigation entry 42/);
+  });
+
+  it('strips bare meta headers, respects dedent_subsections, unicode slugs, and repoRoot includes', () => {
+    const base = mkdtempSync(path.join(tmpdir(), 'mkdocs-reporoot-'));
+    try {
+      const site = path.join(base, 'site');
+      const out = path.join(base, 'out');
+      mkdirSync(path.join(site, 'docs'), { recursive: true });
+      mkdirSync(path.join(base, 'shared'), { recursive: true });
+      writeFileSync(
+        path.join(base, 'shared/code.py'),
+        ['# --8<-- [start:part]', '    print(1)', '# --8<-- [end:part]'].join('\n'),
+      );
+      writeFileSync(
+        path.join(site, 'mkdocs.yml'),
+        [
+          'site_name: Docs',
+          'markdown_extensions:',
+          '  - meta',
+          '  - toc:',
+          '      slugify: !!python/name:pymdownx.slugs.uslugify',
+          '  - pymdownx.snippets',
+          '  - markdown_include_variants',
+        ].join('\n'),
+      );
+      writeFileSync(
+        path.join(site, 'docs/index.md'),
+        [
+          'title: Custom Meta Title',
+          'author: Example Writer',
+          '',
+          'Body text.',
+          '',
+          '## 中文 标题',
+          '',
+          '## 中文 标题',
+          '',
+          '{* ../../shared/code.py *}',
+          '',
+          '```py',
+          '--8<-- "../../shared/code.py:part"',
+          '```',
+        ].join('\n'),
+      );
+      importMkdocs({ root: site, repoRoot: base, out });
+      const page = read(out, 'docs/index.md');
+      expect(page).toContain('title: Custom Meta Title');
+      expect(page).not.toContain('Example Writer');
+      expect(page).toContain('Body text.');
+      expect(page).toContain('## 中文 标题\n\n## 中文 标题 {#中文-标题_1}');
+      expect(page).toContain('    print(1)');
+    } finally {
+      rmSync(base, { recursive: true, force: true });
+    }
+  });
+
+  it('refuses symlinked INHERIT and docs_dir pointing outside the project', () => {
+    const outside = mkdtempSync(path.join(tmpdir(), 'mkdocs-symlink-'));
+    try {
+      writeFileSync(path.join(outside, 'secret.yml'), 'site_name: Leaked\n');
+      mkdirSync(path.join(outside, 'docs'));
+      writeFileSync(path.join(outside, 'docs/secret.md'), '# Leaked\n');
+      const root = project({
+        'mkdocs.yml': 'site_name: Safe\nINHERIT: base.yml\n',
+        'docs/index.md': '# Home\n',
+      });
+      symlinkSync(path.join(outside, 'secret.yml'), path.join(root, 'base.yml'));
+      const out = path.join(root, 'out');
+      importMkdocs({ root, out });
+      expect(JSON.parse(read(out, 'docs.config.json')).name).toBe('Safe');
+
+      const docsRoot = project({ 'mkdocs.yml': 'site_name: Safe\ndocs_dir: linked\n' });
+      symlinkSync(path.join(outside, 'docs'), path.join(docsRoot, 'linked'));
+      expect(() => importMkdocs({ root: docsRoot, out: path.join(docsRoot, 'out') })).toThrow(
+        /outside the project/,
+      );
+    } finally {
+      rmSync(outside, { recursive: true, force: true });
+    }
   });
 });

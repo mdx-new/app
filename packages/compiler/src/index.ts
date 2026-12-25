@@ -18,6 +18,8 @@ export interface ParseOptions {
   format: 'md' | 'mdx';
   /** Names of the components found in the repository's components/ folder. */
   customComponents?: readonly string[];
+  /** Read `$…$` and `$$…$$` as formulas. */
+  math?: boolean;
 }
 
 export interface ParsedPage {
@@ -61,7 +63,9 @@ export function parsePage(source: string, options: ParseOptions): ParsedPage {
   let parsed: MdNode;
   try {
     const text = format === 'mdx' ? escapeHeadingIds(source) : source;
-    parsed = (format === 'mdx' ? mdxToMdast(text) : markdownToMdast(text)) as unknown as MdNode;
+    const settings = { features: { math: options.math ?? false } };
+    const parse = format === 'mdx' ? mdxToMdast : markdownToMdast;
+    parsed = parse(text, settings) as unknown as MdNode;
   } catch (error) {
     diagnostics.push(syntaxError(error as Error, source, file));
     return {
@@ -211,6 +215,8 @@ function convert(node: MdNode, context: Reporter, definitions: Definitions): Nod
     }
     case 'text':
     case 'inlineCode':
+    case 'math':
+    case 'inlineMath':
     case 'html':
       return [{ type: node.type, value: node.value ?? '', line }];
     case 'code':

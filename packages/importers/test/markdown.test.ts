@@ -231,6 +231,18 @@ describe('making a page safe for MDX', () => {
     const source = ['```js', '<br>', '```python', '<br>', '```'].join('\n');
     expect(toMdx(source)).toBe(source);
   });
+
+  it('leaves braces inside formulas alone when math is enabled, and recognizes Callout/Accordion as MDX', () => {
+    const source = ['Inline $x^{2}$ and {literal}.', '', '$$', '\\frac{a}{b}', '$$'].join('\n');
+    expect(toMdx(source, { math: true })).toBe(
+      ['Inline $x^{2}$ and \\{literal\\}.', '', '$$', '\\frac{a}{b}', '$$'].join('\n'),
+    );
+    expect(needsMdx('<Callout type="note">Hi</Callout>')).toBe(true);
+    expect(needsMdx('<Accordion title="More">Body</Accordion>')).toBe(true);
+    expect(toMdx('Safe\\{Core\\} and {/* note */} and <Cards cols={2}>')).toBe(
+      'Safe\\{Core\\} and {/* note */} and <Cards cols={2}>',
+    );
+  });
 });
 
 describe('shapes from real projects', () => {
@@ -256,5 +268,25 @@ describe('shapes from real projects', () => {
   it('converts an admonition inside a blockquote, keeping the quote', () => {
     const { text } = convert(['> !!! note "Title"', '>     Body.'].join('\n'));
     expect(text).toBe(['> > [!NOTE]', '> > **Title**', '> >', '> > Body.'].join('\n'));
+  });
+
+  it('does not nest JSX comments around HTML comments or escape trailing heading ids', () => {
+    const source = [
+      '{/* <!-- vale off --> */}',
+      '### Country flag <small>optional</small> {#country-flag}',
+      'Plain {value} and <!-- note -->.',
+    ].join('\n');
+    expect(toMdx(source)).toBe(
+      [
+        '{/* <!-- vale off --> */}',
+        '### Country flag <small>optional</small> {#country-flag}',
+        'Plain \\{value\\} and {/* note */}.',
+      ].join('\n'),
+    );
+  });
+
+  it('keeps multi-line JSX comments intact without escaping their opener', () => {
+    const source = ['{/* multi', '<!-- vale off -->', 'line */}\nAfter {x}.'].join('\n');
+    expect(toMdx(source)).toBe(['{/* multi', '<!-- vale off -->', 'line */}\nAfter \\{x\\}.'].join('\n'));
   });
 });

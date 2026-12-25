@@ -27,6 +27,7 @@ const PHRASING = new Set([
   'strong',
   'delete',
   'inlineCode',
+  'inlineMath',
   'link',
   'image',
   'break',
@@ -80,6 +81,9 @@ function block(node: Node): BlockContent[] {
       return [{ type: 'blockquote', children: blocks(node.children) }];
     case 'code':
       return [{ type: 'code', lang: node.lang, meta: node.meta, value: node.value }];
+    case 'math':
+      // Written as it is, here and below: escaping would change the formula.
+      return [{ type: 'html', value: `$$\n${node.value}\n$$` }];
     case 'thematicBreak':
       return [{ type: 'thematicBreak' }];
     case 'list':
@@ -216,6 +220,8 @@ function inline(node: Node): PhrasingContent[] {
       return [text(node.value)];
     case 'inlineCode':
       return [{ type: 'inlineCode', value: node.value }];
+    case 'inlineMath':
+      return [{ type: 'html', value: `$${node.value}$` }];
     case 'emphasis':
     case 'strong':
     case 'delete':

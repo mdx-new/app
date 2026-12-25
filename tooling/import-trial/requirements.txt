@@ -1,0 +1,7 @@
+beautifulsoup4==4.15.0
+lxml==6.2.1
+Markdown==3.11.5
+Pygments==2.21.1
+pymdown-extensions==14.0.1
+PyYAML==6.0.5
+soupsieve==4.1.6

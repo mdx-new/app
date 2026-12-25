@@ -590,6 +590,9 @@ importers:
       shiki:
         specifier: ^4.6.0
         version: 4.6.0
+      temml:
+        specifier: 0.14.1
+        version: 0.14.1
     devDependencies:
       '@mdxnew/compiler':
         specifier: workspace:*
@@ -2969,6 +2972,10 @@ packages:
 
   tailwindcss@4.3.5:
     resolution: {integrity: sha512-FcQk9BuffmEHJP2G0XmB2SplU1aLTI7j07Kunk+U74Ny+XiWOtzXz9aujFZ/avntw1e2cOv/3PkgzflQ7gX2vQ==}
+
+  temml@0.14.1:
+    resolution: {integrity: sha512-g4mi74qfAvLPLxI6QRnIIxOVhy3q7cZPMrXFWyh0JOVM47yYWpz5zd7n+Sk+aPDEue/t9rvSnxSW7KKvYPJHRg==}
+    engines: {node: '>=18.13.0'}
 
   thread-stream@4.2.1:
     resolution: {integrity: sha512-Stg6edJXC/6/xqGwSXwFokrUhChJ18amEjpKH89WrQQ0oVFDF+pUUcTpiwWhFUrE89Vf16FBOlwhaw+lescxMQ==}
@@ -5545,6 +5552,8 @@ snapshots:
   stylis@4.4.0: {}
 
   tailwindcss@4.3.5: {}
+
+  temml@0.14.1: {}
 
   thread-stream@4.2.1:
     dependencies:

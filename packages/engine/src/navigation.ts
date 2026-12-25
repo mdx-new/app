@@ -1,6 +1,6 @@
 /** Builds the sidebar from the folder structure. `_meta.json` records only the differences. */
-import { closest, type Diagnostic, type Meta, type NavItem } from '@mdxnew/content-model';
-import { toSegment } from './files.ts';
+import { closest, type Diagnostic, type Meta, type NavEntry, type NavItem } from '@mdxnew/content-model';
+import { keyOf, toSegment } from './files.ts';
 
 export interface NavPage {
   key: string;
@@ -48,6 +48,7 @@ export function buildNavigation({ pages, metas, folderAccess, diagnostics }: Nav
     return folder;
   };
 
+  const byKey = new Map(pages.map((page) => [page.key, page]));
   const isFolder = new Set<string>();
   for (const page of pages) {
     const segments = page.key.split('/');
@@ -115,6 +116,48 @@ export function buildNavigation({ pages, metas, folderAccess, diagnostics }: Nav
     method: page.method,
   });
 
+  /** The sidebar as `nav` in the top _meta.json writes it, instead of the folder structure. */
+  const writtenItems = (entries: NavEntry[]): NavItem[] => entries.flatMap(writtenItem);
+
+  const writtenItem = (entry: NavEntry): NavItem[] => {
+    const { title, page: name, icon, collapsed, items } = typeof entry === 'string' ? { page: entry } : entry;
+    const key = name === undefined ? undefined : keyOf(name);
+    const page = key === undefined ? undefined : byKey.get(key);
+    const folder = key && !page && isFolder.has(key) ? folderAt(key.split('/')) : undefined;
+    if (name !== undefined && !page && !folder) {
+      const suggestion = closest(key!, [...byKey.keys()]);
+      diagnostics.push({
+        severity: 'warning',
+        code: 'unknown-nav-entry',
+        file: '_meta.json',
+        message: `"${name}" is listed in "nav" but there is no page or folder with that name.`,
+        hint: suggestion ? `Did you mean "${suggestion}"?` : undefined,
+      });
+    }
+    const shown = page && !page.hidden ? page : undefined;
+    if (!items) {
+      const item = shown ? pageItem(shown, title) : folder ? folderItem(folder, title) : null;
+      return item ? [{ ...item, icon: icon ?? item.icon }] : [];
+    }
+    const children = [
+      ...(folder ? [folderItem(folder)].filter((item) => item !== null) : []),
+      ...writtenItems(items),
+    ];
+    if (!shown && !children.length) return [];
+    // A section without a page of its own has nothing to protect: it disappears for a reader
+    // who may see none of the pages in it.
+    return [
+      {
+        title: title ?? shown?.title ?? '',
+        route: shown?.route,
+        icon: icon ?? shown?.icon,
+        access: shown?.access ?? [],
+        collapsed,
+        children,
+      },
+    ];
+  };
+
   const folderItem = (folder: Folder, label?: string): NavItem | null => {
     const meta = metas.get(folder.key);
     const children = itemsOf(folder);
@@ -129,6 +172,17 @@ export function buildNavigation({ pages, metas, folderAccess, diagnostics }: Nav
       children,
     };
   };
+
+  for (const [key, meta] of metas)
+    if (key && meta.nav)
+      diagnostics.push({
+        severity: 'warning',
+        code: 'unknown-nav-entry',
+        file: `${key}/_meta.json`,
+        message: '"nav" only works in the _meta.json of the top folder, so it was ignored here.',
+      });
+  const written = metas.get('')?.nav;
+  if (written) return writtenItems(written);
 
   const top = itemsOf(root);
   if (root.page && !root.page.hidden) top.unshift(pageItem(root.page, metas.get('')?.labels?.index));
