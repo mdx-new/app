@@ -79,6 +79,7 @@ export const ICONS: Record<string, string> = {
     '<rect x="3" y="4.75" width="10" height="8" rx="2.25"/><path d="M8 2.5v2.25M1.5 8v2M14.5 8v2"/><circle cx="6" cy="8.5" r=".8" fill="currentColor"/><circle cx="10" cy="8.5" r=".8" fill="currentColor"/>',
   send: '<path d="M14 2L7 9M14 2l-4.5 12L7 9 2 6.5z"/>',
   undo: '<path d="M3.5 6.5H9a3.5 3.5 0 0 1 0 7H6M6 3.5l-3 3 3 3"/>',
+  redo: '<path d="M12.5 6.5H7a3.5 3.5 0 0 0 0 7h3M10 3.5l3 3-3 3"/>',
   tag: '<path d="M2 8.5V3a1 1 0 0 1 1-1h5.5l5.5 5.5-6 6z"/><circle cx="5" cy="5" r=".9" fill="currentColor"/>',
   layers: '<path d="M8 2l6 3.5L8 9 2 5.5zM2 8.3l6 3.5 6-3.5M2 11l6 3.5 6-3.5"/>',
   command:

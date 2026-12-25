@@ -4,7 +4,6 @@ import {
   dominantEol,
   preserveLineEndings,
   rawOffsetToTextareaOffset,
-  splitHeadParts,
 } from '../../src/ui/line-endings.ts';
 
 describe('dominantEol', () => {
@@ -61,22 +60,5 @@ describe('appendBlockSafely', () => {
       'CRLF page\r\n\r\n![diagram](a.svg)\r\n',
     );
     expect(appendBlockSafely('', '![diagram](a.svg)')).toBe('![diagram](a.svg)\n');
-  });
-});
-
-describe('splitHeadParts', () => {
-  it('keeps BOM separate and flags TOML front matter as non-YAML', () => {
-    expect(splitHeadParts('\uFEFF---\ntitle: Hi\n---\nBody\n')).toEqual({
-      bom: '\uFEFF',
-      frontMatter: '---\ntitle: Hi\n---\n',
-      body: 'Body\n',
-      isYaml: true,
-    });
-    expect(splitHeadParts('+++\ntitle = "Hi"\n+++\nBody\n')).toEqual({
-      bom: '',
-      frontMatter: '+++\ntitle = "Hi"\n+++\n',
-      body: 'Body\n',
-      isYaml: false,
-    });
   });
 });

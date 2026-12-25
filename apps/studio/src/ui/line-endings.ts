@@ -1,7 +1,6 @@
 /**
  * Small text helpers that protect raw file bytes where browser textareas normalize line endings.
  */
-import { splitHead } from '@mdxnew/editor';
 
 const BLOCK_EOL = /\r\n|\r|\n/g;
 
@@ -90,22 +89,4 @@ export function appendBlockSafely(text: string, snippet: string): string {
   if (endsWithBlankLine(text)) return `${text}${snippet}${eol}`;
   if (TRAILING_EOL.test(text)) return `${text}${eol}${snippet}${eol}`;
   return `${text}${eol}${eol}${snippet}${eol}`;
-}
-
-export interface HeadParts {
-  bom: string;
-  /** Front matter block without the leading BOM. */
-  frontMatter: string;
-  body: string;
-  /** True when there is no front matter or it uses YAML (`---`), false for TOML (`+++`). */
-  isYaml: boolean;
-}
-
-/** Splits optional BOM and front matter cleanly so the metadata form never corrupts TOML or BOM. */
-export function splitHeadParts(file: string): HeadParts {
-  const { head, body } = splitHead(file);
-  const bom = head.startsWith('\uFEFF') ? '\uFEFF' : '';
-  const frontMatter = head.slice(bom.length);
-  const isYaml = frontMatter === '' || frontMatter.startsWith('---');
-  return { bom, frontMatter, body, isYaml };
 }
