@@ -34,6 +34,10 @@ export interface PythonMarkdownContext {
   extensions?: ReadonlySet<string>;
   /** True when Material's `content.code.annotate` turns `# (1)!` on across all code blocks. */
   annotateAll?: boolean;
+  /** True when `pymdownx.snippets` sets `dedent_subsections: true`. */
+  dedentSubsections?: boolean;
+  /** True when `toc.slugify` keeps Unicode letters and numbers (e.g. `pymdownx.slugs.uslugify`). */
+  unicodeSlugs?: boolean;
   /** False writes notes, tabs and folding blocks without components, for a page that must stay .md. */
   components?: boolean;
 }
@@ -55,7 +59,7 @@ function count(report: ImportReport, name: string): void {
 
 const FENCE = /^([ \t]*)(`{3,}|~{3,})(.*)$/;
 const ADMONITION =
-  /^(!!!|\?\?\?\+?)[ \t]*([\w-]+(?:[ \t]+[\w-]+)*)?[ \t]*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)')?[ \t]*$/;
+  /^(!!!|\?\?\?\+?)[ \t]*([\w-]+(?:[ \t]+[\w-]+)*)?[ \t]*(?:"(.*)"|'((?:[^'\\]|\\.)*)')?[ \t]*$/;
 const TAB = /^===([!+]*)[ \t]*(?:"(.*)"|'(.*)')[ \t]*$/;
 const BLOCK = /^(\/{3,})[ \t]*([\w-]+)[ \t]*(?:\|[ \t]*(.*?))?[ \t]*$/;
 const ITEM = /^([ ]{0,3})([-*+]|\d+[.)])([ \t]+)(.*)$/;
@@ -105,7 +109,7 @@ function indentedBlock(lines: string[], at: number): { body: string[]; next: num
 // ---- includes -----------------------------------------------------------------------------
 
 /** Lines 2 to 5 of a file, or the part between two section marks. */
-function part(text: string, range: string): string | null {
+function part(text: string, range: string, dedent = false): string | null {
   const lines = text.replace(/\r\n/g, '\n').replace(/\n$/, '').split('\n');
   if (/^[\d:,-]+$/.test(range)) {
     const picked: string[] = [];
@@ -120,6 +124,7 @@ function part(text: string, range: string): string | null {
   if (start === -1) return null;
   const end = lines.findIndex((line, at) => at > start && line.includes(`--8<-- [end:${range}]`));
   const found = lines.slice(start + 1, end === -1 ? undefined : end);
+  if (!dedent) return found.join('\n');
   const shared = Math.min(...found.filter((line) => !blank(line)).map(indentOf));
   return found.map((line) => stripIndent(line, Number.isFinite(shared) ? shared : 0)).join('\n');
 }
@@ -135,7 +140,7 @@ export function expandIncludes(text: string, page: PythonMarkdownContext, depth 
     let found = page.read!(name);
     if (found === null && range !== undefined) {
       const whole = page.read!(file);
-      found = whole === null ? null : part(whole, range);
+      found = whole === null ? null : part(whole, range, Boolean(page.dedentSubsections));
     }
     if (found === null) {
       note(page.report.skipped, page.file, `An include of "${name}" was left out: the file was not found.`);
@@ -271,28 +276,28 @@ const KEYS: Record<string, string> = {
   'arrow-left': '←',
   'arrow-right': '→',
   'arrow-up': '↑',
-  backspace: '⌫ Backspace',
-  cmd: '⌘ Cmd',
-  command: '⌘ Cmd',
+  backspace: 'Backspace',
+  cmd: 'Cmd',
+  command: 'Cmd',
   control: 'Ctrl',
   ctrl: 'Ctrl',
   del: 'Del',
   delete: 'Del',
   down: '↓',
-  enter: '↵ Enter',
+  enter: 'Enter',
   esc: 'Esc',
   escape: 'Esc',
   left: '←',
-  option: '⌥ Option',
+  option: 'Option',
   'page-down': 'Page Down',
   'page-up': 'Page Up',
   right: '→',
-  shift: '⇧ Shift',
+  shift: 'Shift',
   space: 'Space',
-  tab: '⇥ Tab',
+  tab: 'Tab',
   up: '↑',
-  windows: '⊞ Win',
-  win: '⊞ Win',
+  windows: 'Win',
+  win: 'Win',
 };
 
 function keycaps(combination: string): string {
@@ -422,6 +427,14 @@ function strongMarks(text: string): string {
   );
 }
 
+/** Runs `fn` only on text outside `<!-- ... -->` HTML comments. */
+function outsideComments(text: string, fn: (part: string) => string): string {
+  return text
+    .split(/(<!--[\s\S]*?-->)/g)
+    .map((part, index) => (index % 2 === 1 ? part : fn(part)))
+    .join('');
+}
+
 /** `\(x\)` and `\[x\]` are formulas too; here a formula is written with dollar signs. */
 function formulas(text: string): string {
   return text
@@ -464,7 +477,9 @@ function inline(source: string, page: Page): string {
   };
   // A list of settings may follow a code span, so it is taken off before the text is split there.
   const plain = text.replace(/(`)\{:?[ \t]*[.#][^{}`\n]*\}/g, '$1');
-  return outsideCode(plain, (part) => (math ? outsideMath(part, change) : change(part)));
+  return outsideCode(plain, (part) =>
+    math ? outsideMath(part, (chunk) => outsideComments(chunk, change)) : outsideComments(part, change),
+  );
 }
 
 /** The heading's id in MkDocs, when it differs from the one this project would make. */
@@ -478,13 +493,20 @@ function headingId(text: string, page: Page): string {
     .trim();
   const base =
     explicit ??
-    words
-      .normalize('NFKD')
-      .replace(/[^\p{ASCII}]/gu, '')
-      .toLowerCase()
-      .replace(/[^\w\s-]/g, '')
-      .trim()
-      .replace(/[\s-]+/g, '-');
+    (page.unicodeSlugs
+      ? words
+          .normalize('NFC')
+          .toLowerCase()
+          .replace(/[^\p{L}\p{N}\s_-]/gu, '')
+          .trim()
+          .replace(/[\s-]+/g, '-')
+      : words
+          .normalize('NFKD')
+          .replace(/[^\p{ASCII}]/gu, '')
+          .toLowerCase()
+          .replace(/[^\w\s-]/g, '')
+          .trim()
+          .replace(/[\s-]+/g, '-'));
   if (!base || !/^[\p{L}\p{N}_.-]+$/u.test(base)) return '';
   const seen = page.ids.get(base) ?? 0;
   page.ids.set(base, seen + 1);
@@ -643,6 +665,17 @@ function element(lines: string[], at: number, page: Page): { out: string[]; next
       `A <${name.toLowerCase()}> block was left out: pages carry no scripts or styles.`,
     );
     return { out: [], next };
+  }
+  if (name.toLowerCase() === 'center') {
+    const opening = /^<[a-z][\w-]*(?:[^>"']|"[^"]*"|'[^']*')*>/i.exec(source)?.[0] ?? '';
+    const close = source.toLowerCase().lastIndexOf('</center');
+    const inner = source.slice(opening.length, close === -1 ? undefined : close).split('\n');
+    const shared = Math.min(...inner.filter((line) => !blank(line)).map(indentOf));
+    const content = convertBlocks(
+      inner.map((line) => stripIndent(line, Number.isFinite(shared) ? shared : 0)),
+      page,
+    );
+    return { out: trimBlank(content), next };
   }
   const opening = /^<[a-z][\w-]*(?:[^>"']|"[^"]*"|'[^']*')*>/i.exec(source)?.[0];
   if (opening && /\smarkdown(?=[\s>=])/i.test(opening)) {
@@ -938,6 +971,8 @@ function convertBlocks(lines: string[], page: Page): string[] {
         inner.push(lines[next]!.replace(/^[ \t]*>[ \t]?/, ''));
         next += 1;
         if (blank(lines[next]) && /^[ \t]*>/.test(lines[next + 1] ?? '')) {
+          // A new GitHub-style alert starts its own callout instead of joining the previous one.
+          if (/^[ \t]*>[ \t]*\[!\w+\]/.test(lines[next + 1] ?? '')) break;
           inner.push('');
           next += 1;
         }

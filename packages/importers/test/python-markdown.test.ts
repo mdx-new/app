@@ -22,6 +22,8 @@ function convert(
     read?: (name: string) => string | null;
     extensions?: string[];
     annotateAll?: boolean;
+    dedentSubsections?: boolean;
+    unicodeSlugs?: boolean;
     components?: boolean;
   } = {},
 ) {
@@ -33,6 +35,8 @@ function convert(
     read: options.read,
     extensions,
     annotateAll: options.annotateAll,
+    dedentSubsections: options.dedentSubsections,
+    unicodeSlugs: options.unicodeSlugs,
     components: options.components,
   };
   const expanded = expandIncludes(source, ctx);
@@ -236,7 +240,7 @@ describe('math, inline extensions, HTML and headings', () => {
     expect(text).toContain('<strong>「重点」</strong>词');
     expect(text).toContain('<dl>');
     expect(text).toContain('<dt>\n\nTerm\n\n</dt>');
-    expect(text).toContain('<kbd>Ctrl</kbd>+<kbd>↵ Enter</kbd>');
+    expect(text).toContain('<kbd>Ctrl</kbd>+<kbd>Enter</kbd>');
     expect(text).toContain('<del>old</del><ins>new</ins>');
     expect(text).toContain('<img src="a.png" alt="pic" width="200" />');
   });
@@ -246,5 +250,53 @@ describe('math, inline extensions, HTML and headings', () => {
     expect(text).toContain('## Foo\n\n## Foo {#foo_1}');
     expect(text).toContain('## Bar {#custom-bar}');
     expect(text).not.toContain('{#a:b}');
+  });
+
+  it('keeps consecutive GitHub alerts separated by a blank line as separate callouts', () => {
+    const source = ['> [!NOTE]', '> First note.', '', '> [!WARNING]', '> Second warning.'].join('\n');
+    const { text } = convert(source);
+    expect(text).toContain('> [!NOTE]\n> First note.');
+    expect(text).toContain('> [!WARNING]\n> Second warning.');
+    expect(text).not.toContain('> [!WARNING]\n> Second warning.\n> >');
+    expect(text).not.toMatch(/>\s*>\s*\[!WARNING\]/);
+  });
+
+  it('does not rewrite arrows inside HTML comments and preserves quotes inside admonition titles', () => {
+    const source = [
+      '#### <!-- md:setting config.enabled -->',
+      '',
+      '!!! info "See [docs](https://example.com){target="_blank"} for details."',
+      '    Body.',
+      '',
+      '<center>',
+      '![Diagram](a.png)',
+      '</center>',
+    ].join('\n');
+    const { text } = convert(source, { extensions: ['pymdownx.smartsymbols'] });
+    expect(text).toContain('<!-- md:setting config.enabled -->');
+    expect(text).not.toContain('→');
+    expect(text).toContain('target="_blank"');
+    expect(text).not.toContain('<center>');
+    expect(text).toContain('![Diagram](a.png)');
+  });
+
+  it('respects dedentSubsections and unicodeSlugs flags', () => {
+    const files: Record<string, string> = {
+      'sample.py': ['# --8<-- [start:fn]', '    x = 1', '    y = 2', '# --8<-- [end:fn]'].join('\n'),
+    };
+    const raw = '```py\n--8<-- "sample.py:fn"\n```';
+    const kept = convert(raw, {
+      read: (name) => files[name] ?? null,
+      extensions: ['pymdownx.snippets'],
+    });
+    const dedented = convert(raw, {
+      read: (name) => files[name] ?? null,
+      extensions: ['pymdownx.snippets'],
+      dedentSubsections: true,
+    });
+    expect(kept.text).toContain('    x = 1');
+    expect(dedented.text).toContain('\nx = 1\n');
+    expect(convert('## 简介\n\n## 简介', { unicodeSlugs: true }).text).toBe('## 简介\n\n## 简介 {#简介_1}\n');
+    expect(convert('## 简介 - Overview', { unicodeSlugs: true }).text).toContain('{#简介-overview}');
   });
 });

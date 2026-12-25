@@ -532,4 +532,58 @@ describe('defects found in review', () => {
     });
     expect(warnings(navNumber.result)).toMatch(/navigation entry 42/);
   });
+
+  it('strips bare meta headers, respects dedent_subsections, unicode slugs, and repoRoot includes', () => {
+    const base = mkdtempSync(path.join(tmpdir(), 'mkdocs-reporoot-'));
+    try {
+      const site = path.join(base, 'site');
+      const out = path.join(base, 'out');
+      mkdirSync(path.join(site, 'docs'), { recursive: true });
+      mkdirSync(path.join(base, 'shared'), { recursive: true });
+      writeFileSync(
+        path.join(base, 'shared/code.py'),
+        ['# --8<-- [start:part]', '    print(1)', '# --8<-- [end:part]'].join('\n'),
+      );
+      writeFileSync(
+        path.join(site, 'mkdocs.yml'),
+        [
+          'site_name: Docs',
+          'markdown_extensions:',
+          '  - meta',
+          '  - toc:',
+          '      slugify: !!python/name:pymdownx.slugs.uslugify',
+          '  - pymdownx.snippets',
+          '  - markdown_include_variants',
+        ].join('\n'),
+      );
+      writeFileSync(
+        path.join(site, 'docs/index.md'),
+        [
+          'title: Custom Meta Title',
+          'author: Example Writer',
+          '',
+          'Body text.',
+          '',
+          '## 中文 标题',
+          '',
+          '## 中文 标题',
+          '',
+          '{* ../../shared/code.py *}',
+          '',
+          '```py',
+          '--8<-- "../../shared/code.py:part"',
+          '```',
+        ].join('\n'),
+      );
+      importMkdocs({ root: site, repoRoot: base, out });
+      const page = read(out, 'docs/index.md');
+      expect(page).toContain('title: Custom Meta Title');
+      expect(page).not.toContain('Example Writer');
+      expect(page).toContain('Body text.');
+      expect(page).toContain('## 中文 标题\n\n## 中文 标题 {#中文-标题_1}');
+      expect(page).toContain('    print(1)');
+    } finally {
+      rmSync(base, { recursive: true, force: true });
+    }
+  });
 });

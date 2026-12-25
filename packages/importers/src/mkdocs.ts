@@ -28,6 +28,8 @@ import { type ImportReport, note, reportMarkdown } from './report.ts';
 export interface MkdocsOptions {
   /** The MkDocs project: the folder with mkdocs.yml. */
   root: string;
+  /** Optional wider folder (e.g. the git checkout) that includes like `../../docs_src/` may read from. */
+  repoRoot?: string;
   /** Where the MDX.new project is written. Must be empty, or missing. */
   out: string;
   /** Write into a folder that already has files in it. */
@@ -295,10 +297,36 @@ function frontMatterTitle(text: string): string | undefined {
   return typeof block.value.title === 'string' ? block.value.title : undefined;
 }
 
+/** Strips Python-Markdown's bare `Key: value` header lines when the `meta` extension is on. */
+function readBareMeta(lines: string[]): { end: number; title?: string } | null {
+  let at = 0;
+  let key: string | null = null;
+  let title: string | undefined;
+  let sawAny = false;
+  while (at < lines.length) {
+    const line = lines[at]!;
+    const pair = /^[ ]{0,3}([A-Za-z0-9_-]+):(?:[ \t]+(.*)|[ \t]*)$/.exec(line);
+    const more = /^[ ]{4,}(.+)/.exec(line);
+    if (pair) {
+      key = pair[1]!.toLowerCase();
+      const value = (pair[2] ?? '').trim();
+      if (key === 'title' && value) title = value;
+      sawAny = true;
+    } else if (more && key) {
+      if (key === 'title') title = title ? `${title} ${more[1]!.trim()}` : more[1]!.trim();
+    } else break;
+    at += 1;
+  }
+  if (!sawAny) return null;
+  if (at < lines.length && lines[at]!.trim() !== '') return null;
+  return { end: at, title };
+}
+
 // ---- the import -------------------------------------------------------------------------
 
 export function importMkdocs(options: MkdocsOptions): ImportResult {
   const root = path.resolve(options.root);
+  const allowedRoot = options.repoRoot ? path.resolve(options.repoRoot) : root;
   const out = path.resolve(options.out);
   const configFile = ['mkdocs.yml', 'mkdocs.yaml']
     .map((name) => path.join(root, name))
@@ -308,6 +336,8 @@ export function importMkdocs(options: MkdocsOptions): ImportResult {
     throw new Error(`The folder ${out} is not empty. Choose an empty folder, or pass --force.`);
 
   const settings = readSettings(configFile, root);
+  const rawConfigText = readFileSync(configFile, 'utf8');
+  const unicodeSlugs = /slugify:\s*!!python\/name:[^\n]*(?:uslugify|unicode)/.test(rawConfigText);
   const docsDir = path.resolve(root, typeof settings.docs_dir === 'string' ? settings.docs_dir : 'docs');
   if (!existsSync(docsDir) || !statSync(docsDir).isDirectory())
     throw new Error(`There is no documentation folder at ${docsDir} (docs_dir).`);
@@ -333,6 +363,7 @@ export function importMkdocs(options: MkdocsOptions): ImportResult {
   const extensionEntries = namedEntries(settings.markdown_extensions);
   const extensions = new Set<string>();
   const snippetBases: string[] = [];
+  let dedentSubsections = false;
   const EXTRA = ['abbr', 'attr_list', 'def_list', 'fenced_code', 'footnotes', 'md_in_html', 'tables'];
   for (const [rawName, opts] of extensionEntries) {
     const name = rawName.replace(/^markdown\.extensions\./, '');
@@ -343,20 +374,22 @@ export function importMkdocs(options: MkdocsOptions): ImportResult {
       extensions.add('pymdownx.superfences');
       extensions.add('pymdownx.betterem');
     } else if (name === 'pymdownx.snippets') {
+      if (opts.dedent_subsections === true) dedentSubsections = true;
       const rawBase = opts.base_path;
       const bases = typeof rawBase === 'string' ? [rawBase] : Array.isArray(rawBase) ? rawBase : [];
       for (const base of bases) {
         if (typeof base !== 'string') continue;
         const resolved = path.resolve(root, base);
-        if (inside(root, resolved)) snippetBases.push(resolved);
+        if (inside(allowedRoot, resolved)) snippetBases.push(resolved);
       }
     }
   }
   const math = extensions.has('pymdownx.arithmatex');
+  const hasMeta = extensions.has('meta');
   const theme = isMapping(settings.theme) ? settings.theme : {};
   const annotateAll = Array.isArray(theme.features) && theme.features.includes('content.code.annotate');
   const literate = pluginMap.get('literate-nav');
-  const realRoot = realpathSync(root);
+  const realAllowedRoot = realpathSync(allowedRoot);
 
   // ---- navigation, before the pages, because a nav entry can name a page that has no heading
   const navTitles = new Map<string, string>();
@@ -496,10 +529,10 @@ export function importMkdocs(options: MkdocsOptions): ImportResult {
     const read = (relative: string): string | null => {
       for (const base of [...snippetBases, path.dirname(source), docsDir, root]) {
         const candidate = path.resolve(base, relative);
-        if (!inside(root, candidate) || !existsSync(candidate)) continue;
+        if (!inside(allowedRoot, candidate) || !existsSync(candidate)) continue;
         try {
           if (!statSync(candidate).isFile()) continue;
-          if (!inside(realRoot, realpathSync(candidate))) continue;
+          if (!inside(realAllowedRoot, realpathSync(candidate))) continue;
           return readFileSync(candidate, 'utf8');
         } catch {
           // A broken symlink or unreadable file is treated as missing.
@@ -509,11 +542,17 @@ export function importMkdocs(options: MkdocsOptions): ImportResult {
     };
 
     const rawText = readFileSync(source, 'utf8');
+    const rawLines = rawText.split(/\r?\n/);
     // The front matter is not page content: its `#` lines are YAML comments, not headings.
     const front = readFrontMatter(rawText);
+    const bareMeta = !front && hasMeta ? readBareMeta(rawLines) : null;
     const keepsFrontMatter = Boolean(front && (front.error !== undefined || !isMapping(front.value)));
-    const frontLines = front ? rawText.split(/\r?\n/).slice(0, front.end + 1) : [];
-    const bodyLines = front ? rawText.split(/\r?\n/).slice(front.end + 1) : rawText.split(/\r?\n/);
+    const frontLines = front ? rawLines.slice(0, front.end + 1) : [];
+    const bodyLines = front
+      ? rawLines.slice(front.end + 1)
+      : bareMeta
+        ? rawLines.slice(bareMeta.end)
+        : rawLines;
 
     // Expand file includes in the body before looking for the title heading and anchors.
     const expandedBody = expandIncludes(bodyLines.join('\n'), {
@@ -522,6 +561,8 @@ export function importMkdocs(options: MkdocsOptions): ImportResult {
       report,
       extensions,
       annotateAll,
+      dedentSubsections,
+      unicodeSlugs,
     });
     const expandedLines = expandedBody.split('\n');
     const text = front ? [...frontLines, expandedBody].join('\n') : expandedBody;
@@ -529,7 +570,7 @@ export function importMkdocs(options: MkdocsOptions): ImportResult {
 
     const heading = firstHeading(expandedLines, 0);
     const navTitle = navTitles.get(file);
-    const existing = frontMatterTitle(rawText);
+    const existing = frontMatterTitle(rawText) ?? bareMeta?.title;
     // MkDocs uses the front-matter title, then the page's own H1, then the navigation label.
     const title = existing ?? (heading?.text || undefined) ?? navTitle;
     if (navTitle && existing && navTitle !== existing)
@@ -564,6 +605,8 @@ export function importMkdocs(options: MkdocsOptions): ImportResult {
       report,
       extensions,
       annotateAll,
+      dedentSubsections,
+      unicodeSlugs,
       components: true,
     });
     let name = file;
@@ -580,6 +623,8 @@ export function importMkdocs(options: MkdocsOptions): ImportResult {
           report,
           extensions,
           annotateAll,
+          dedentSubsections,
+          unicodeSlugs,
           components: false,
         });
         note(
