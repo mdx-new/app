@@ -241,6 +241,9 @@ describe('math, inline extensions, HTML and headings', () => {
     expect(text).toContain('<dl>');
     expect(text).toContain('<dt>\n\nTerm\n\n</dt>');
     expect(text).toContain('<kbd>Ctrl</kbd>+<kbd>Enter</kbd>');
+    expect(convert('Use ++up+down++.', { extensions: ['pymdownx.keys'] }).text).toContain(
+      '<kbd>Up</kbd>+<kbd>Down</kbd>',
+    );
     expect(text).toContain('<del>old</del><ins>new</ins>');
     expect(text).toContain('<img src="a.png" alt="pic" width="200" />');
   });

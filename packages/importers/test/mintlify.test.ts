@@ -420,4 +420,41 @@ describe('staying inside the project', () => {
     expect(page).toContain('](/intro/#top)');
     expect(page).not.toContain('](/legacy');
   });
+
+  it('resolves $ref entries in navigation inside the project and rejects escapes', () => {
+    const { out, result } = run({
+      'docs.json': JSON.stringify({
+        name: 'Docs',
+        navigation: {
+          versions: [
+            {
+              version: 'v2',
+              dropdowns: [
+                {
+                  dropdown: 'SDK',
+                  anchors: [{ anchor: 'Python', pages: { $ref: './sdk-pages.json' } }],
+                },
+              ],
+            },
+          ],
+        },
+      }),
+      'sdk-pages.json': JSON.stringify([{ group: 'Core', pages: ['sdk/app'] }]),
+      'sdk/app.mdx': '# App\n',
+    });
+    const meta = JSON.parse(read(out, 'docs/_meta.json'));
+    expect(meta.nav).toEqual([
+      { title: 'SDK', items: [{ title: 'Python', items: [{ title: 'Core', items: ['sdk/app'] }] }] },
+    ]);
+
+    const escaped = run({
+      'docs.json': JSON.stringify({
+        name: 'Docs',
+        navigation: { pages: { $ref: '../outside.json' } },
+      }),
+      'index.mdx': '# Home\n',
+    });
+    expect(warnings(escaped.result)).toMatch(/outside the project/);
+    expect(result.report.warnings).toHaveLength(0);
+  });
 });

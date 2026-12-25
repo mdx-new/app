@@ -557,8 +557,12 @@ export function toMdx(text: string, options: { math?: boolean } = {}): string {
       if (!restLine.trimEnd().endsWith('$$') || restLine.trim() === '') mathBlock = true;
       return line;
     }
+    // A trailing heading id (`{#my-id}`) is read by the compiler before MDX sees it.
+    const headingIdMatch = /^#{1,6}\s/.test(line) ? /(\s*\{#[\p{L}\p{N}_.-]+\}\s*)$/u.exec(line) : null;
+    const workLine = headingIdMatch ? line.slice(0, headingIdMatch.index) : line;
+    const suffix = headingIdMatch ? headingIdMatch[1]! : '';
     // Every rule below works per segment, so a code span or formula keeps exactly its text.
-    return outsideCode(line, (codePart) => {
+    const converted = outsideCode(workLine, (codePart) => {
       const run = (part: string) => {
         let out = '';
         let rest = part;
@@ -578,26 +582,49 @@ export function toMdx(text: string, options: { math?: boolean } = {}): string {
           jsxComment = false;
         }
         rest = escapeBraces(rest);
-        const lastJsxOpen = rest.lastIndexOf('{/*');
-        if (lastJsxOpen !== -1 && rest.indexOf('*/}', lastJsxOpen + 3) === -1) {
-          jsxComment = true;
-          const tail = rest.slice(lastJsxOpen);
-          rest = `${rest.slice(0, lastJsxOpen)}`;
-          return out + rest + tail;
+        // Existing JSX comments (`{/* <!-- vale off --> */}`) are left intact so HTML comments
+        // inside them do not turn into nested JSX comments that break the outer comment.
+        const pieces = rest.split(/(\{\/\*[\s\S]*?\*\/\})/g);
+        const rebuilt: string[] = [];
+        for (let i = 0; i < pieces.length; i += 1) {
+          let piece = pieces[i]!;
+          if (i % 2 === 1) {
+            rebuilt.push(piece);
+            continue;
+          }
+          if (i === pieces.length - 1) {
+            const lastJsxOpen = piece.lastIndexOf('{/*');
+            if (lastJsxOpen !== -1 && piece.indexOf('*/}', lastJsxOpen + 3) === -1) {
+              jsxComment = true;
+              const tail = piece.slice(lastJsxOpen);
+              const head = piece
+                .slice(0, lastJsxOpen)
+                .replace(/<!--([\s\S]*?)-->/g, (_, body: string) => `{/*${body}*/}`)
+                .replace(VOID_TAG, (whole, tag: string, attributes: string) =>
+                  attributes.trimEnd().endsWith('/') ? whole : `<${tag}${attributes} />`,
+                );
+              rebuilt.push(head + tail);
+              continue;
+            }
+          }
+          piece = piece.replace(/<!--([\s\S]*?)-->/g, (_, body: string) => `{/*${body}*/}`);
+          if (i === pieces.length - 1) {
+            const open = piece.lastIndexOf('<!--');
+            if (open !== -1) {
+              comment = true;
+              piece = `${piece.slice(0, open)}{/*${piece.slice(open + 4)}`;
+            }
+          }
+          piece = piece.replace(VOID_TAG, (whole, tag: string, attributes: string) =>
+            attributes.trimEnd().endsWith('/') ? whole : `<${tag}${attributes} />`,
+          );
+          rebuilt.push(piece);
         }
-        rest = rest.replace(/<!--([\s\S]*?)-->/g, (_, body: string) => `{/*${body}*/}`);
-        const open = rest.lastIndexOf('<!--');
-        if (open !== -1) {
-          comment = true;
-          rest = `${rest.slice(0, open)}{/*${rest.slice(open + 4)}`;
-        }
-        rest = rest.replace(VOID_TAG, (whole, tag: string, attributes: string) =>
-          attributes.trimEnd().endsWith('/') ? whole : `<${tag}${attributes} />`,
-        );
-        return out + rest;
+        return out + rebuilt.join('');
       };
       return options.math ? outsideMath(codePart, run) : run(codePart);
     });
+    return converted + suffix;
   });
   return [...front, ...body].join('\n');
 }

@@ -269,4 +269,19 @@ describe('shapes from real projects', () => {
     const { text } = convert(['> !!! note "Title"', '>     Body.'].join('\n'));
     expect(text).toBe(['> > [!NOTE]', '> > **Title**', '> >', '> > Body.'].join('\n'));
   });
+
+  it('does not nest JSX comments around HTML comments or escape trailing heading ids', () => {
+    const source = [
+      '{/* <!-- vale off --> */}',
+      '### Country flag <small>optional</small> {#country-flag}',
+      'Plain {value} and <!-- note -->.',
+    ].join('\n');
+    expect(toMdx(source)).toBe(
+      [
+        '{/* <!-- vale off --> */}',
+        '### Country flag <small>optional</small> {#country-flag}',
+        'Plain \\{value\\} and {/* note */}.',
+      ].join('\n'),
+    );
+  });
 });

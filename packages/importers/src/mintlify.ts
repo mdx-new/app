@@ -919,12 +919,14 @@ export function importMintlify(options: MintlifyOptions): ImportResult {
     return title ? { title, page: key } : key;
   };
 
-  const buildNav = (item: unknown): NavEntry[] => {
+  const realRoot = realpathSync(root);
+  const buildNav = (item: unknown, depth = 0): NavEntry[] => {
+    if (depth > 8) return [];
     if (typeof item === 'string') {
       const page = addPage(item);
       return page ? [page] : [];
     }
-    if (Array.isArray(item)) return item.flatMap(buildNav);
+    if (Array.isArray(item)) return item.flatMap((one) => buildNav(one, depth));
     if (!item || typeof item !== 'object') {
       note(
         report.warnings,
@@ -934,6 +936,34 @@ export function importMintlify(options: MintlifyOptions): ImportResult {
       return [];
     }
     const entry = item as Record<string, unknown>;
+    if (typeof entry.$ref === 'string') {
+      const target = path.resolve(root, entry.$ref);
+      if (!inside(root, target) || !existsSync(target)) {
+        note(
+          report.warnings,
+          configName,
+          `The navigation reference "${entry.$ref}" was not found or is outside the project, so it was ignored.`,
+        );
+        return [];
+      }
+      try {
+        if (!statSync(target).isFile() || !inside(realRoot, realpathSync(target))) return [];
+        const linked: unknown = JSON.parse(readFileSync(target, 'utf8'));
+        const merged = Array.isArray(linked)
+          ? linked
+          : isMapping(linked)
+            ? { ...entry, $ref: undefined, ...linked }
+            : null;
+        return merged ? buildNav(merged, depth + 1) : [];
+      } catch {
+        note(
+          report.warnings,
+          configName,
+          `The navigation reference "${entry.$ref}" could not be read, so it was ignored.`,
+        );
+        return [];
+      }
+    }
     if (typeof entry.page === 'string') {
       const page = addPage(entry.page, typeof entry.title === 'string' ? entry.title : undefined);
       return page ? [page] : [];
@@ -960,7 +990,7 @@ export function importMintlify(options: MintlifyOptions): ImportResult {
         list.find((one) => isMapping(one) && one.default === true) ??
         list.find((one) => isMapping(one) && typeof one.$ref !== 'string') ??
         list[0];
-      children.push(...buildNav(picked));
+      children.push(...buildNav(picked, depth));
       walked = true;
     }
     for (const key of [
@@ -975,7 +1005,7 @@ export function importMintlify(options: MintlifyOptions): ImportResult {
       'global',
     ]) {
       if (entry[key] === undefined) continue;
-      children.push(...buildNav(entry[key]));
+      children.push(...buildNav(entry[key], depth));
       walked = true;
     }
     if (!walked) {
@@ -983,7 +1013,7 @@ export function importMintlify(options: MintlifyOptions): ImportResult {
       const legacy: NavEntry[] = [];
       for (const [key, value] of Object.entries(entry)) {
         if (!Array.isArray(value)) continue;
-        const items = buildNav(value);
+        const items = buildNav(value, depth);
         if (items.length) legacy.push({ title: key, items });
         walked = true;
       }
