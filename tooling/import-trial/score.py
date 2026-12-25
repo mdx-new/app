@@ -125,7 +125,10 @@ class Facts:
         if tag == "pre" or "ds-code" in classes or "docs-mermaid" in classes or "highlight" in classes:
             return self.read_code(node, tag, classes)
         if tag == "table":
-            rows = [[norm("".join(cell.itertext())) for cell in row.xpath("./td|./th")] for row in node.iter("tr")]
+            rows = [
+                [norm(self.cell_text(cell)) for cell in row.xpath("./td|./th")]
+                for row in node.iter("tr")
+            ]
             self.tables.append([row for row in rows if any(row)])
             return False
         if tag in ("img", "iframe", "video", "audio"):
@@ -137,19 +140,38 @@ class Facts:
             if self.imported and "docs-math" in classes and not node.xpath('.//*[local-name()="math"]'):
                 # temml fell back to <code> instead of rendering a formula.
                 return False
-            annotation = node.xpath('.//*[local-name()="annotation" and @encoding="application/x-tex"]')
-            if annotation:
-                source = "".join(annotation[0].itertext())
-            elif get("data-tex") is not None:
-                source = get("data-tex")
-            else:
-                source = "".join(node.itertext())
-            self.math.append(re.sub(r"\s+", "", re.sub(r"^\s*(\\\(|\\\[|\$+)|(\\\)|\\\]|\$+)\s*$", "", source)))
+            self.math.append(self.math_source(node))
             self.mark("math")
             return True
         if self.imported:
             return self.special_import(node, tag, classes)
         return self.special_original(node, tag, classes)
+
+    def math_source(self, node) -> str:
+        annotation = node.xpath('.//*[local-name()="annotation" and @encoding="application/x-tex"]')
+        if annotation:
+            source = "".join(annotation[0].itertext())
+        elif node.get("data-tex") is not None:
+            source = node.get("data-tex")
+        else:
+            source = "".join(node.itertext())
+        return re.sub(r"\s+", "", re.sub(r"^\s*(\\\(|\\\[|\$+)|(\\\)|\\\]|\$+)\s*$", "", source))
+
+    def cell_text(self, node) -> str:
+        if not isinstance(node.tag, str):
+            return ""
+        parts = [node.text or ""]
+        for child in node:
+            tag = child.tag if isinstance(child.tag, str) else ""
+            classes = set((child.get("class") or "").split())
+            is_math = (
+                "arithmatex" in classes
+                or tag == "math"
+                or ("docs-math" in classes and (not self.imported or bool(child.xpath('.//*[local-name()="math"]'))))
+            )
+            parts.append(self.math_source(child) if is_math else self.cell_text(child))
+            parts.append(child.tail or "")
+        return "".join(parts)
 
     def read_code(self, node, tag, classes) -> bool:
         pre = node if tag == "pre" else next(node.iter("pre"), None)

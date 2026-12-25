@@ -127,7 +127,9 @@
     "allowances": {
       "the page's own description under its title": 1
     },
-    "siteErrors": ["docs.config.json"],
+    "siteErrors": [
+      "docs.config.json"
+    ],
     "headingAddresses": 592,
     "headingAddressesKept": 534
   },
@@ -152,7 +154,9 @@
     },
     "passedWithoutAllowances": 14,
     "allowances": {},
-    "siteErrors": ["redirects.txt"],
+    "siteErrors": [
+      "redirects.txt"
+    ],
     "headingAddresses": 585,
     "headingAddressesKept": 476
   },
@@ -205,7 +209,9 @@
     },
     "passedWithoutAllowances": 2,
     "allowances": {},
-    "siteErrors": ["docs.config.json"],
+    "siteErrors": [
+      "docs.config.json"
+    ],
     "headingAddresses": 816,
     "headingAddressesKept": 695
   },
@@ -232,7 +238,9 @@
     },
     "passedWithoutAllowances": 0,
     "allowances": {},
-    "siteErrors": ["docs.config.json"],
+    "siteErrors": [
+      "docs.config.json"
+    ],
     "headingAddresses": 1882,
     "headingAddressesKept": 982
   },
@@ -247,7 +255,9 @@
     },
     "passedWithoutAllowances": 0,
     "allowances": {},
-    "siteErrors": ["not finished after 5 minutes"]
+    "siteErrors": [
+      "not finished after 5 minutes"
+    ]
   },
   "netbox": {
     "pages": 274,
@@ -326,7 +336,9 @@
     },
     "passedWithoutAllowances": 0,
     "allowances": {},
-    "siteErrors": ["docs.config.json"],
+    "siteErrors": [
+      "docs.config.json"
+    ],
     "headingAddresses": 3654,
     "headingAddressesKept": 3331
   },
@@ -354,7 +366,9 @@
     },
     "passedWithoutAllowances": 3,
     "allowances": {},
-    "siteErrors": ["redirects.txt"],
+    "siteErrors": [
+      "redirects.txt"
+    ],
     "headingAddresses": 2746,
     "headingAddressesKept": 2380
   },
@@ -381,7 +395,9 @@
     },
     "passedWithoutAllowances": 0,
     "allowances": {},
-    "siteErrors": ["redirects.txt"],
+    "siteErrors": [
+      "redirects.txt"
+    ],
     "headingAddresses": 2623,
     "headingAddressesKept": 1854
   },
@@ -396,7 +412,9 @@
     },
     "passedWithoutAllowances": 0,
     "allowances": {},
-    "siteErrors": ["The docs path \"../docs\" is outside the project, so it was not read."]
+    "siteErrors": [
+      "The docs path \"../docs\" is outside the project, so it was not read."
+    ]
   },
   "bitwarden-contributing": {
     "pages": 244,
@@ -600,7 +618,9 @@
     },
     "passedWithoutAllowances": 0,
     "allowances": {},
-    "siteErrors": ["redirects.txt"],
+    "siteErrors": [
+      "redirects.txt"
+    ],
     "headingAddresses": 5102,
     "headingAddressesKept": 4055
   },
