@@ -185,6 +185,7 @@ code, pre, kbd { font-family: var(--font-mono); }
 .st-ve-strike-btn { font-weight: var(--fw-medium); font-size: var(--fs-sm); }
 .st-ve-table-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1); padding: var(--sp-1) var(--sp-3); border-bottom: 1px solid var(--border); background: var(--bg-inset); }
 .st-ve-slash-menu { position: absolute; z-index: var(--z-drawer); top: var(--sp-2); left: var(--sp-4); width: min(360px, calc(100% - var(--sp-8))); max-height: 300px; overflow-y: auto; display: grid; gap: 2px; padding: var(--sp-2); border: 1px solid var(--border-strong); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow-float); }
+.st-ve-insert-popover { gap: var(--sp-2); }
 .st-ve-protected, .st-ve-component, .st-ve-alert, .st-ve-code { display: grid; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); background: var(--bg-inset); }
 .st-ve-protected { border: 1px dashed var(--border-strong); }
 .st-ve-component { border: 1px solid var(--border-strong); background: var(--surface); }

@@ -7,7 +7,7 @@
  * console errors, byte-identical open with no edits, surgical edits leaving untouched
  * bytes identical, protected source blocks with syntax validation, component settings,
  * Enter moving between table cells, slash menu insertion, cross-view undo, metadata
- * folded descriptions (`>-`), CRLF preservation, and phone-width layout.
+ * folded descriptions (`>-`), and phone-width layout.
  *
  * The browser is not part of the repository. Install it once with:
  *   pnpm exec playwright install chromium
@@ -289,7 +289,7 @@ async function checkDashboard(instance: Browser, viewport: { width: number; heig
     await expect.poll(() => visual.locator('.st-ve-alert').count(), { timeout: TIME }).toBe(1);
     await expect.poll(() => write.inputValue(), { timeout: TIME }).toContain('> [!NOTE]');
 
-    // 6. Propose change asks first; closing with Escape leaves Changes empty.
+    // 7. Propose change asks first; closing with Escape leaves Changes empty.
     await page.getByRole('button', { name: 'Propose change' }).click();
     const dialog = page.getByRole('dialog');
     await dialog.waitFor({ state: 'visible', timeout: TIME });

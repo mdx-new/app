@@ -187,6 +187,11 @@ describe('readFrontMatter', () => {
       const yaml = `---\ndescription: ${indicator}\n  First line\n  second line\n---\n`;
       expect(readFrontMatter(yaml).description, indicator).toBe('First line second line');
     }
+    const multi = '---\ntitle: Kestrel\ndescription: >-\n  Para 1\n\n  Para 2\n---\nBody\n';
+    expect(readFrontMatter(multi).description).toBe('Para 1 Para 2');
+    expect(setFrontMatter(multi, { description: 'Updated' })).toBe(
+      '---\ntitle: Kestrel\ndescription: Updated\n---\nBody\n',
+    );
   });
 
   it('ignores keys it does not show', () => {

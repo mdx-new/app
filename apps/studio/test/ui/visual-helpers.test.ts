@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { createHistory, recordHistory, redoHistory, undoHistory } from '../../src/ui/page-history.ts';
 import {
   deleteBlockAtPos,
+  joinHeadAndBody,
   labelForSource,
   moveSiblingBlock,
   safeLinkError,
@@ -46,13 +47,18 @@ describe('validateSourceBlock and validateInlineSource', () => {
     expect(validateSourceBlock('<Tab title="unclosed"', page, schema).ok).toBe(false);
   });
 
-  it('validates inline source without allowing block breaks', () => {
+  it('validates inline source without allowing block breaks or unsafe atom drift', () => {
     const page = openPage('Hello {name}.\n', 'mdx', schema);
-    expect(validateInlineSource('{name}', page, schema).ok).toBe(true);
-    expect(validateInlineSource('{#setup}', page, schema).ok).toBe(true);
+    const expr = validateInlineSource('{name}', page, schema);
+    expect(expr.ok && expr.verbatim).toBe(true);
+    const id = validateInlineSource('{#setup}', page, schema);
+    expect(id.ok && id.verbatim).toBe(true);
+    const plain = validateInlineSource('plain text', page, schema);
+    expect(plain.ok && !plain.verbatim).toBe(true);
     expect(validateInlineSource('a\nb', page, schema).ok).toBe(false);
     expect(validateInlineSource('a\n\nb', page, schema).ok).toBe(false);
     expect(validateInlineSource('', page, schema).ok).toBe(false);
+    expect(validateInlineSource('a | b', page, schema, true).ok).toBe(false);
   });
 
   it('converts insert templates into real nodes', () => {
@@ -78,6 +84,7 @@ describe('safeLinkError', () => {
     expect(safeLinkError('#heading')).toBeNull();
     expect(safeLinkError('javascript:alert(1)')).not.toBeNull();
     expect(safeLinkError('data:text/html,<script>')).not.toBeNull();
+    expect(safeLinkError('mailto:hi@example.com', { allowMailto: false })).not.toBeNull();
     expect(safeLinkError('   ')).not.toBeNull();
   });
 });
@@ -182,5 +189,7 @@ describe('splitHeadParts', () => {
       body: 'Body\n',
       isYaml: false,
     });
+    expect(joinHeadAndBody('---\ntitle: Hi\n---', 'Hello\n')).toBe('---\ntitle: Hi\n---\nHello\n');
+    expect(joinHeadAndBody('---\ntitle: Hi\n---\n', 'Hello\n')).toBe('---\ntitle: Hi\n---\nHello\n');
   });
 });

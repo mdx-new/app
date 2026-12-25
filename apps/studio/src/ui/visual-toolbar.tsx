@@ -37,36 +37,28 @@ export function VisualToolbar({
   editor,
   canUndo,
   canRedo,
+  insertOpen,
+  onToggleInsert,
   onUndo,
   onRedo,
   onOpenLink,
-  onInsert,
 }: {
   editor: Editor;
   canUndo: boolean;
   canRedo: boolean;
+  insertOpen: boolean;
+  onToggleInsert(): void;
   onUndo(): void;
   onRedo(): void;
   onOpenLink(): void;
-  onInsert(item: InsertItem): void;
 }) {
-  const [insertOpen, setInsertOpen] = useState(false);
-  const insertRef = useRef<HTMLSpanElement>(null);
   const current = blockAtPos(editor.state.doc, editor.state.selection.from, true);
   const canMoveUp = Boolean(current && current.index > 0);
   const canMoveDown = Boolean(current && current.index < current.parentCount - 1);
 
-  useEffect(() => {
-    if (!insertOpen) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (!insertRef.current?.contains(event.target as Node)) setInsertOpen(false);
-    };
-    document.addEventListener('pointerdown', onPointerDown);
-    return () => document.removeEventListener('pointerdown', onPointerDown);
-  }, [insertOpen]);
-
   const onArrow = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (event.target instanceof HTMLSelectElement) return;
+    if (event.target instanceof Element && event.target.closest('.st-insert-menu')) return;
     const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
     if (!step && event.key !== 'Home' && event.key !== 'End') return;
     const buttons = Array.from(
@@ -234,31 +226,17 @@ export function VisualToolbar({
           title="Insert table"
           onClick={() => editor.chain().focus().insertTable({ rows: 2, cols: 2, withHeaderRow: true }).run()}
         />
-        <span className="st-visual-insert" ref={insertRef}>
-          <Button
-            variant="ghost"
-            small
-            icon="plus"
-            aria-label="Insert block or component"
-            aria-haspopup="listbox"
-            aria-expanded={insertOpen}
-            onClick={() => setInsertOpen((value) => !value)}
-          >
-            Insert
-          </Button>
-          {insertOpen && (
-            <InsertListbox
-              onClose={() => {
-                setInsertOpen(false);
-                queueMicrotask(() => insertRef.current?.querySelector('button')?.focus());
-              }}
-              onSelect={(item) => {
-                setInsertOpen(false);
-                onInsert(item);
-              }}
-            />
-          )}
-        </span>
+        <Button
+          variant="ghost"
+          small
+          icon="plus"
+          aria-label="Insert block or component"
+          aria-haspopup="listbox"
+          aria-expanded={insertOpen}
+          onClick={onToggleInsert}
+        >
+          Insert
+        </Button>
       </div>
 
       {/* biome-ignore lint/a11y/useSemanticElements: toolbar button group */}
@@ -382,16 +360,28 @@ function optionId(prefix: string, id: string): string {
   return `${prefix}-${id.replace(/[^a-z0-9-]/gi, '-')}`;
 }
 
-function InsertListbox({ onSelect, onClose }: { onSelect(item: InsertItem): void; onClose(): void }) {
+export function InsertListbox({ onSelect, onClose }: { onSelect(item: InsertItem): void; onClose(): void }) {
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const search = useRef<HTMLInputElement>(null);
+  const root = useRef<HTMLDivElement>(null);
   const items = filterInsertItems(query);
   const current = items[Math.min(active, Math.max(0, items.length - 1))];
 
   useEffect(() => {
     search.current?.focus();
   }, []);
+
+  useEffect(() => {
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (root.current?.contains(target)) return;
+      if (target instanceof Element && target.closest('[aria-label="Insert block or component"]')) return;
+      onClose();
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [onClose]);
 
   useEffect(() => {
     if (current)
@@ -417,7 +407,8 @@ function InsertListbox({ onSelect, onClose }: { onSelect(item: InsertItem): void
   let group = '';
   return (
     <div
-      className="st-insert-menu"
+      ref={root}
+      className="st-ve-slash-menu st-ve-insert-popover"
       role="dialog"
       aria-label="Insert a block or component"
       onKeyDown={onKeyDown}

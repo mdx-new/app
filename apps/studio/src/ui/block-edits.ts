@@ -204,6 +204,14 @@ function asList(value: string): string[] {
     .filter(Boolean);
 }
 
+function hasIndentedAhead(lines: string[], from: number): boolean {
+  for (let i = from; i < lines.length; i++) {
+    if (lines[i]!.trim() === '') continue;
+    return /^\s+\S/.test(lines[i]!);
+  }
+  return false;
+}
+
 /**
  * Reads the title, description and tags from the front matter, for the
  * metadata fields. Understands plain scalars, quoted strings, folded text
@@ -222,7 +230,8 @@ export function readFrontMatter(markdown: string): FrontMatterFields {
   const folded: Record<string, string[]> = {};
   let open: string | null = null;
 
-  for (const line of lines) {
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]!;
     const item = /^\s*-\s+(.*)$/.exec(line);
     if (item && open && !folded[open]) {
       const items = listed[open] ?? [];
@@ -230,9 +239,14 @@ export function readFrontMatter(markdown: string): FrontMatterFields {
       listed[open] = items;
       continue;
     }
-    if (open && folded[open] && /^\s+\S/.test(line)) {
-      folded[open]!.push(line.trim());
-      continue;
+    if (open && folded[open]) {
+      if (/^\s+\S/.test(line)) {
+        folded[open]!.push(line.trim());
+        continue;
+      }
+      if (line.trim() === '' && hasIndentedAhead(lines, i + 1)) {
+        continue;
+      }
     }
     const pair = /^([A-Za-z0-9_-]+)[ \t]*:[ \t]*(.*)$/.exec(line);
     if (!pair) {

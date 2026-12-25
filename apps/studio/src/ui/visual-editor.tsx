@@ -15,7 +15,7 @@ import {
   pageExtensions,
   savePage,
 } from '@mdxnew/editor';
-import { Selection, TextSelection } from '@tiptap/pm/state';
+import { EditorState, Selection, TextSelection } from '@tiptap/pm/state';
 import { EditorContent, useEditor } from '@tiptap/react';
 import { type Ref, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { readFrontMatter } from './block-edits.ts';
@@ -28,13 +28,14 @@ import type { EditOrigin } from './page-history.ts';
 import { Callout } from './states.tsx';
 import {
   blockAtPos,
+  joinHeadAndBody,
   type SlashQuery,
   slashQueryAt,
   snippetToNodes,
   splitHeadParts,
 } from './visual-helpers.ts';
 import { studioOwnNodes, VisualNodeContext } from './visual-nodes.tsx';
-import { LinkDialog, SlashMenu, TableBar, VisualToolbar } from './visual-toolbar.tsx';
+import { InsertListbox, LinkDialog, SlashMenu, TableBar, VisualToolbar } from './visual-toolbar.tsx';
 
 export interface VisualEditorHandle {
   /** Writes any pending visual edit right away. Returns false if the save was refused. */
@@ -78,8 +79,10 @@ export function VisualEditor({
   const [openedState, setOpenedState] = useState<Opened | null>(null);
   const [syntaxError, setSyntaxError] = useState<{ message: string; line: number | null } | null>(null);
   const [refusal, setRefusal] = useState<{ block: number } | null>(null);
+  const refusalRef = useRef(false);
   const [, setTick] = useState(0);
   const [linkOpen, setLinkOpen] = useState(false);
+  const [insertOpen, setInsertOpen] = useState(false);
 
   // Slash command state mirrored into refs so ProseMirror's key handler stays synchronous.
   const [slash, setSlash] = useState<SlashQuery | null>(null);
@@ -230,11 +233,13 @@ export function VisualEditor({
     pendingRef.current = false;
     const saved = savePage(opened, editor.state.doc);
     if (!saved.ok) {
+      refusalRef.current = true;
       setRefusal({ block: saved.block });
       return false;
     }
+    refusalRef.current = false;
     setRefusal(null);
-    const full = headRef.current + saved.text;
+    const full = joinHeadAndBody(headRef.current, saved.text);
     lastBodyRef.current = saved.text;
     if (full !== lastEmittedRef.current) {
       lastEmittedRef.current = full;
@@ -259,25 +264,34 @@ export function VisualEditor({
         const opened = openPage(body, format, editor.schema);
         openedRef.current = opened;
         lastBodyRef.current = body;
+        refusalRef.current = false;
         setOpenedState(opened);
         setSyntaxError(null);
         setRefusal(null);
         suppressRef.current = true;
         try {
-          const tr = editor.state.tr
-            .replaceWith(0, editor.state.doc.content.size, opened.doc.content)
-            .setMeta('addToHistory', false);
-          tr.setSelection(Selection.near(tr.doc.resolve(0)));
-          editor.view.dispatch(tr);
+          // Reset state cleanly so old ProseMirror history cannot resurrect blocks into a new doc.
+          const freshState = EditorState.create({ doc: opened.doc, plugins: editor.state.plugins });
+          const positioned = freshState.apply(
+            freshState.tr
+              .setSelection(Selection.near(freshState.doc.resolve(0)))
+              .setMeta('addToHistory', false),
+          );
+          editor.view.updateState(positioned);
         } finally {
           suppressRef.current = false;
         }
       } catch (error) {
         openedRef.current = null;
+        refusalRef.current = false;
         setOpenedState(null);
         setRefusal(null);
         if (error instanceof PageSyntaxError) {
-          setSyntaxError({ message: error.message, line: error.line });
+          const headLines = (headRef.current.match(/\r\n|\n|\r/g) ?? []).length;
+          setSyntaxError({
+            message: error.message,
+            line: error.line === null ? null : error.line + headLines,
+          });
         } else {
           setSyntaxError({ message: (error as Error).message, line: null });
         }
@@ -304,7 +318,8 @@ export function VisualEditor({
     const parts = splitHeadParts(text);
     headRef.current = parts.bom + parts.frontMatter;
     lastEmittedRef.current = text;
-    if (openedRef.current && parts.body === lastBodyRef.current) return;
+    if (openedRef.current && !pendingRef.current && !refusalRef.current && parts.body === lastBodyRef.current)
+      return;
     loadBody(parts.body);
   }, [editor, loadBody, text]);
 
@@ -318,24 +333,20 @@ export function VisualEditor({
       const tr = state.tr;
 
       if (slashRange) {
-        const $from = state.doc.resolve(slashRange.from);
-        const paragraph = $from.parent;
         const onlyInline = nodes.length === 1 && nodes[0]!.type.name === 'paragraph';
-        const remaining = paragraph.textContent.length - (slashRange.to - slashRange.from);
         tr.delete(slashRange.from, slashRange.to);
-        if (onlyInline && remaining > 0) {
+        const block = blockAtPos(tr.doc, Math.min(slashRange.from, tr.doc.content.size));
+        const emptied = Boolean(
+          block && block.node.type.name === 'paragraph' && block.node.content.size === 0,
+        );
+        if (onlyInline && !emptied) {
           tr.insert(slashRange.from, nodes[0]!.content);
-        } else {
-          const block = blockAtPos(tr.doc, Math.min(slashRange.from, tr.doc.content.size));
-          if (block && remaining === 0 && block.node.type.name === 'paragraph') {
-            tr.replaceWith(block.from, block.to, nodes);
-            tr.setSelection(
-              TextSelection.near(tr.doc.resolve(Math.min(block.from + 1, tr.doc.content.size))),
-            );
-          } else if (block) {
-            tr.insert(block.to, nodes);
-            tr.setSelection(TextSelection.near(tr.doc.resolve(Math.min(block.to + 1, tr.doc.content.size))));
-          }
+        } else if (block && emptied) {
+          tr.replaceWith(block.from, block.to, nodes);
+          tr.setSelection(TextSelection.near(tr.doc.resolve(Math.min(block.from + 1, tr.doc.content.size))));
+        } else if (block) {
+          tr.insert(block.to, nodes);
+          tr.setSelection(TextSelection.near(tr.doc.resolve(Math.min(block.to + 1, tr.doc.content.size))));
         }
         setSlash(null);
       } else {
@@ -400,22 +411,67 @@ export function VisualEditor({
     const nextParts = splitHeadParts(nextFull);
     headRef.current = nextParts.bom + nextParts.frontMatter;
     lastEmittedRef.current = nextFull;
+    // Clear Tiptap's local undo stack so Mod+Z walks cross-view PageHistory chronologically.
+    if (editor && !editor.isDestroyed) {
+      suppressRef.current = true;
+      try {
+        const reset = EditorState.create({
+          doc: editor.state.doc,
+          selection: editor.state.selection,
+          plugins: editor.state.plugins,
+        });
+        editor.view.updateState(reset);
+      } finally {
+        suppressRef.current = false;
+      }
+    }
     commitRef.current(nextFull, 'meta');
   };
 
   const handleShowInWrite = useCallback(
-    (rawSource: string, _pos: number | undefined) => {
+    (rawSource: string, pos: number | undefined) => {
       runSaveRef.current();
       const base = headRef.current.length;
-      const body = openedRef.current?.source ?? '';
+      const body = lastBodyRef.current;
+      // When the body matches the originally opened snapshot, prefer the exact parsed offset.
+      const opened = openedRef.current;
+      if (opened && pos !== undefined && body === opened.source && editor && !editor.isDestroyed) {
+        let index = 0;
+        let matchIndex = -1;
+        editor.state.doc.descendants((node, at) => {
+          if (node.type.name === 'sourceBlock' && node.attrs.source === rawSource) {
+            if (at === pos) matchIndex = index;
+            index += 1;
+          }
+        });
+        let seen = 0;
+        for (const [node, place] of opened.places) {
+          if (node.type.name === 'sourceBlock' && node.attrs.source === rawSource) {
+            if (seen === matchIndex) {
+              onEditAsText(base + place.from, base + place.to);
+              return;
+            }
+            seen += 1;
+          }
+        }
+      }
       const found = body.indexOf(rawSource);
-      if (found === -1) {
-        onEditAsText(base, base);
+      if (found !== -1) {
+        onEditAsText(base + found, base + found + rawSource.length);
         return;
       }
-      onEditAsText(base + found, base + found + rawSource.length);
+      const firstLine = rawSource
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .find(Boolean);
+      const lineAt = firstLine ? body.indexOf(firstLine) : -1;
+      if (lineAt !== -1 && firstLine) {
+        onEditAsText(base + lineAt, base + lineAt + firstLine.length);
+        return;
+      }
+      onEditAsText(base, base);
     },
-    [onEditAsText],
+    [editor, onEditAsText],
   );
 
   useEffect(() => {
@@ -461,16 +517,26 @@ export function VisualEditor({
               editor={editor}
               canUndo={localCanUndo || canUndo}
               canRedo={localCanRedo || canRedo}
+              insertOpen={insertOpen}
+              onToggleInsert={() => setInsertOpen((value) => !value)}
               onUndo={handleUndo}
               onRedo={handleRedo}
               onOpenLink={() => setLinkOpen(true)}
-              onInsert={(item) => insertSnippet(item)}
             />
             <TableBar editor={editor} />
           </>
         )}
 
         <div className="st-ve-body">
+          {insertOpen && !syntaxError && (
+            <InsertListbox
+              onClose={() => setInsertOpen(false)}
+              onSelect={(item) => {
+                setInsertOpen(false);
+                insertSnippet(item);
+              }}
+            />
+          )}
           {slash && !syntaxError && (
             <SlashMenu
               items={slashItems}

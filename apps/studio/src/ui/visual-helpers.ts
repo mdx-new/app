@@ -6,7 +6,7 @@
  */
 import { BUILT_IN_COMPONENTS, COMPONENT_ALIASES, type ComponentSpec } from '@mdxnew/content-model/components';
 import { type Opened, PageSyntaxError, readSnippet, splitHead } from '@mdxnew/editor';
-import type { Node as PageNode, Schema } from '@tiptap/pm/model';
+import { Fragment, type Node as PageNode, type Schema } from '@tiptap/pm/model';
 import { type EditorState, NodeSelection, Selection, type Transaction } from '@tiptap/pm/state';
 
 /** Gives a protected source block a short plain-language label for non-coders. */
@@ -48,28 +48,87 @@ export function validateSourceBlock(source: string, page: Opened, schema: Schema
   }
 }
 
+export type InlineSourceCheck =
+  | { ok: true; verbatim: true }
+  | { ok: true; verbatim: false; content: Fragment }
+  | { ok: false; error: string };
+
+/** Strips the probe wrapper text `x ` / ` y` around a parsed inline snippet. */
+function unwrapProbe(block: PageNode, hasSuffix: boolean): Fragment | null {
+  const parts: PageNode[] = [];
+  block.forEach((child) => {
+    parts.push(child);
+  });
+  const schema = block.type.schema;
+  const first = parts[0];
+  if (!first?.isText || !first.text!.startsWith('x ')) return null;
+  const trimmedFirst = first.text!.slice(2);
+  if (trimmedFirst === '') parts.shift();
+  else parts[0] = schema.text(trimmedFirst, first.marks);
+  if (hasSuffix) {
+    const last = parts.at(-1);
+    if (!last?.isText || !last.text!.endsWith(' y')) return null;
+    const trimmedLast = last.text!.slice(0, -2);
+    if (trimmedLast === '') parts.pop();
+    else parts[parts.length - 1] = schema.text(trimmedLast, last.marks);
+  }
+  return Fragment.from(parts);
+}
+
 /** Checks edited inline source (expression, inline tag, heading ID, or footnote ref). */
 export function validateInlineSource(
   source: string,
   page: Opened,
   schema: Schema,
-): { ok: true } | { ok: false; error: string } {
+  inTableCell = false,
+): InlineSourceCheck {
   if (source.trim() === '') {
     return { ok: false, error: 'Inline source cannot be empty. Delete it if you want it removed.' };
   }
   if (/[\r\n]/.test(source)) {
     return { ok: false, error: 'Inline source must stay on one line.' };
   }
-  const probe = /^\{#[\p{L}\p{N}_.-]+\}$/u.test(source.trim()) ? `## x ${source}` : `x ${source} y`;
+  const isHeadingId = !inTableCell && /^\{#[\p{L}\p{N}_.-]+\}$/u.test(source.trim());
+  const probe = isHeadingId ? `## x ${source}` : inTableCell ? `| x ${source} y |\n| --- |` : `x ${source} y`;
   try {
     const nodes = readSnippet(probe, page, schema);
-    if (nodes.length !== 1 || !nodes[0]!.isTextblock) {
+    if (nodes.length !== 1) {
       return {
         ok: false,
         error: 'That would split the sentence into separate blocks. Edit it in Write view.',
       };
     }
-    return { ok: true };
+    const holder = inTableCell
+      ? nodes[0]!.type.name === 'table'
+        ? nodes[0]!.firstChild?.firstChild
+        : null
+      : nodes[0]!.isTextblock
+        ? nodes[0]!
+        : null;
+    if (!holder) {
+      return { ok: false, error: 'That cannot stay inside this line. Edit it in Write view.' };
+    }
+    const inner = unwrapProbe(holder, !isHeadingId);
+    if (!inner || inner.childCount === 0) {
+      return { ok: false, error: 'That cannot be parsed cleanly inside this line. Edit it in Write view.' };
+    }
+    if (
+      inner.childCount === 1 &&
+      inner.firstChild!.type.name === 'inlineSource' &&
+      inner.firstChild!.attrs.source === source
+    ) {
+      return { ok: true, verbatim: true };
+    }
+    if (inTableCell) {
+      let allowed = true;
+      inner.forEach((child) => {
+        if (!['text', 'image', 'inlineSource'].includes(child.type.name)) allowed = false;
+      });
+      if (!allowed) {
+        return { ok: false, error: 'That syntax cannot sit inside a table cell. Edit it in Write view.' };
+      }
+    }
+    return { ok: true, verbatim: false, content: inner };
   } catch (error) {
     return { ok: false, error: (error as Error).message };
   }
@@ -104,7 +163,7 @@ export function summarizeTagProps(settings: { name: string; value: string | true
 }
 
 /** Allows safe web, email, anchor, and relative paths while rejecting script/data URLs. */
-export function safeLinkError(raw: string): string | null {
+export function safeLinkError(raw: string, options: { allowMailto?: boolean } = {}): string | null {
   const value = raw.trim();
   if (!value) return 'Enter a URL or path.';
   for (const ch of value) {
@@ -112,7 +171,8 @@ export function safeLinkError(raw: string): string | null {
     if (code <= 0x1f || code === 0x7f) return 'URL contains invalid control characters.';
   }
   const scheme = /^([a-zA-Z][a-zA-Z0-9+.-]*):/.exec(value)?.[1]?.toLowerCase();
-  if (scheme && scheme !== 'http' && scheme !== 'https' && scheme !== 'mailto') {
+  const allowed = options.allowMailto === false ? ['http', 'https'] : ['http', 'https', 'mailto'];
+  if (scheme && !allowed.includes(scheme)) {
     return `Links with "${scheme}:" are not allowed.`;
   }
   return null;
@@ -257,4 +317,11 @@ export function splitHeadParts(file: string): HeadParts {
   const frontMatter = head.slice(bom.length);
   const isYaml = frontMatter === '' || frontMatter.startsWith('---');
   return { bom, frontMatter, body, isYaml };
+}
+
+/** Joins front matter and body without fusing body text onto a closing `---` delimiter. */
+export function joinHeadAndBody(head: string, body: string): string {
+  if (body === '' || head === '' || head === '\uFEFF' || /[\r\n]$/.test(head)) return head + body;
+  const eol = head.includes('\r\n') ? '\r\n' : head.includes('\r') ? '\r' : '\n';
+  return head + eol + body;
 }

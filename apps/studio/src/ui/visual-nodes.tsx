@@ -59,9 +59,9 @@ export const VisualNodeContext = createContext<VisualNodeContextValue>({
 /** Stops ProseMirror from stealing keystrokes or clicks inside node chrome controls. */
 function stopNodeEvent({ event }: { event: Event }): boolean {
   const target = event.target;
-  if (!(target instanceof HTMLElement)) return false;
+  if (!(target instanceof Element)) return false;
   if (target.closest('[data-node-chrome="true"]')) return true;
-  return /^(INPUT|TEXTAREA|SELECT|BUTTON|OPTION)$/.test(target.tagName);
+  return /^(INPUT|TEXTAREA|SELECT|BUTTON|OPTION)$/.test(target.tagName.toUpperCase());
 }
 
 function useBlockActions(props: NodeViewProps) {
@@ -251,12 +251,26 @@ function InlineSourceView(props: NodeViewProps) {
       setError('Cannot validate source while the page is reloading.');
       return;
     }
-    const check = validateInlineSource(draft, page, props.editor.schema);
+    const pos = props.getPos();
+    let inTableCell = false;
+    if (pos !== undefined) {
+      const $pos = props.editor.state.doc.resolve(pos);
+      for (let depth = $pos.depth; depth > 0; depth--) {
+        const name = $pos.node(depth).type.name;
+        if (name === 'tableCell' || name === 'tableHeader') inTableCell = true;
+      }
+    }
+    const check = validateInlineSource(draft, page, props.editor.schema, inTableCell);
     if (!check.ok) {
       setError(check.error);
       return;
     }
-    props.updateAttributes({ source: draft });
+    if (check.verbatim) {
+      props.updateAttributes({ source: draft });
+    } else if (pos !== undefined) {
+      const tr = props.editor.state.tr.replaceWith(pos, pos + props.node.nodeSize, check.content);
+      props.editor.view.dispatch(tr.scrollIntoView());
+    }
     setOpen(false);
   };
 
@@ -321,7 +335,7 @@ function PictureView(props: NodeViewProps) {
   const [error, setError] = useState<string | null>(null);
 
   const apply = () => {
-    const urlError = safeLinkError(draftSrc);
+    const urlError = safeLinkError(draftSrc, { allowMailto: false });
     if (urlError) {
       setError(urlError);
       return;
@@ -467,6 +481,17 @@ function ComponentSettingsDialog({
               </label>
             );
           }
+          if (kind === 'number') {
+            return (
+              <TextField
+                key={prop}
+                label={prop}
+                value={tagText(draft, prop) ?? '{number}'}
+                disabled
+                hint="Set as a number expression in Write view (for example, cols={2})."
+              />
+            );
+          }
           const current = tagText(draft, prop);
           if (current === null) {
             return (
@@ -480,6 +505,7 @@ function ComponentSettingsDialog({
             );
           }
           if (Array.isArray(kind)) {
+            const unknown = current !== '' && !kind.includes(current);
             return (
               <SelectField
                 key={prop}
@@ -488,6 +514,7 @@ function ComponentSettingsDialog({
                 onChange={(event) => setDraft((prev) => setTagText(prev, prop, event.target.value))}
               >
                 <option value="">Default</option>
+                {unknown && <option value={current}>{current}</option>}
                 {kind.map((option) => (
                   <option key={option} value={option}>
                     {option}
