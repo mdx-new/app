@@ -341,4 +341,11 @@ describe('importing a Nextra project', () => {
     expect(redirects).toContain('/guide/Setup /guide/setup');
     expect(redirects).not.toContain('/gone');
   });
+
+  it('cleans escaped braces and inline formatting from H1 titles', () => {
+    const { out } = run({
+      'pages/core.mdx': '# Safe\\{Core\\} `setup`\n\nBody.\n',
+    });
+    expect(read(out, 'docs/core.mdx')).toContain('title: Safe{Core} setup');
+  });
 });

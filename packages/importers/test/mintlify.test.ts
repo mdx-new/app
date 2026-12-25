@@ -390,4 +390,34 @@ describe('staying inside the project', () => {
       rmSync(outside, { recursive: true, force: true });
     }
   });
+
+  it('unwraps default versions in navigation and rewrites internal links to resolved redirects', () => {
+    const { out } = run({
+      'docs.json': JSON.stringify({
+        name: 'Docs',
+        navigation: {
+          tabs: [
+            {
+              tab: 'Guide',
+              versions: [
+                { version: 'v2', default: true, pages: ['intro'] },
+                { version: 'v1', pages: ['old'] },
+              ],
+            },
+          ],
+        },
+        redirects: [
+          { source: '/legacy', destination: '/mid' },
+          { source: '/mid', destination: '/intro' },
+        ],
+      }),
+      'intro.mdx': '# Intro\n\nSee [here](/legacy#top).\n',
+      'old.mdx': '# Old\n',
+    });
+    const meta = JSON.parse(read(out, 'docs/_meta.json'));
+    expect(meta.nav).toEqual([{ title: 'Guide', items: ['intro'] }]);
+    const page = read(out, 'docs/intro.mdx');
+    expect(page).toContain('](/intro/#top)');
+    expect(page).not.toContain('](/legacy');
+  });
 });

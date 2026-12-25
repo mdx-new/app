@@ -952,7 +952,28 @@ export function importMintlify(options: MintlifyOptions): ImportResult {
       .find((value) => typeof value === 'string') as string | undefined;
     const children: NavEntry[] = [];
     let walked = false;
-    for (const key of ['pages', 'groups', 'tabs', 'anchors', 'dropdowns', 'items', 'navigation', 'global']) {
+    for (const key of ['versions', 'languages']) {
+      const list = entry[key];
+      if (!Array.isArray(list) || !list.length) continue;
+      // Show only the default (or first self-contained) version/language so older trees don't leak into the sidebar.
+      const picked =
+        list.find((one) => isMapping(one) && one.default === true) ??
+        list.find((one) => isMapping(one) && typeof one.$ref !== 'string') ??
+        list[0];
+      children.push(...buildNav(picked));
+      walked = true;
+    }
+    for (const key of [
+      'pages',
+      'groups',
+      'tabs',
+      'anchors',
+      'dropdowns',
+      'products',
+      'items',
+      'navigation',
+      'global',
+    ]) {
       if (entry[key] === undefined) continue;
       children.push(...buildNav(entry[key]));
       walked = true;
@@ -1069,9 +1090,17 @@ export function importMintlify(options: MintlifyOptions): ImportResult {
     }
 
     const read = (relative: string): string | null => {
+      const realRoot = realpathSync(root);
       for (const base of [root, path.dirname(source)]) {
         const candidate = path.resolve(base, relative);
-        if (existsSync(candidate) && statSync(candidate).isFile()) return readFileSync(candidate, 'utf8');
+        if (!inside(root, candidate) || !existsSync(candidate)) continue;
+        try {
+          if (!statSync(candidate).isFile()) continue;
+          if (!inside(realRoot, realpathSync(candidate))) continue;
+          return readFileSync(candidate, 'utf8');
+        } catch {
+          // A broken symlink or unreadable file is treated as missing.
+        }
       }
       return null;
     };
@@ -1163,8 +1192,173 @@ export function importMintlify(options: MintlifyOptions): ImportResult {
         .replace(/((?:href|src)=(["']))([^"']+?)\.mdx(?=\2)/g, '$1$3'),
     );
 
+  // ---- redirects (resolved before writing pages so internal links to moved pages stay working)
+  const redirects: string[] = [];
+  const segmentOf = (name: string): string =>
+    name
+      .replace(/^\d+[-_.](?=.)/, '')
+      .replace(/\s+/g, '-')
+      .replace(/[?#%]/g, '')
+      .toLowerCase();
+  // A page address as the engine writes routes: lowercased, ordering prefixes dropped, no trailing slash.
+  const addressOf = (file: string): string => {
+    const parts = file.replace(PAGE, '').split('/').filter(Boolean).map(segmentOf);
+    const last = parts.at(-1);
+    if (last === 'index' || last === 'readme') parts.pop();
+    return parts.length ? `/${parts.join('/')}` : '/';
+  };
+  const seenRedirects = new Set<string>();
+  const pushRedirect = (from: string, to: string) => {
+    if (from === to || seenRedirects.has(from)) return;
+    seenRedirects.add(from);
+    redirects.push(`${from} ${to}`);
+  };
   for (const page of convertedPages) {
-    const text = rewriteLinks(withoutMdxExtension(page.text), page.file, fixer, anchors);
+    const oldRoute = routeOf(page.file.replace(/\.mdx$/i, '.md')).replace(/\/$/, '') || '/';
+    const newRoute = addressOf(page.file);
+    if (oldRoute !== newRoute) pushRedirect(oldRoute, newRoute);
+  }
+  const redirectAddress = (value: string, target: boolean): string => {
+    if (EXTERNAL.test(value)) return value;
+    const cut = /^([^#?]*)(.*)$/.exec(value)!;
+    let address = cut[1]!;
+    const suffix = cut[2]!;
+    const clean = address.replace(/^\.?\//, '').replace(/\/$/, '');
+    // A destination may name the page with its file extension ("/guide/start.md"), which
+    // is the page's address only after the extension is dropped.
+    const file = target ? (resolvePage(clean) ?? resolvePage(clean.replace(PAGE, ''))) : undefined;
+    if (file) address = addressOf(file);
+    else address = clean ? `/${clean}` : '/';
+    return `${address}${suffix}`;
+  };
+  // A settings file may keep its redirects in another file, as { "$ref": "./redirects.json" }.
+  let redirectsSetting: unknown = settings.redirects;
+  for (
+    let hops = 0;
+    hops < 5 && isMapping(redirectsSetting) && typeof redirectsSetting.$ref === 'string';
+    hops += 1
+  ) {
+    const reference = redirectsSetting.$ref;
+    const target = path.resolve(root, reference);
+    if (!inside(root, target)) {
+      note(
+        report.warnings,
+        configName,
+        `The redirects file "${reference}" is outside the project, so no redirects were written.`,
+      );
+      redirectsSetting = undefined;
+      break;
+    }
+    try {
+      redirectsSetting = JSON.parse(readFileSync(target, 'utf8'));
+    } catch {
+      note(
+        report.warnings,
+        configName,
+        `The redirects file "${reference}" could not be read, so no redirects were written.`,
+      );
+      redirectsSetting = undefined;
+    }
+  }
+  const redirectPairs: { from: unknown; to: unknown }[] = [];
+  if (Array.isArray(redirectsSetting)) {
+    for (const entry of redirectsSetting) {
+      if (Array.isArray(entry)) redirectPairs.push({ from: entry[0], to: entry[1] });
+      else if (isMapping(entry))
+        redirectPairs.push({
+          from: entry.source ?? entry.from ?? entry.old,
+          to: entry.destination ?? entry.to ?? entry.new,
+        });
+    }
+  } else if (isMapping(redirectsSetting)) {
+    for (const [from, to] of Object.entries(redirectsSetting)) redirectPairs.push({ from, to });
+  }
+  const rawRedirects = new Map<string, string>();
+  const knownRoutes = new Set(convertedPages.map((page) => addressOf(page.file)));
+  for (const { from: rawFrom, to: rawTo } of redirectPairs) {
+    if (typeof rawFrom !== 'string' || typeof rawTo !== 'string') {
+      note(report.warnings, configName, 'A redirect without both a source and a target was not written.');
+      continue;
+    }
+    let from = rawFrom;
+    let to = rawTo;
+    // Mintlify writes a moving section as "/agent/workflows/:page" → "/automations/:page";
+    // this project writes the same move as a trailing "*" on both sides.
+    const placeholder = /\/:([\w-]+)$/;
+    const fromName = placeholder.exec(from)?.[1];
+    const toName = placeholder.exec(to)?.[1];
+    if (fromName || toName) {
+      if (fromName && fromName === toName) {
+        from = from.replace(placeholder, '/*');
+        to = to.replace(placeholder, '/*');
+      } else {
+        note(
+          report.warnings,
+          configName,
+          `The redirect "${from}" to "${to}" uses a placeholder this project cannot write, so it was left out.`,
+        );
+        continue;
+      }
+    }
+    rawRedirects.set(redirectAddress(from, false), redirectAddress(to, true));
+  }
+  const resolvedRedirects = new Map<string, string>();
+  for (const [from, initial] of rawRedirects) {
+    let to = initial;
+    const seen = new Set([from]);
+    while (!EXTERNAL.test(to) && !to.endsWith('/*') && rawRedirects.has(to.split(/[?#]/)[0]!)) {
+      const next = rawRedirects.get(to.split(/[?#]/)[0]!)!;
+      if (seen.has(next)) {
+        to = '';
+        break;
+      }
+      seen.add(next);
+      to = next;
+    }
+    if (!to || from === to) continue;
+    const base = to.split(/[?#]/)[0]!;
+    if (!EXTERNAL.test(to) && !base.endsWith('*') && !knownRoutes.has(base)) {
+      note(
+        report.warnings,
+        configName,
+        `The redirect from "${from}" to "${to}" was skipped: there is no page at "${base}".`,
+      );
+      continue;
+    }
+    pushRedirect(from, to);
+    if (!from.endsWith('/*') && !to.endsWith('/*')) resolvedRedirects.set(from, to);
+  }
+
+  // Rewrite internal links that still point to a redirect source so they land on the live page.
+  const applyRedirects = (value: string): string => {
+    if (!resolvedRedirects.size) return value;
+    const mapTarget = (target: string): string => {
+      if (EXTERNAL.test(target) || target.startsWith('#')) return target;
+      const cut = /^([^#?]*)(.*)$/.exec(target)!;
+      const key = cut[1]!.replace(/\/$/, '') || '/';
+      if (knownRoutes.has(key)) return target;
+      const dest = resolvedRedirects.get(key) ?? resolvedRedirects.get(key.toLowerCase());
+      if (!dest) return target;
+      return cut[2] && !/[#?]/.test(dest) ? `${dest}${cut[2]}` : dest;
+    };
+    return outsideFences(value, (line) =>
+      line
+        .replace(/(\]\()([^)\s]+)(?=[)\s])/g, (whole, prefix: string, target: string) => {
+          const next = mapTarget(target);
+          return next === target ? whole : `${prefix}${next}`;
+        })
+        .replace(
+          /((?:href|src)=(["']))([^"']+)(?=\2)/g,
+          (whole, prefix: string, _quote: string, target: string) => {
+            const next = mapTarget(target);
+            return next === target ? whole : `${prefix}${next}`;
+          },
+        ),
+    );
+  };
+
+  for (const page of convertedPages) {
+    const text = rewriteLinks(applyRedirects(withoutMdxExtension(page.text)), page.file, fixer, anchors);
     const output = path.posix.join('docs', page.name);
     if (!claim(output, page.file)) continue;
     write(path.join(outDocs, page.name), text);
@@ -1305,140 +1499,6 @@ export function importMintlify(options: MintlifyOptions): ImportResult {
   write(path.join(out, 'docs.config.json'), `${JSON.stringify(config, null, 2)}\n`);
   filesWritten.push('docs.config.json');
 
-  // ---- redirects
-  const redirects: string[] = [];
-  const segmentOf = (name: string): string =>
-    name
-      .replace(/^\d+[-_.](?=.)/, '')
-      .replace(/\s+/g, '-')
-      .replace(/[?#%]/g, '')
-      .toLowerCase();
-  // A page address as the engine writes routes: lowercased, ordering prefixes dropped, no trailing slash.
-  const addressOf = (file: string): string => {
-    const parts = file.replace(PAGE, '').split('/').filter(Boolean).map(segmentOf);
-    const last = parts.at(-1);
-    if (last === 'index' || last === 'readme') parts.pop();
-    return parts.length ? `/${parts.join('/')}` : '/';
-  };
-  const seenRedirects = new Set<string>();
-  const pushRedirect = (from: string, to: string) => {
-    if (from === to || seenRedirects.has(from)) return;
-    seenRedirects.add(from);
-    redirects.push(`${from} ${to}`);
-  };
-  for (const page of convertedPages) {
-    const oldRoute = routeOf(page.file.replace(/\.mdx$/i, '.md')).replace(/\/$/, '') || '/';
-    const newRoute = addressOf(page.file);
-    if (oldRoute !== newRoute) pushRedirect(oldRoute, newRoute);
-  }
-  const redirectAddress = (value: string, target: boolean): string => {
-    if (EXTERNAL.test(value)) return value;
-    const cut = /^([^#?]*)(.*)$/.exec(value)!;
-    let address = cut[1]!;
-    const suffix = cut[2]!;
-    const clean = address.replace(/^\.?\//, '').replace(/\/$/, '');
-    // A destination may name the page with its file extension ("/guide/start.md"), which
-    // is the page's address only after the extension is dropped.
-    const file = target ? (resolvePage(clean) ?? resolvePage(clean.replace(PAGE, ''))) : undefined;
-    if (file) address = addressOf(file);
-    else address = clean ? `/${clean}` : '/';
-    return `${address}${suffix}`;
-  };
-  // A settings file may keep its redirects in another file, as { "$ref": "./redirects.json" }.
-  let redirectsSetting: unknown = settings.redirects;
-  for (
-    let hops = 0;
-    hops < 5 && isMapping(redirectsSetting) && typeof redirectsSetting.$ref === 'string';
-    hops += 1
-  ) {
-    const reference = redirectsSetting.$ref;
-    const target = path.resolve(root, reference);
-    if (!inside(root, target)) {
-      note(
-        report.warnings,
-        configName,
-        `The redirects file "${reference}" is outside the project, so no redirects were written.`,
-      );
-      redirectsSetting = undefined;
-      break;
-    }
-    try {
-      redirectsSetting = JSON.parse(readFileSync(target, 'utf8'));
-    } catch {
-      note(
-        report.warnings,
-        configName,
-        `The redirects file "${reference}" could not be read, so no redirects were written.`,
-      );
-      redirectsSetting = undefined;
-    }
-  }
-  const redirectPairs: { from: unknown; to: unknown }[] = [];
-  if (Array.isArray(redirectsSetting)) {
-    for (const entry of redirectsSetting) {
-      if (Array.isArray(entry)) redirectPairs.push({ from: entry[0], to: entry[1] });
-      else if (isMapping(entry))
-        redirectPairs.push({
-          from: entry.source ?? entry.from ?? entry.old,
-          to: entry.destination ?? entry.to ?? entry.new,
-        });
-    }
-  } else if (isMapping(redirectsSetting)) {
-    for (const [from, to] of Object.entries(redirectsSetting)) redirectPairs.push({ from, to });
-  }
-  const rawRedirects = new Map<string, string>();
-  const knownRoutes = new Set(convertedPages.map((page) => addressOf(page.file)));
-  for (const { from: rawFrom, to: rawTo } of redirectPairs) {
-    if (typeof rawFrom !== 'string' || typeof rawTo !== 'string') {
-      note(report.warnings, configName, 'A redirect without both a source and a target was not written.');
-      continue;
-    }
-    let from = rawFrom;
-    let to = rawTo;
-    // Mintlify writes a moving section as "/agent/workflows/:page" → "/automations/:page";
-    // this project writes the same move as a trailing "*" on both sides.
-    const placeholder = /\/:([\w-]+)$/;
-    const fromName = placeholder.exec(from)?.[1];
-    const toName = placeholder.exec(to)?.[1];
-    if (fromName || toName) {
-      if (fromName && fromName === toName) {
-        from = from.replace(placeholder, '/*');
-        to = to.replace(placeholder, '/*');
-      } else {
-        note(
-          report.warnings,
-          configName,
-          `The redirect "${from}" to "${to}" uses a placeholder this project cannot write, so it was left out.`,
-        );
-        continue;
-      }
-    }
-    rawRedirects.set(redirectAddress(from, false), redirectAddress(to, true));
-  }
-  for (const [from, initial] of rawRedirects) {
-    let to = initial;
-    const seen = new Set([from]);
-    while (!EXTERNAL.test(to) && !to.endsWith('/*') && rawRedirects.has(to.split(/[?#]/)[0]!)) {
-      const next = rawRedirects.get(to.split(/[?#]/)[0]!)!;
-      if (seen.has(next)) {
-        to = '';
-        break;
-      }
-      seen.add(next);
-      to = next;
-    }
-    if (!to || from === to) continue;
-    const base = to.split(/[?#]/)[0]!;
-    if (!EXTERNAL.test(to) && !base.endsWith('*') && !knownRoutes.has(base)) {
-      note(
-        report.warnings,
-        configName,
-        `The redirect from "${from}" to "${to}" was skipped: there is no page at "${base}".`,
-      );
-      continue;
-    }
-    pushRedirect(from, to);
-  }
   if (redirects.length) {
     write(path.join(out, 'redirects.txt'), `${redirects.join('\n')}\n`);
     filesWritten.push('redirects.txt');

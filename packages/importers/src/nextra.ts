@@ -531,7 +531,14 @@ function firstHeading(lines: string[], start = 0): { text: string; at: number } 
       continue;
     }
     const heading = /^#\s+(.+?)\s*#*\s*$/.exec(line);
-    if (heading) return { text: heading[1]!, at };
+    if (heading) {
+      const clean = heading[1]!
+        .replace(/\\([{}[\]])/g, '$1')
+        .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+        .replace(/[`*]|<[^>]+>/g, '')
+        .trim();
+      return { text: clean, at };
+    }
   }
   return null;
 }
