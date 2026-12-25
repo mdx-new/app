@@ -43,6 +43,7 @@ const ALLOWED = [
   '@tiptap/extension-list',
   '@tiptap/extension-table',
   '@tiptap/pm',
+  '@tiptap/react',
   '@tiptap/starter-kit',
   'decode-named-character-reference',
   'mdast-util-from-markdown',

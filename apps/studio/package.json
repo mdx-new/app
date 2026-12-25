@@ -8,9 +8,13 @@
     "@mdxnew/access-policy": "workspace:*",
     "@mdxnew/api-contract": "workspace:*",
     "@mdxnew/content-model": "workspace:*",
+    "@mdxnew/editor": "workspace:*",
     "@mdxnew/theme": "workspace:*",
     "@tanstack/react-query": "^5.108.6",
     "@tanstack/react-router": "^1.171.0",
+    "@tiptap/core": "3.35.3",
+    "@tiptap/pm": "3.35.3",
+    "@tiptap/react": "3.35.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
