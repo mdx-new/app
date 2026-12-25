@@ -228,6 +228,8 @@ describe('protected blocks', () => {
 
     expect(edit('Hello.\n', replace('Hello', '2026. Happy'))).toBe('2026\\. Happy.\n');
     expect(edit('Hello.\n', replace('Hello', '10) Next'))).toBe('10\\) Next.\n');
+    const digitsCode = '10`. foo`\n';
+    expect(edit(digitsCode, replace('foo', 'bar'))).toBe('10`. bar`\n');
 
     const img = '![pic](a.png)\n';
     const imgPage = openPage(img, 'mdx', schema);

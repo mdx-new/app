@@ -213,7 +213,10 @@ function emit(input: Unit[], options: WriteOptions): string {
         out += spellOut(char);
         return;
       }
-      if (marker && units.slice(index, index + marker[1]!.length + 1).every((u) => !u.atom)) {
+      if (
+        marker &&
+        units.slice(index, index + marker[1]!.length + 1).every((u) => !u.atom && u.wraps.length === 0)
+      ) {
         const dotAt = index + marker[1]!.length;
         out += char;
         units[dotAt] = { ...units[dotAt]!, char: `\\${marker[2]}` };
