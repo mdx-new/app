@@ -377,6 +377,14 @@ Found by a read-only audit of the server modules and fixed the same day:
   front matter edits (fixing YAML list serialization for `tags` and no-trailing-newline
   block swaps) across every Markdown/MDX file in the repository plus 1,000 generated pages.
   Undo and caret placement still need a person in a real browser.
+* **Document layer for the full visual editor (2026-12-25, in progress).** `packages/editor`
+  turns a page into a Tiptap document and back, copying every byte nobody edited from the
+  original file. What it does not understand becomes a protected source block. A save is read
+  again and refused when it does not say what the screen says. **No screen uses it yet:** the
+  dashboard still has the block-by-block Visual mode above. Its tests edit every page in the
+  documentation folders of this repository; `pnpm roundtrip <folder>` does the same elsewhere.
+  A run over about 8,000 public pages was stopped after 1,417 (Astro, Cloudflare and
+  Docusaurus docs) with no damaged file; the full run is still to do.
 * **Visual theme editor (2026-12-09).** A **Theme** screen in the dashboard edits
   `theme.json` visually (preset, brand palette, temperature, surface, light/dark accent
   overrides with live WCAG contrast warnings, font voice, body size, heading weight, reading
