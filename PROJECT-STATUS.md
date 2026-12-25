@@ -404,8 +404,11 @@ Found by a read-only audit of the server modules and fixed the same day:
   safely refused, 4 Kubernetes pages escaped `<` in Hugo `{{<` shortcodes when typing
   directly after `<` (1 also differed in the compiler), and 3 other compiler differences
   were test-harness artifacts (typing directly before `<Badge>`, splitting a UTF-16 emoji
-  surrogate pair, and typing directly before a bare URL). Screen readers, Safari, Firefox,
-  and real phones have not been tested yet.
+  surrogate pair, and typing directly before a bare URL). A follow-up change protects
+  single-line Hugo `{{< ... >}}` shortcodes as inline source and widens edits around `<`
+  so soft line breaks stay intact; re-checking those 4 Kubernetes pages with `--limit 12`
+  passed 133 edits with 0 refused, 0 damaged, and 0 compiler differences. Screen readers,
+  Safari, Firefox, and real phones have not been tested yet.
 * **Visual theme editor (2026-12-09).** A **Theme** screen in the dashboard edits
   `theme.json` visually (preset, brand palette, temperature, surface, light/dark accent
   overrides with live WCAG contrast warnings, font voice, body size, heading weight, reading

@@ -241,6 +241,25 @@ describe('protected blocks', () => {
     ).toEqual({ ok: true, text: '![\\~\\~old\\~\\~](a.png)\n' });
   });
 
+  it('protects Hugo shortcodes and escapes < surgically without collapsing line breaks', () => {
+    const hugo = '{{< note >}}\nFor brevity, read this.\n{{< /note >}}\n';
+    const opened = openPage(hugo, 'md', schema);
+    expect(opened.doc.firstChild!.firstChild!.type.name).toBe('inlineSource');
+    expect(opened.doc.firstChild!.firstChild!.attrs.source).toBe('{{< note >}}');
+    expect(edit(hugo, replace('brevity', 'clarity'), 'md')).toBe(hugo.replace('brevity', 'clarity'));
+    expect(
+      savePage(
+        opened,
+        EditorState.create({ doc: opened.doc }).tr.setNodeAttribute(1, 'source', '{{< warning >}}').doc,
+      ),
+    ).toEqual({ ok: true, text: hugo.replace('{{< note >}}', '{{< warning >}}') });
+
+    // When a letter is typed right after a plain `<` with a closing `>`, only `<` is escaped
+    // and the soft line break stays intact instead of rewriting the whole paragraph.
+    const angle = 'a < b >\nnext line\n';
+    expect(edit(angle, replace('< b', '<foo b'), 'md')).toBe('a \\<foo b >\nnext line\n');
+  });
+
   it('reads edited source back in the context of the page', () => {
     const page = openPage('See [docs].\n\n[docs]: /docs\n', 'mdx', schema);
     const [block] = readSnippet('Now [docs] **bold**', page, schema);

@@ -360,9 +360,44 @@ export function patchText(
   const hunks = diff(old, now, sameUnit, 3);
   return (
     patchHunks(hunks, old, now, place, context, least) ??
+    patchHunks(aroundAngle(hunks, old, now), old, now, place, context, least) ??
     patchHunks(aroundAddresses(hunks, old), old, now, place, context, least) ??
     writeText(now, context, least)
   );
+}
+
+/**
+ * Typing a letter, slash, bang or question mark directly after `<` starts an HTML tag in
+ * CommonMark. Widening the edit to include `<` escapes just that character instead of
+ * rewriting the whole paragraph (which would collapse soft line breaks).
+ */
+function aroundAngle(hunks: Hunk[], old: Unit[], now: Unit[]): Hunk[] {
+  const wide: Hunk[] = [];
+  for (const hunk of hunks) {
+    let { oldFrom, oldTo, newFrom, newTo } = hunk;
+    const prev = old[oldFrom - 1];
+    const firstAdded = now[newFrom];
+    if (
+      prev &&
+      !prev.atom &&
+      prev.char === '<' &&
+      !prev.wraps.some((wrap) => wrap.type === 'code') &&
+      firstAdded &&
+      !firstAdded.atom &&
+      /[A-Za-z/!?]/.test(firstAdded.char) &&
+      oldFrom > 0 &&
+      newFrom > 0
+    ) {
+      oldFrom -= 1;
+      newFrom -= 1;
+    }
+    const last = wide.at(-1);
+    if (last && oldFrom <= last.oldTo) {
+      last.oldTo = Math.max(last.oldTo, oldTo);
+      last.newTo = Math.max(last.newTo, newTo);
+    } else wide.push({ oldFrom, oldTo, newFrom, newTo });
+  }
+  return wide;
 }
 
 /**

@@ -169,6 +169,37 @@ export function dedent(text: string, prefix: string): string {
     .join('\n');
 }
 
+const SHORTCODE = /\{\{<(?:[^>"'\r\n]|"[^"\r\n]*"|'[^'\r\n]*')*>\}\}/g;
+
+/**
+ * Protects single-line Hugo shortcodes such as `{{< note >}}` as inline source so writers
+ * cannot accidentally break them or trigger `<` escaping right after `<`.
+ */
+function protectShortcodes(aligned: Unit[], context: UnitContext): Unit[] {
+  if (aligned.length < 6) return aligned;
+  const text = aligned.map((unit) => unit.char).join('');
+  if (!text.includes('{{<')) return aligned;
+  const out: Unit[] = [];
+  let cursor = 0;
+  for (const match of text.matchAll(SHORTCODE)) {
+    const start = match.index;
+    const end = start + match[0].length;
+    const from = aligned[start]!.from;
+    const to = aligned[end - 1]!.to;
+    // Leave escaped text such as `\{\{< note >}}` alone.
+    if (context.source.slice(from, to) !== match[0]) continue;
+    out.push(...aligned.slice(cursor, start));
+    const atom = context.schema.nodes.inlineSource!.create({
+      source: dedent(context.source.slice(from, to), context.prefix),
+    });
+    out.push({ char: '', atom, wraps: aligned[start]!.wraps, from, to });
+    cursor = end;
+  }
+  if (cursor === 0) return aligned;
+  out.push(...aligned.slice(cursor));
+  return out;
+}
+
 const HTML_OPEN = /^<([A-Za-z][\w-]*)(?:\s[^>]*)?>$/;
 
 /**
@@ -188,7 +219,7 @@ export function readUnits(nodes: PhrasingContent[], context: UnitContext, wraps:
     const { from, to } = range(node);
     switch (node.type) {
       case 'text':
-        units.push(...alignText(source, unmask(node.value), from, to, wraps));
+        units.push(...protectShortcodes(alignText(source, unmask(node.value), from, to, wraps), context));
         break;
       case 'inlineCode':
         try {
