@@ -1,7 +1,4 @@
 /**
- * UNFINISHED (2026-12-25): not used by any importer yet and not tested. `mkdocs.ts` still uses
- * `convertMarkdown` in markdown.ts. See tooling/import-trial/README.md, "State of the work".
- *
  * MkDocs pages are written in Python-Markdown, which is close to the Markdown used here but
  * not the same: nested content is indented by four spaces, notes start with `!!!`, tabs with
  * `===`, and a long list of extensions adds more. This turns such a page into ordinary
@@ -13,7 +10,15 @@
  */
 import { slugify } from '@mdxnew/compiler';
 import { SAFE_HTML_TAGS } from '@mdxnew/content-model';
-import { CALLOUTS, closesFence, indentOf, outsideCode, splitFrontMatter, stripIndent } from './markdown.ts';
+import {
+  CALLOUTS,
+  closesFence,
+  indentOf,
+  outsideCode,
+  outsideMath,
+  splitFrontMatter,
+  stripIndent,
+} from './markdown.ts';
 import { type ImportReport, note } from './report.ts';
 
 export interface PythonMarkdownContext {
@@ -27,6 +32,8 @@ export interface PythonMarkdownContext {
    * in a project that did not ask for them. Left out, all of them are understood.
    */
   extensions?: ReadonlySet<string>;
+  /** True when Material's `content.code.annotate` turns `# (1)!` on across all code blocks. */
+  annotateAll?: boolean;
   /** False writes notes, tabs and folding blocks without components, for a page that must stay .md. */
   components?: boolean;
 }
@@ -47,7 +54,8 @@ function count(report: ImportReport, name: string): void {
 }
 
 const FENCE = /^([ \t]*)(`{3,}|~{3,})(.*)$/;
-const ADMONITION = /^(!!!|\?\?\?\+?)[ \t]*([\w-]+(?:[ \t]+[\w-]+)*)?[ \t]*(?:"(.*)")?[ \t]*$/;
+const ADMONITION =
+  /^(!!!|\?\?\?\+?)[ \t]*([\w-]+(?:[ \t]+[\w-]+)*)?[ \t]*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)')?[ \t]*$/;
 const TAB = /^===([!+]*)[ \t]*(?:"(.*)"|'(.*)')[ \t]*$/;
 const BLOCK = /^(\/{3,})[ \t]*([\w-]+)[ \t]*(?:\|[ \t]*(.*?))?[ \t]*$/;
 const ITEM = /^([ ]{0,3})([-*+]|\d+[.)])([ \t]+)(.*)$/;
@@ -141,52 +149,64 @@ export function expandIncludes(text: string, page: PythonMarkdownContext, depth 
       .map((line) => (line ? indent + line : line));
   };
 
+  const snippets = !page.extensions || page.extensions.has('pymdownx.snippets');
+  const includeVariants = !page.extensions || page.extensions.has('markdown_include_variants');
+  const mdxInclude =
+    !page.extensions || page.extensions.has('mdx_include') || page.extensions.has('markdown_include.include');
+  const lines = text.split('\n');
   const out: string[] = [];
   let inside = false; // between two `--8<--` lines, where each line names a file
-  for (const line of text.split('\n')) {
-    const single = /^([ \t]*)-{1,}8<-{1,}[ \t]+(["'])(.+?)\2[ \t]*$/.exec(line);
-    const edge = /^([ \t]*)-{1,}8<-{1,}[ \t]*$/.test(line);
-    if (edge && (inside || /-8<-[ \t]*$/m.test(text.slice(text.indexOf(line) + line.length)))) {
-      inside = !inside;
-      continue;
-    }
-    if (inside) {
-      if (!blank(line) && !line.trim().startsWith(';'))
-        out.push(...(paste(line.trim(), /^[ \t]*/.exec(line)![0]) ?? []));
-      continue;
-    }
-    if (single) {
-      // A name after a semicolon is switched off.
-      if (!single[3]!.startsWith(';')) out.push(...(paste(single[3]!, single[1]!) ?? []));
-      continue;
-    }
-    // `;--8<--` shows the include itself, without the semicolon.
-    if (/^[ \t]*;-{1,}8<-/.test(line)) {
-      out.push(line.replace(';', ''));
-      continue;
-    }
-
-    // {* path ln[1:3] hl[2] *}: a source file shown as code.
-    const code = /^([ \t]*)\{\*[ \t]*(\S+)(.*?)\*\}[ \t]*$/.exec(line);
-    if (code) {
-      const [, indent = '', name = '', settings = ''] = code;
-      const lineRange = /ln\[([\d:,]+)\]/.exec(settings)?.[1];
-      const pasted = paste(lineRange ? `${name}:${lineRange}` : name, indent);
-      if (pasted) {
-        const marked = /hl\[([\d:,]+)\]/.exec(settings)?.[1]?.replace(/:/g, '-');
-        const language = name.includes('.') ? name.split('.').at(-1)! : 'text';
-        out.push(`${indent}\`\`\`${language}${marked ? ` {${marked}}` : ''}`, ...pasted, `${indent}\`\`\``);
+  for (let at = 0; at < lines.length; at += 1) {
+    const line = lines[at]!;
+    if (snippets) {
+      const single = /^([ \t]*)-{1,}8<-{1,}[ \t]+(["'])(.+?)\2[ \t]*$/.exec(line);
+      const edge = /^([ \t]*)-{1,}8<-{1,}[ \t]*$/.test(line);
+      if (edge && (inside || lines.slice(at + 1).some((later) => /-{1,}8<-{1,}[ \t]*$/.test(later)))) {
+        inside = !inside;
+        continue;
+      }
+      if (inside) {
+        if (!blank(line) && !line.trim().startsWith(';'))
+          out.push(...(paste(line.trim(), /^[ \t]*/.exec(line)![0]) ?? []));
+        continue;
+      }
+      if (single) {
+        // A name after a semicolon is switched off.
+        if (!single[3]!.startsWith(';')) out.push(...(paste(single[3]!, single[1]!) ?? []));
+        continue;
+      }
+      // `;--8<--` shows the include itself, without the semicolon.
+      if (/^[ \t]*;-{1,}8<-/.test(line)) {
+        out.push(line.replace(';', ''));
         continue;
       }
     }
 
+    // {* path ln[1:3] hl[2] *}: a source file shown as code.
+    if (includeVariants) {
+      const code = /^([ \t]*)\{\*[ \t]*(\S+)(.*?)\*\}[ \t]*$/.exec(line);
+      if (code) {
+        const [, indent = '', name = '', settings = ''] = code;
+        const lineRange = /ln\[([\d:,]+)\]/.exec(settings)?.[1];
+        const pasted = paste(lineRange ? `${name}:${lineRange}` : name, indent);
+        if (pasted) {
+          const marked = /hl\[([\d:,]+)\]/.exec(settings)?.[1]?.replace(/:/g, '-');
+          const language = name.includes('.') ? name.split('.').at(-1)! : 'text';
+          out.push(`${indent}\`\`\`${language}${marked ? ` {${marked}}` : ''}`, ...pasted, `${indent}\`\`\``);
+          continue;
+        }
+      }
+    }
+
     // {!path!}: a file pasted as it is.
-    const whole = /^([ \t]*)\{![ \t]*(\S+?)[ \t]*!\}[ \t]*$/.exec(line);
-    if (whole) {
-      const pasted = paste(whole[2]!, whole[1]!);
-      if (pasted) {
-        out.push(...pasted);
-        continue;
+    if (mdxInclude) {
+      const whole = /^([ \t]*)\{![ \t]*(\S+?)[ \t]*!\}[ \t]*$/.exec(line);
+      if (whole) {
+        const pasted = paste(whole[2]!, whole[1]!);
+        if (pasted) {
+          out.push(...pasted);
+          continue;
+        }
       }
     }
     out.push(line);
@@ -224,13 +244,14 @@ function fenceInfo(rest: string): string {
   const title = /\btitle=(?:"([^"]*)"|'([^']*)')/.exec(info);
   const lines = /\bhl_lines=(?:"([^"]*)"|'([^']*)')/.exec(info);
   const numbered = /\blinenums=/.test(info);
-  const marks = (lines?.[1] ?? lines?.[2])
-    ?.trim()
-    .split(/[\s,]+/)
-    .join(',');
+  const marks =
+    (lines?.[1] ?? lines?.[2])
+      ?.trim()
+      .split(/[\s,]+/)
+      .join(',') ?? (/^[\d,\s-]+$/.test(info.trim()) ? info.trim().replace(/\s+/g, '') : undefined);
   const name = title?.[1] ?? title?.[2];
   if (!language && (name || marks || numbered)) language = 'text';
-  return [language, name && `title="${name}"`, marks && `{${marks}}`, numbered && 'lines']
+  return [language, name && `title="${name}"`, marks && `{${marks}}`, numbered && 'showLineNumbers']
     .filter(Boolean)
     .join(' ');
 }
@@ -408,17 +429,6 @@ function formulas(text: string): string {
     .replace(/\\\[(.+?)\\\]/gs, (_, tex: string) => `$$${tex.trim()}$$`);
 }
 
-/** Splits text at its formulas, so nothing changes inside one. */
-export function outsideMath(text: string, change: (text: string) => string): string {
-  let out = '';
-  let last = 0;
-  for (const match of text.matchAll(/(?<![\\$])(\${1,2})(?![\s$])([^$]*?[^$\s\\])\1(?![\d$])/g)) {
-    out += change(text.slice(last, match.index)) + match[0];
-    last = match.index + match[0].length;
-  }
-  return out + change(text.slice(last));
-}
-
 /** One run of ordinary text: a paragraph, a heading or a table row. */
 function inline(source: string, page: Page): string {
   const math = enabled(page, 'pymdownx.arithmatex');
@@ -475,7 +485,7 @@ function headingId(text: string, page: Page): string {
       .replace(/[^\w\s-]/g, '')
       .trim()
       .replace(/[\s-]+/g, '-');
-  if (!base) return '';
+  if (!base || !/^[\p{L}\p{N}_.-]+$/u.test(base)) return '';
   const seen = page.ids.get(base) ?? 0;
   page.ids.set(base, seen + 1);
   const id = seen ? `${base}_${seen}` : base;
@@ -540,6 +550,7 @@ function tabGroup(tabs: { title: string; body: string[] }[], page: Page): string
     attribute(
       title
         .replace(/:[a-z]+-[a-z0-9-]+:\s*/g, '')
+        .replace(/<\/?[a-z][^>]*>/gi, '')
         .replace(/[`*]|\[([^\]]*)\]\([^)]*\)/g, '$1')
         .trim(),
     );
@@ -556,8 +567,9 @@ const capital = (word: string): string => word.charAt(0).toUpperCase() + word.sl
 function slashBlock(
   lines: string[],
   at: number,
+  firstLine = lines[at]!,
 ): { kind: string; title?: string; options: string; body: string[]; next: number } | null {
-  const open = BLOCK.exec(lines[at]!);
+  const open = BLOCK.exec(firstLine);
   if (!open) return null;
   const body: string[] = [];
   let next = at + 1;
@@ -574,7 +586,11 @@ function slashBlock(
     if (line.trim() === open[1]) {
       // Indented lines right after the opening are settings, such as `type: warning`.
       const options: string[] = [];
-      while (body.length && /^ {4}[\w-]+:/.test(body[0]!)) options.push(body.shift()!.trim());
+      while (
+        body.length &&
+        /^ {4}(?:type|open|new|attrs|id|class|markdown|select|name|tab|title):/.test(body[0]!)
+      )
+        options.push(body.shift()!.trim());
       return {
         kind: open[2]!.toLowerCase(),
         title: open[3] || undefined,
@@ -725,7 +741,7 @@ function listItem(lines: string[], at: number, page: Page): { out: string[]; nex
       next += 1;
       continue;
     }
-    const removed = stripIndent(line, base + (indent >= 4 ? 4 : indent >= nested ? nested : indent));
+    const removed = stripIndent(line, base + (indent >= 4 ? 4 : Math.min(indent, nested)));
     if (isFence(removed)) {
       const end = fenceEnd(lines, next);
       if (end !== -1) opened = FENCE.exec(removed)![2]!;
@@ -757,10 +773,11 @@ function tableRow(line: string, page: Page): string {
 }
 
 const isTableRule = (line: string | undefined): boolean =>
-  line !== undefined &&
-  line.includes('-') &&
-  /^[ \t]*\|?[ \t]*:?-+:?[ \t]*(\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/.test(line) &&
-  line.includes('|');
+  Boolean(
+    line?.includes('-') &&
+      /^[ \t]*\|?[ \t]*:?-+:?[ \t]*(\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/.test(line) &&
+      line.includes('|'),
+  );
 
 function convertBlocks(lines: string[], page: Page): string[] {
   const out: string[] = [];
@@ -790,7 +807,7 @@ function convertBlocks(lines: string[], page: Page): string[] {
       const end = fenceEnd(lines, at);
       if (end !== -1) {
         const [, lead = '', , rest = ''] = FENCE.exec(line)!;
-        const notes = /\bannotate\b/.test(rest);
+        const notes = page.annotateAll || /\bannotate\b/.test(rest);
         const body = lines
           .slice(at + 1, end)
           .map((one) => stripIndent(one, indentOf(lead)))
@@ -844,13 +861,15 @@ function convertBlocks(lines: string[], page: Page): string[] {
 
     const admonition = flushLeft ? ADMONITION.exec(text) : null;
     if (admonition) {
-      const [, mark = '', words = 'note', given] = admonition;
+      const [, mark = '', words = 'note', doubleQuoted, singleQuoted] = admonition;
+      const given = doubleQuoted ?? singleQuoted;
       const kind = words.split(/\s+/)[0]!.toLowerCase();
       const { body, next } = indentedBlock(lines, at + 1);
       const content = convertBlocks(body, page);
-      const title = given?.trim();
+      const title = given?.replace(/\\(["'])/g, '$1').trim();
       if (mark !== '!!!') place(fold(title || capital(kind), mark.endsWith('+'), content, page));
-      // An empty title asks for a box without one, which is what a callout without a title is.
+      // An explicit empty title ("") hides the box's title bar.
+      else if (given !== undefined && title === '') place(callout(kind, undefined, content, page));
       else
         place(
           callout(
@@ -864,12 +883,7 @@ function convertBlocks(lines: string[], page: Page): string[] {
       continue;
     }
 
-    const slashes = flushLeft
-      ? slashBlock(
-          lines.map((one, index) => (index === at ? text : one)),
-          at,
-        )
-      : null;
+    const slashes = flushLeft ? slashBlock(lines, at, text) : null;
     if (slashes) {
       const { kind, title, options, body, next } = slashes;
       if (kind === 'tab') {

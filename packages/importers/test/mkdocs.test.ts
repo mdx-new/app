@@ -108,31 +108,98 @@ describe('importing a MkDocs project', () => {
     expect(config.favicon).toBe('docs/assets/icon.svg');
   });
 
-  it('turns the navigation into _meta.json, with the section title', () => {
+  it('turns the navigation into a written-out sidebar in the top _meta.json', () => {
     const root = project(SAMPLE);
     const out = path.join(root, 'imported');
     importMkdocs({ root, out });
-    expect(JSON.parse(read(out, 'docs/_meta.json')).order).toEqual(['guide']);
-    expect(JSON.parse(read(out, 'docs/guide/_meta.json'))).toEqual({
-      title: 'Guide',
-      order: ['start', 'advanced'],
+    expect(JSON.parse(read(out, 'docs/_meta.json'))).toEqual({
+      nav: [
+        { title: 'Home', page: 'index' },
+        {
+          title: 'Guide',
+          items: [
+            { title: 'Getting started', page: 'guide/start' },
+            { title: 'Advanced', page: 'guide/advanced' },
+          ],
+        },
+      ],
     });
   });
 
-  it('converts the pages, takes the title from the first heading, and drops that heading', () => {
+  it('keeps the first heading as the page title and puts the nav label in the sidebar', () => {
     const root = project(SAMPLE);
     const out = path.join(root, 'imported');
     importMkdocs({ root, out });
     const start = read(out, 'docs/guide/start.mdx');
-    expect(start).toContain('title: Getting started');
+    expect(start).toContain('title: Start');
     expect(start).not.toMatch(/^# Start$/m);
-    expect(start).toContain('> [!TIP]');
+    expect(start).toContain('<Callout type="tip" title="Quick">');
     expect(start).toContain('<Tabs>');
     expect(start).toContain('<Tab title="npm">');
-    // The home page's title comes from its heading, because the nav calls it "Home".
     const home = read(out, 'docs/index.md');
-    expect(home).toContain('title: Home');
+    expect(home).toContain('title: Welcome');
     expect(home).not.toContain('# Welcome');
+  });
+
+  it('turns math on, resolves INHERIT, and redirects uppercase paths', () => {
+    const { out } = run({
+      'base.yml': 'site_name: Base\nmarkdown_extensions:\n  - pymdownx.arithmatex\n',
+      'mkdocs.yml': 'INHERIT: base.yml\nsite_name: Child\n',
+      'docs/CONTRIBUTING.md': '# Contributing\n\nFormula $x^2$.',
+    });
+    const config = JSON.parse(read(out, 'docs.config.json'));
+    expect(config.name).toBe('Child');
+    expect(config.math).toBe(true);
+    expect(read(out, 'redirects.txt')).toContain('/CONTRIBUTING /contributing');
+  });
+
+  it('expands literate-nav SUMMARY.md folders and snippet base_path safely', () => {
+    const root = project({
+      'mkdocs.yml': [
+        'site_name: Lit',
+        'plugins:',
+        '  - literate-nav:',
+        '      nav_file: SUMMARY.md',
+        'markdown_extensions:',
+        '  - pymdownx.snippets:',
+        '      base_path: [includes]',
+        'nav:',
+        '  - Guide: guide/',
+      ].join('\n'),
+      'includes/shared.md': 'Shared snippet.',
+      'outside.txt': 'nope',
+      'docs/guide/SUMMARY.md': '- [Intro](intro.md)\n',
+      'docs/guide/intro.md': '# Intro\n\n--8<-- "shared.md"\n',
+    });
+    const out = path.join(root, 'imported');
+    importMkdocs({ root, out });
+    expect(read(out, 'docs/guide/intro.md')).toContain('Shared snippet.');
+    expect(JSON.parse(read(out, 'docs/_meta.json'))).toEqual({
+      nav: [{ title: 'Guide', items: [{ title: 'Intro', page: 'guide/intro' }] }],
+    });
+  });
+
+  it('refuses snippets that escape the project root', () => {
+    const outer = mkdtempSync(path.join(tmpdir(), 'mkdocs-outer-'));
+    made.push(outer);
+    writeFileSync(path.join(outer, 'secret.md'), 'top-secret');
+    const { out, result } = run({
+      'mkdocs.yml': 'site_name: Docs\nmarkdown_extensions:\n  - pymdownx.snippets\n',
+      'docs/index.md': `--8<-- "${path.join(outer, 'secret.md')}"\n`,
+    });
+    expect(read(out, 'docs/index.md')).not.toContain('top-secret');
+    expect(result.report.skipped.map((entry) => entry.message).join('\n')).toContain('not found');
+  });
+
+  it('strips heading attribute lists from titles and keeps custom anchors in the body', () => {
+    const { out } = run({
+      'mkdocs.yml': 'site_name: Docs\nmarkdown_extensions:\n  - attr_list\n',
+      'docs/page.md': '# Overview { #overview }\n\n## Details { #custom-id }\n',
+    });
+    const page = read(out, 'docs/page.md');
+    expect(page).toContain('title: Overview');
+    expect(page).not.toContain('{ #overview }');
+    expect(page).toContain('## Details {#custom-id}');
   });
 
   it('writes redirects for the redirects plugin and the old .html addresses', () => {
@@ -375,7 +442,7 @@ describe('defects found in review', () => {
     });
     expect(result.report.converted['tab groups']).toBe(1);
     expect(read(out, 'docs/page.md')).toContain('**npm**');
-    expect(warnings(result)).toMatch(/Tabs became labeled sections/);
+    expect(warnings(result)).toMatch(/plain Markdown or HTML/);
   });
 
   it('copies hidden files and follows symlinks', () => {
