@@ -17,7 +17,7 @@ export interface ConvertContext {
 }
 
 /** Material admonition types, mapped to the five GitHub callout kinds. */
-const CALLOUTS: Record<string, string> = {
+export const CALLOUTS: Record<string, string> = {
   note: 'NOTE',
   abstract: 'NOTE',
   summary: 'NOTE',
@@ -96,7 +96,7 @@ function isClosingFence(line: FenceLine | null, open: string): boolean {
 }
 
 /** How many columns of whitespace a line starts with. A tab counts as four. */
-function indentOf(line: string): number {
+export function indentOf(line: string): number {
   let columns = 0;
   for (const character of line) {
     if (character === ' ') columns += 1;
@@ -107,7 +107,7 @@ function indentOf(line: string): number {
 }
 
 /** Removes up to `columns` of leading whitespace, never content. */
-function stripIndent(line: string, columns: number): string {
+export function stripIndent(line: string, columns: number): string {
   let left = columns;
   let at = 0;
   while (left > 0 && at < line.length) {
@@ -290,7 +290,7 @@ function convertLine(line: string, context: ConvertContext): string {
 }
 
 /** Splits front matter off, so nothing inside it is translated. */
-function splitFrontMatter(lines: string[]): { front: string[]; rest: string[] } {
+export function splitFrontMatter(lines: string[]): { front: string[]; rest: string[] } {
   if (lines[0]?.trim() !== '---') return { front: [], rest: lines };
   const end = lines.findIndex((line, at) => at > 0 && (line.trim() === '---' || line.trim() === '...'));
   if (end === -1) return { front: [], rest: lines };
