@@ -6,7 +6,7 @@
  * editable when every character of it is accounted for. If anything is left over, that part
  * becomes a protected block holding its own source, and nothing is lost by not understanding.
  */
-import { BUILT_IN_COMPONENTS, COMPONENT_ALIASES } from '@mdxnew/content-model';
+import { BUILT_IN_COMPONENTS, COMPONENT_ALIASES } from '@mdxnew/content-model/components';
 import type { Node as PageNode, Schema } from '@tiptap/pm/model';
 import type { Nodes, Paragraph, PhrasingContent, RootContent, Table } from 'mdast';
 import { type PageFormat, PageSyntaxError, parseMarkdown, range, unmask } from './parse.ts';

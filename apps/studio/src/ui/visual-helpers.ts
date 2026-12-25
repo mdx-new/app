@@ -4,7 +4,7 @@
  *
  * Nothing here touches React or the DOM, so every behavior can be unit-tested directly.
  */
-import { BUILT_IN_COMPONENTS, COMPONENT_ALIASES, type ComponentSpec } from '@mdxnew/content-model';
+import { BUILT_IN_COMPONENTS, COMPONENT_ALIASES, type ComponentSpec } from '@mdxnew/content-model/components';
 import { type Opened, PageSyntaxError, readSnippet, splitHead } from '@mdxnew/editor';
 import type { Node as PageNode, Schema } from '@tiptap/pm/model';
 import { type EditorState, NodeSelection, Selection, type Transaction } from '@tiptap/pm/state';

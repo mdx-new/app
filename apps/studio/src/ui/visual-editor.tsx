@@ -15,7 +15,7 @@ import {
   pageExtensions,
   savePage,
 } from '@mdxnew/editor';
-import { TextSelection } from '@tiptap/pm/state';
+import { Selection, TextSelection } from '@tiptap/pm/state';
 import { EditorContent, useEditor } from '@tiptap/react';
 import { type Ref, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { readFrontMatter } from './block-edits.ts';
@@ -69,6 +69,7 @@ export function VisualEditor({
 }: VisualEditorProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const headRef = useRef('');
+  const lastBodyRef = useRef('');
   const openedRef = useRef<Opened | null>(null);
   const lastEmittedRef = useRef(text);
   const suppressRef = useRef(false);
@@ -234,6 +235,7 @@ export function VisualEditor({
     }
     setRefusal(null);
     const full = headRef.current + saved.text;
+    lastBodyRef.current = saved.text;
     if (full !== lastEmittedRef.current) {
       lastEmittedRef.current = full;
       commitRef.current(full, 'visual');
@@ -256,6 +258,7 @@ export function VisualEditor({
       try {
         const opened = openPage(body, format, editor.schema);
         openedRef.current = opened;
+        lastBodyRef.current = body;
         setOpenedState(opened);
         setSyntaxError(null);
         setRefusal(null);
@@ -264,6 +267,7 @@ export function VisualEditor({
           const tr = editor.state.tr
             .replaceWith(0, editor.state.doc.content.size, opened.doc.content)
             .setMeta('addToHistory', false);
+          tr.setSelection(Selection.near(tr.doc.resolve(0)));
           editor.view.dispatch(tr);
         } finally {
           suppressRef.current = false;
@@ -300,7 +304,7 @@ export function VisualEditor({
     const parts = splitHeadParts(text);
     headRef.current = parts.bom + parts.frontMatter;
     lastEmittedRef.current = text;
-    if (openedRef.current && parts.body === openedRef.current.source) return;
+    if (openedRef.current && parts.body === lastBodyRef.current) return;
     loadBody(parts.body);
   }, [editor, loadBody, text]);
 

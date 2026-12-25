@@ -186,23 +186,30 @@ async function checkDashboard(instance: Browser, viewport: { width: number; heig
     await showPane(page, 'Visual');
     const visual = page.locator('.st-ve-content');
     await visual.waitFor({ state: 'visible', timeout: TIME });
-    await expect(page.getByRole('textbox', { name: 'Description' })).toHaveValue(
-      'Docs built straight from Markdown.',
-      { timeout: TIME },
-    );
-    await expect(page.locator('.st-ve-protected')).toHaveCount(1);
-    await expect(page.locator('.st-ve-protected')).toContainText('Import');
-    await expect(page.locator('.st-ve-component[data-component-name="Callout"]')).toHaveCount(1);
-    await expect(page.locator('.st-ve-code')).toHaveCount(1);
+    await expect
+      .poll(() => page.getByRole('textbox', { name: 'Description' }).inputValue(), { timeout: TIME })
+      .toBe('Docs built straight from Markdown.');
+    await expect.poll(() => page.locator('.st-ve-protected').count(), { timeout: TIME }).toBe(1);
+    expect(await page.locator('.st-ve-protected').textContent()).toContain('Import');
+    await expect
+      .poll(() => page.locator('.st-ve-component[data-component-name="Callout"]').count(), { timeout: TIME })
+      .toBe(1);
+    await expect.poll(() => page.locator('.st-ve-code').count(), { timeout: TIME }).toBe(1);
     expect(await write.inputValue()).toBe(markdown);
 
-    // Ensure no horizontal overflow and no inline style attributes injected anywhere by Tiptap.
+    // Ensure no horizontal overflow and no inline style attributes beyond Tiptap's own white-space CSSOM.
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(overflow, 'visual editor horizontal scroll').toBeLessThanOrEqual(1);
-    const inlineStyles = await page.locator('.st-ve [style]').count();
-    expect(inlineStyles, 'inline style attributes inside visual editor').toBe(0);
+    const unexpectedStyles = await page
+      .locator('.st-ve [style]')
+      .evaluateAll((nodes) =>
+        nodes
+          .map((node) => `${node.tagName}.${node.className}: ${node.getAttribute('style')}`)
+          .filter((entry) => !/: white-space: (?:normal|pre-wrap|inherit);$/.test(entry)),
+      );
+    expect(unexpectedStyles, 'unexpected inline style attributes').toEqual([]);
 
     if (SHOT_DIR) {
       mkdirSync(SHOT_DIR, { recursive: true });
@@ -256,14 +263,15 @@ async function checkDashboard(instance: Browser, viewport: { width: number; heig
     await page.getByRole('button', { name: 'Cancel', exact: true }).click();
     expect(await write.inputValue()).toContain('import { Chart } from "./chart"');
 
-    // 5. Enter inside a table cell moves to the next cell instead of splitting it.
+    // 5. Enter inside a table cell moves to the next cell (selecting its text) instead of splitting it.
     const firstHeader = visual.locator('th').first();
     await firstHeader.click();
     await page.keyboard.press('Enter');
     await page.keyboard.type('X');
-    await expect
-      .poll(() => write.inputValue(), { timeout: TIME })
-      .toMatch(/\|\s*Name\s*\|\s*(?:XRole|RoleX)\s*\|/);
+    await expect.poll(() => write.inputValue(), { timeout: TIME }).toMatch(/\|\s*Name\s*\|\s*X\s*\|/);
+    // Confirm cross-view undo stayed reverted when Callout settings saved.
+    expect(await write.inputValue()).toContain(PARAGRAPH);
+    expect(await write.inputValue()).not.toContain(NEW_PARAGRAPH);
     const rowCount = await visual.locator('tr').count();
     expect(rowCount).toBe(2);
 

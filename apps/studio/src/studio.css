@@ -156,8 +156,8 @@ code, pre, kbd { font-family: var(--font-mono); }
 
 /* Tiptap visual editor: all styles live here so style-src 'self' holds. */
 .st-ve-body { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.st-ve-scroll { gap: var(--sp-4); }
-.st-ve-surface { padding: var(--sp-4); border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); min-height: 220px; }
+.st-ve-scroll { display: flex; flex-direction: column; gap: var(--sp-4); }
+.st-ve-surface { flex: none; padding: var(--sp-4); border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); min-height: 220px; }
 .st-ve-content { outline: none; min-height: 160px; color: var(--text); font-family: var(--font-sans); font-size: var(--fs-md); line-height: 1.7; overflow-wrap: anywhere; }
 .st-ve-content:focus-visible { outline: 2px solid var(--highlight); outline-offset: 6px; border-radius: var(--r-sm); }
 .st-ve-content > * + * { margin-top: var(--sp-3); }
@@ -177,7 +177,7 @@ code, pre, kbd { font-family: var(--font-mono); }
 .st-ve-content a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 .st-ve-content hr { border: 0; border-top: 1px solid var(--border-strong); margin: var(--sp-5) 0; }
 .st-ve-content .tableWrapper { overflow-x: auto; max-width: 100%; }
-.st-ve-content table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); overflow-x: auto; display: block; }
+.st-ve-content table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); overflow-x: auto; display: table; table-layout: auto; }
 .st-ve-content th, .st-ve-content td { min-width: 84px; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--border); text-align: left; vertical-align: top; }
 .st-ve-content th { background: var(--bg-inset); font-weight: var(--fw-semibold); }
 .st-ve-content .selectedCell { background: var(--accent-subtle); }
@@ -230,7 +230,10 @@ code, pre, kbd { font-family: var(--font-mono); }
   .st-editor-text { font-size: var(--fs-base); padding: var(--sp-3) var(--sp-4); }
   .st-editor-switch span { height: 40px; }
   .st-ve-content { font-size: var(--fs-base); }
+  .st-ve-content table { display: block; overflow-x: auto; }
   .st-ve-surface { padding: var(--sp-3); }
+  .st-ve .st-editor-tools { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
+  .st-ve .st-md-group { flex: none; flex-wrap: nowrap; }
   .st-ve-mini-select, .st-ve-code-info { min-height: 44px; height: 44px; font-size: var(--fs-base); }
   .st-ve-picture { flex-wrap: wrap; min-height: 36px; }
   .st-ve-picture-src { max-width: 100%; }
