@@ -606,10 +606,18 @@ export function importMkdocs(options: MkdocsOptions): ImportResult {
         );
     }
 
+    // Clean front matter before checking MDX so unknown MkDocs keys (e.g. `status`, `icon`)
+    // do not cause a false MDX error that strips tabs, callouts and accordions.
+    const cleanBody = setFrontMatter(body, title ? { title } : {}, {
+      dropped: (key) =>
+        note(report.warnings, file, `The front matter key "${key}" has no meaning here and was dropped.`),
+      warn: (message) => note(report.warnings, file, message),
+    });
+
     // The first pass may be thrown away when the page falls back to Markdown, so its
     // counts are kept aside: one tab group must not be reported as two.
     const counts = { ...report.converted };
-    let converted = convertPythonMarkdown(body, {
+    let converted = convertPythonMarkdown(cleanBody, {
       file,
       read,
       report,
@@ -627,7 +635,7 @@ export function importMkdocs(options: MkdocsOptions): ImportResult {
         // The page is not valid MDX even after cleaning (unusual HTML, a stray <…>), so
         // keep it as Markdown and fall back to plain callouts, <details> and labeled tabs.
         report.converted = counts;
-        converted = convertPythonMarkdown(body, {
+        converted = convertPythonMarkdown(cleanBody, {
           file,
           read,
           report,
@@ -647,11 +655,6 @@ export function importMkdocs(options: MkdocsOptions): ImportResult {
         name = file.replace(PAGE, '.mdx');
       }
     }
-    converted = setFrontMatter(converted, title ? { title } : {}, {
-      dropped: (key) =>
-        note(report.warnings, file, `The front matter key "${key}" has no meaning here and was dropped.`),
-      warn: (message) => note(report.warnings, file, message),
-    });
 
     convertedPages.push({ file, name, text: converted });
   }

@@ -611,4 +611,25 @@ describe('defects found in review', () => {
       rmSync(outside, { recursive: true, force: true });
     }
   });
+
+  it('drops unknown front matter keys before validating MDX so tabs are preserved', () => {
+    const { out } = run({
+      'mkdocs.yml': 'site_name: Docs\nmarkdown_extensions:\n  - pymdownx.tabbed\n',
+      'docs/tabs.md': [
+        '---',
+        'title: Tabs Page',
+        'status: deprecated',
+        '---',
+        '',
+        '=== "One"',
+        '    First.',
+        '',
+        '=== "Two"',
+        '    Second.',
+      ].join('\n'),
+    });
+    const page = read(out, 'docs/tabs.mdx');
+    expect(page).toContain('<Tabs>');
+    expect(page).not.toContain('status:');
+  });
 });

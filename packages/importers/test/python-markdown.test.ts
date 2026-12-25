@@ -346,4 +346,17 @@ describe('math, inline extensions, HTML and headings', () => {
     expect(text).not.toContain("{target='_blank'}");
     expect(text).toContain('<div class="termy">\n\n```console\n$ echo hi\n```\n\n</div>');
   });
+
+  it('does not treat escaped brackets inside links or titles as inline math', () => {
+    const source = [
+      '???+ note "[\\[TAG\\] Title](https://example.com)[^n1]"',
+      '    Body.',
+      '',
+      '[^n1]: Note.',
+    ].join('\n');
+    const { text } = convert(source, { extensions: ['pymdownx.arithmatex', 'pymdownx.details'] });
+    expect(text).not.toContain('$$TAG$$');
+    expect(text).toContain('[\\[TAG\\] Title](https://example.com)');
+    expect(text).toContain('[^n1]');
+  });
 });

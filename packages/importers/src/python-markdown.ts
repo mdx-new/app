@@ -449,11 +449,9 @@ function outsideComments(text: string, fn: (part: string) => string): string {
     .join('');
 }
 
-/** `\(x\)` and `\[x\]` are formulas too; here a formula is written with dollar signs. */
+/** `\(x\)` is inline math; display `\[...\]` is handled at block level so escaped brackets like `\[tag\]` inside titles or links stay text. */
 function formulas(text: string): string {
-  return text
-    .replace(/\\\((.+?)\\\)/gs, (_, tex: string) => `$${tex.trim()}$`)
-    .replace(/\\\[(.+?)\\\]/gs, (_, tex: string) => `$$${tex.trim()}$$`);
+  return text.replace(/\\\((.+?)\\\)/gs, (_, tex: string) => `$${tex.trim()}$`);
 }
 
 /** One run of ordinary text: a paragraph, a heading or a table row. */
@@ -932,15 +930,17 @@ function convertBlocks(lines: string[], page: Page): string[] {
       const { body, next } = indentedBlock(lines, at + 1);
       const content = convertBlocks(body, page);
       const rawTitle = given?.replace(/\\(["'])/g, '$1').trim();
-      const title = rawTitle ? inline(rawTitle, page).trim() : rawTitle;
-      if (mark !== '!!!') place(fold(title || capital(kind), mark.endsWith('+'), content, page));
+      const titleRefs = rawTitle?.match(/\[\^[^\]]+\]/g) ?? [];
+      const cleanedTitle = rawTitle ? inline(rawTitle.replace(/\[\^[^\]]+\]/g, ''), page).trim() : rawTitle;
+      if (titleRefs.length) content.push('', titleRefs.join(' '));
+      if (mark !== '!!!') place(fold(cleanedTitle || capital(kind), mark.endsWith('+'), content, page));
       // An explicit empty title ("") hides the box's title bar.
-      else if (given !== undefined && title === '') place(callout(kind, undefined, content, page));
+      else if (given !== undefined && cleanedTitle === '') place(callout(kind, undefined, content, page));
       else
         place(
           callout(
             kind,
-            title || (kind in CALLOUTS && sameKind(kind) ? undefined : capital(kind)),
+            cleanedTitle || (kind in CALLOUTS && sameKind(kind) ? undefined : capital(kind)),
             content,
             page,
           ),
