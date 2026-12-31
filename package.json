@@ -24,11 +24,11 @@
     "sbom": "tsx tooling/sbom.ts"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.10",
-    "@types/node": "^26.6.11",
-    "playwright": "^1.65.2",
-    "tsx": "^4.23.15",
-    "typescript": "^7.0.2",
+    "@biomejs/biome": "^2.6.12",
+    "@types/node": "^26.6.12",
+    "playwright": "^1.66.1",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   }
 }
